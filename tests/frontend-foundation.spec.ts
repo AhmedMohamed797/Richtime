@@ -40,33 +40,36 @@ test("navigates the storefront by keyboard and marks the current section", async
   await expect(page.getByRole("searchbox")).toBeDisabled();
 });
 
-test("loads and refreshes nested placeholder routes directly", async ({
-  page,
-}) => {
-  const routes = [
-    ["/categories/perfumes", "برفانات"],
-    ["/categories/toys", "ألعاب أطفال"],
-    ["/categories/stationery", "أدوات مكتبية"],
-    ["/categories/gifts", "هدايا"],
-    ["/offers", "العروض"],
-    ["/products/sample", "تفاصيل المنتج"],
-    ["/search?q=sample", "البحث"],
-    ["/favorites", "المفضلة"],
-    ["/categories/missing", "الصفحة غير موجودة"],
-    ["/missing/path", "الصفحة غير موجودة"],
-  ];
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`loads and refreshes nested routes in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const routes = [
+      ["/categories/perfumes", "برفانات"],
+      ["/categories/toys", "ألعاب أطفال"],
+      ["/categories/stationery", "أدوات مكتبية"],
+      ["/categories/gifts", "هدايا"],
+      ["/offers", "العروض"],
+      ["/products/sample", "تفاصيل المنتج"],
+      ["/search?q=sample", "البحث"],
+      ["/favorites", "المفضلة"],
+      ["/categories/missing", "الصفحة غير موجودة"],
+      ["/missing/path", "الصفحة غير موجودة"],
+    ];
 
-  for (const [path, title] of routes) {
-    expect((await page.goto(path))?.ok()).toBe(true);
-    const heading = page.getByRole("heading", { name: title, level: 1 });
-    await expect(heading).toBeVisible();
-    expect((await page.reload())?.ok()).toBe(true);
-    await expect(heading).toBeVisible();
-  }
+    for (const [path, title] of routes) {
+      expect((await page.goto(path))?.ok()).toBe(true);
+      const heading = page.getByRole("heading", { name: title, level: 1 });
+      await expect(heading).toBeVisible();
+      expect((await page.reload())?.ok()).toBe(true);
+      await expect(heading).toBeVisible();
+    }
 
-  await page.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
-  await expect(page).toHaveURL(/\/$/);
-});
+    await page.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+}
 
 test("defaults to system and persists explicit theme choices", async ({
   page,
@@ -242,6 +245,29 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(root).toHaveAttribute("lang", "ar");
       await expect(root).toHaveAttribute("dir", "rtl");
       await expect(root).toHaveCSS("color-scheme", colorScheme);
+      for (const landmark of ["banner", "contentinfo"] as const) {
+        const brand = page.getByRole(landmark).getByRole("link", {
+          name: "Richtime، الصفحة الرئيسية",
+        });
+        const logo = brand.getByRole("img", { name: "Richtime", exact: true });
+        await expect(brand).toHaveAttribute("href", "/");
+        await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(logo).toHaveAttribute(
+          "src",
+          `/images/logo-${colorScheme}.png`,
+        );
+        await expect(logo).toHaveCSS("object-fit", "contain");
+        await expect(logo).toBeVisible();
+        const height = width < 640 ? 48 : width < 1024 ? 56 : 64;
+        await expect(logo).toHaveCSS("height", `${height}px`);
+        await expect(logo).toHaveCSS("width", `${height * 1.5}px`);
+        expect(
+          await logo.evaluate(async (image: HTMLImageElement) => {
+            await image.decode();
+            return [image.naturalWidth, image.naturalHeight];
+          }),
+        ).toEqual([1536, 1024]);
+      }
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(async () => {
         await document.fonts.ready;

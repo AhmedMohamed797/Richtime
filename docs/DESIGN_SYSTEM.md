@@ -2,39 +2,39 @@
 
 ## Identity
 
-The mobile-first storefront uses `lang="ar"` and `dir="rtl"`, with a shadcn Radix DirectionProvider for component direction. The original Richtime layout draws on familiar catalog navigation. The light theme uses a beige header and banner above white content. The temporary Richtime wordmark is text, and the banner is a labeled placeholder. The logo asset and banner copy are pending owner input.
+The mobile-first storefront uses `lang="ar"` and `dir="rtl"`, with a shadcn Radix DirectionProvider for component direction. The original Richtime layout draws on familiar catalog navigation. The light theme uses a beige header and banner above white content. The header and footer share the linked BrandLogo component. It serves the original navy and gold `/images/logo-light.png` or the pearl and gold `/images/logo-dark.png` according to the resolved theme directly over each landmark background in both themes. The image uses object-fit: contain and heights of 48px, 56px and 64px at the base, 640px and 1024px breakpoints. The banner is a labeled placeholder pending owner copy.
 
 ## Color tokens
 
 | Token             | Light   | Dark    |
 | ----------------- | ------- | ------- |
-| Background        | #FFFFFF | #181614 |
-| Foreground        | #43372B | #F5EFE6 |
-| Primary           | #E9DCC9 | #302923 |
-| Secondary         | #F5EFE6 | #352C25 |
-| Accent            | #B69A76 | #D4B68E |
-| Accent foreground | #2D2115 | #2D2115 |
-| Muted             | #F5EFE6 | #302923 |
-| Muted foreground  | #675646 | #D0BDA8 |
-| Border            | #E4D9CB | #51463C |
-| Input             | #826F5C | #917D6B |
-| Ring              | #765631 | #E5BC86 |
-| Card              | #FFFFFF | #26221F |
-| Destructive       | #A22A28 | #F5A59C |
-| Success           | #286148 | #9DD1B5 |
-| Warning           | #7E4D16 | #F2C17B |
+| Background        | #FFFFFF | #212121 |
+| Foreground        | #43372B | #ECECEC |
+| Primary           | #E9DCC9 | #ECECEC |
+| Secondary         | #F5EFE6 | #2F2F2F |
+| Accent            | #B69A76 | #383838 |
+| Accent foreground | #2D2115 | #ECECEC |
+| Muted             | #F5EFE6 | #2F2F2F |
+| Muted foreground  | #675646 | #B4B4B4 |
+| Border            | #E4D9CB | #424242 |
+| Input             | #826F5C | #424242 |
+| Ring              | #765631 | #B4B4B4 |
+| Card              | #FFFFFF | #2F2F2F |
+| Destructive       | #A22A28 | #F87171 |
+| Success           | #286148 | #4ADE80 |
+| Warning           | #7E4D16 | #FBBF24 |
 
-The approved light palette is unchanged. Use the deeper accent foreground on beige accent fills. Its contrast is 5.88:1 in light mode and 8.12:1 in dark mode. Main text on the page measures 11.54:1 and 15.79:1, respectively. Use the stronger input token for control boundaries and the ring token for focus. Against the primary region, these measure at least 3.55:1 and 4.94:1 across both schemes. Use the subtle border token for decorative separations. Values and paired foregrounds are defined in `src/styles/globals.css`.
+The approved light palette is unchanged. Use the deeper accent foreground on beige accent fills. In dark mode, the header, footer and banner use #171717. Inputs and elevated menus use #303030. Neutral hover surfaces use #383838. Primary buttons use #ECECEC with #171717 text and a #D9D9D9 hover fill. Reserve #D4AF37 for brand details and the offers badge. Use the subtle border token for decorative separations. Values and paired foregrounds are defined in `src/styles/globals.css`.
 
 ## Typography and layout
 
 Cairo Variable is the primary font. Vite serves its WOFF2 files locally through Fontsource. The [SIL Open Font License](../public/licenses/cairo-ofl.txt) is included with the build. The shell uses a 4px spacing unit, a 10px base radius, a max content width of 80rem, and 16px, 24px, or 32px inline gutters as the viewport widens. It uses Tailwind's 40rem, 48rem, and 64rem breakpoints. Form controls have a visible border. Elevated controls such as the theme menu use a restrained shadow.
 
-Use logical inline start and end in CSS. The Richtime wordmark is isolated with `bdi`. Directional icons flip when their meaning depends on reading direction. Format prices with `formatEgp`, which uses `Intl.NumberFormat("ar-EG")` with EGP and receives integer piastres.
+Use logical inline start and end in CSS. Directional icons flip when their meaning depends on reading direction. Format prices with `formatEgp`, which uses `Intl.NumberFormat("ar-EG")` with EGP and receives integer piastres.
 
 ## Layout and components
 
-The public shell includes the temporary wordmark, disabled search field, favorites route link, theme menu, five visible category tiles, main content container, and footer. Shared components provide a page heading and loading, empty, and error states.
+The public shell includes the approved brand logo, disabled search field, favorites route link, theme menu, five visible category tiles, main content container, and footer. Shared components provide a page heading and loading, empty, and error states.
 
 In later phases, category pages include an image and description. Product grids target two columns on mobile, three on tablets, and four or five at desktop widths when space permits. On mobile, product details start with the gallery, followed by price, description, colors, stock, links, favorites, sharing, and related products. Hide purchase buttons at zero stock and keep configured WhatsApp inquiries available. The planned admin UI uses a responsive sidebar or drawer, edit forms, image ordering and primary selection, and delete confirmation.
 
