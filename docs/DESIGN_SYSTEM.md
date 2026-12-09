@@ -1,26 +1,51 @@
-# Design system — initial proposal
+# Design system
 
 ## Identity
 
-Brand: Richtime. Mobile-first Arabic RTL with `lang=ar` and `dir=rtl`. The catalog has an original identity and takes layout inspiration from Amazon. The light theme uses beige across roughly the upper quarter of the home page and white across the remaining body. The proportion adapts to the content and viewport. Dark mode is included. Logo asset and copy are pending owner input.
+The mobile-first storefront uses `lang="ar"` and `dir="rtl"`, with a shadcn Radix DirectionProvider for component direction. The original Richtime layout draws on familiar catalog navigation. The light theme uses a beige header and banner above white content. The temporary Richtime wordmark is text, and the banner is a labeled placeholder. The logo asset and banner copy are pending owner input.
 
-## Tokens (proposed, validate contrast)
+## Color tokens
 
-| Token      | Light   | Dark    |
-| ---------- | ------- | ------- |
-| background | #FFFFFF | #181614 |
-| header     | #E9DCC9 | #302923 |
-| surface    | #F5EFE6 | #26221F |
-| foreground | #43372B | #F5EFE6 |
-| accent     | #B69A76 | #D4B68E |
-| border     | #E4D9CB | #51463C |
+| Token             | Light   | Dark    |
+| ----------------- | ------- | ------- |
+| Background        | #FFFFFF | #181614 |
+| Foreground        | #43372B | #F5EFE6 |
+| Primary           | #E9DCC9 | #302923 |
+| Secondary         | #F5EFE6 | #352C25 |
+| Accent            | #B69A76 | #D4B68E |
+| Accent foreground | #2D2115 | #2D2115 |
+| Muted             | #F5EFE6 | #302923 |
+| Muted foreground  | #675646 | #D0BDA8 |
+| Border            | #E4D9CB | #51463C |
+| Input             | #826F5C | #917D6B |
+| Ring              | #765631 | #E5BC86 |
+| Card              | #FFFFFF | #26221F |
+| Destructive       | #A22A28 | #F5A59C |
+| Success           | #286148 | #9DD1B5 |
+| Warning           | #7E4D16 | #F2C17B |
 
-Use dark text on light accent; verify WCAG AA contrast for text, interactive states and focus. Semantic success/error colors must be contrast-tested. Font: Cairo proposed, self-host licensed font if practical with fallback sans-serif. Use logical CSS properties for RTL and isolate numeric prices/URLs as needed. EGP display with Arabic labels and consistent number formatting.
+The approved light palette is unchanged. Use the deeper accent foreground on beige accent fills. Its contrast is 5.88:1 in light mode and 8.12:1 in dark mode. Main text on the page measures 11.54:1 and 15.79:1, respectively. Use the stronger input token for control boundaries and the ring token for focus. Against the primary region, these measure at least 3.55:1 and 4.94:1 across both schemes. Use the subtle border token for decorative separations. Values and paired foregrounds are defined in `src/styles/globals.css`.
+
+## Typography and layout
+
+Cairo Variable is the primary font. Vite serves its WOFF2 files locally through Fontsource. The [SIL Open Font License](../public/licenses/cairo-ofl.txt) is included with the build. The shell uses a 4px spacing unit, a 10px base radius, a max content width of 80rem, and 16px, 24px, or 32px inline gutters as the viewport widens. It uses Tailwind's 40rem, 48rem, and 64rem breakpoints. Form controls have a visible border. Elevated controls such as the theme menu use a restrained shadow.
+
+Use logical inline start and end in CSS. The Richtime wordmark is isolated with `bdi`. Directional icons flip when their meaning depends on reading direction. Format prices with `formatEgp`, which uses `Intl.NumberFormat("ar-EG")` with EGP and receives integer piastres.
 
 ## Layout and components
 
-Category tiles wrap or scroll accessibly. Category pages include an image and description. The product grid uses approximately two columns on mobile, three on tablet, and four or five on desktop when space permits. The header includes the logo, search, theme, and favorites. The home page includes a single banner, section tiles, and product cards with consistent image aspect ratio, name, price, and availability. On mobile, the product detail gallery comes first, followed by price, description, colors, stock, links, favorites, sharing, and simple related products. Hide purchase buttons at zero stock and keep the WhatsApp action available when configured. Admin uses a responsive sidebar or drawer, tables or mobile cards, forms, image ordering and primary selection, and delete confirmation.
+The public shell includes the temporary wordmark, disabled search field, favorites route link, theme menu, five visible category tiles, main content container, and footer. Shared components provide a page heading and loading, empty, and error states.
+
+In later phases, category pages include an image and description. Product grids target two columns on mobile, three on tablets, and four or five at desktop widths when space permits. On mobile, product details start with the gallery, followed by price, description, colors, stock, links, favorites, sharing, and related products. Hide purchase buttons at zero stock and keep configured WhatsApp inquiries available. The planned admin UI uses a responsive sidebar or drawer, edit forms, image ordering and primary selection, and delete confirmation.
+
+### Category navigation
+
+Below 640px, the category list uses six grid tracks. Each of the first three cards spans two tracks, and each of the last two spans three tracks, so both rows fill the content container. From 640px through 1023px, five equal cards share a row when the category container has at least 36rem of inner width. Constrained tablet containers keep the two-row layout. At 1024px and above, five equal cards share a row aligned to the storefront container.
+
+Cards have equal heights within the grid, use 14px Cairo labels at the default root font size, and can grow to accommodate wrapped text. Icons sit above labels on mobile and tablet and move to the inline start on desktop. The entire card is a keyboard-focusable link, with the visual order inherited from the RTL document and the existing category order.
 
 ## States and interaction
 
-Loading skeletons, empty states, error/retry, success/error messages, visible focus, keyboard-operable gallery/dialogs, accessible labels and alt text, no hover-only actions. Persist theme locally; respect system preference initially. Simple Motion transitions respect prefers-reduced-motion. No fabricated ratings or product imagery in production. Use shadcn components with RTL verified for installed version.
+Follow the system preference on the first visit, as specified in the approved design baseline. The menu offers explicit light, dark, and system choices and persists the selection under `richtime-theme` in `localStorage`. System mode responds to operating-system changes while the page is open. The HTML bootstrap applies the resolved scheme before application scripts and CSS load.
+
+Use Arabic accessible labels, visible keyboard focus, and semantic landmarks. The skip link leads to the main content. Respect reduced motion for transitions and skeletons. Provide keyboard-operable galleries and dialogs, alternative text, and accessible status feedback when their features are implemented.
