@@ -1,0 +1,42 @@
+# Technical architecture
+
+## Components
+
+Cloudflare Pages hosts the React, Vite, and strict TypeScript SPA. Convex is provisionally approved for the backend and database, with Convex Auth for admin authentication. Cloudinary stores and delivers all product, category, and banner images. The admin obtains signed authorization from Convex, uploads directly to Cloudinary, and finalizes an asset reference through Convex. Cloudinary secrets stay server-side.
+
+## Project structure
+
+The Phase 02 starter lives in `src/`. Add feature directories under `src/`, `convex/`, and `tests/` as their phases require them. Planning documents live in `docs/`.
+
+## Routes
+
+Public: `/`, `/categories/:slug`, `/offers`, `/products/:slug`, `/search?q=...`, `/favorites`.
+Admin: `/admin/login`, `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, `/admin/settings`. Not-found route required. Verify SPA deep links on hosting.
+
+## Data and security
+
+Public functions return only the fields required for their views. A product or its image references may enter a public response only when both the product and its category are active. Apply indexed visibility and bounded server-side cursor pagination from the first catalog queries, including Arabic name search. Use `DATABASE.md` for the index and search contract.
+
+Protected functions and image operations call a shared server-side guard tied to one provisioned admin identity. Reject public registration and verify direct calls for anonymous, authenticated non-admin, and admin sessions. GitHub OAuth is a candidate. The owner approves the final Convex Auth method, provisioning, and recovery strategy in Phase 05. Authorization uses a trusted server-side identity and allowlist. Keep backend validation independent of frontend Zod. Limit purchase URLs to exact approved HTTPS marketplace hosts and show them only above zero stock. Use a validated configured number and encoded inquiry text for WhatsApp, including at zero stock. Avoid unsafe HTML rendering. Store favorites in browser `localStorage`.
+
+## Image lifecycle
+
+Issue short-lived, single-use app authorization only to the admin. Bind it to a server-generated asset ID, folder, asset type, signed preset, and restricted parameters with overwrite disabled. Enforce its expiry and consumption on the server. Cloudinary upload signatures have their own documented validity window, so app authorization expiry and provider signature expiry are separate. Confirm the exact expiry and upload limits in Phase 06.
+
+Verify the Cloudinary response signature and reconcile its signed public ID and version with the authorization. Verify ownership, file type, format, byte size, dimensions, and delivery reference using trusted Cloudinary metadata before persisting. The proposal is JPEG/PNG/WebP and up to six images per product. Use compressed originals, bounded responsive transformations, lazy loading, explicit dimensions, and alt text. Draft images may be reachable through direct CDN URLs. Public Convex reads must omit unpublished product records and their image references.
+
+Update database references before deleting replaced assets. Track expired uploads and orphaned assets with bounded, retryable cleanup. Recheck references before deletion, including during concurrent updates. Keep the API secret server-side and restrict signing to the approved upload flow.
+
+## Deployment and cost
+
+Use GitHub for source hosting and Cloudflare Pages with build command `npm run build` and output `dist`. Use separate development and production Convex deployments where shared free quotas permit. The public Convex URL is client configuration. Auth secrets and Cloudinary credentials stay server-side. Test SPA fallback, domain, and TLS before release.
+
+The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Confirm that Convex Free permits the intended public commercial production use before Phase 04. Free-tier access alone does not establish permission. Recheck provider terms, usage limits, and billing behavior before production deployment. Track database I/O, function calls, database and media storage, CDN bandwidth, and transformations. Use free plans without paid activation. Free quotas do not guarantee availability. Do not generate artificial keep-alive traffic.
+
+## SEO limitation
+
+The SPA includes basic metadata, semantic HTML, and shareable URLs. Advanced SEO and dynamic social previews, including any associated prerendering or SSR, are deferred.
+
+## Quality gates
+
+Verify typecheck, lint, formatting, production build, business rules, authorization, responsive and keyboard behavior, direct URL refresh, and upload/delete failure handling in the applicable phases. Complete a manual backup and verify restoration of the database and Cloudinary images before production launch. Document the verified recovery procedure for handover.
