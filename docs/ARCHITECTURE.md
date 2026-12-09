@@ -6,12 +6,27 @@ Cloudflare Pages hosts the React, Vite, and strict TypeScript SPA. Convex is pro
 
 ## Project structure
 
-The Phase 02 starter lives in `src/`. Add feature directories under `src/`, `convex/`, and `tests/` as their phases require them. Planning documents live in `docs/`.
+The Vite entry point is `src/main.tsx`. `src/app/` owns the Declarative React Router tree and the five Phase 03 navigation entries. `src/components/layout/` contains the public shell, navigation, and theme control. `src/components/shared/` contains the container, page heading, and loading, empty, and error states. `src/components/ui/` contains the shadcn Radix primitives for Button, Input, Card, Skeleton, DirectionProvider, and Dropdown Menu.
+
+`src/pages/` holds the homepage foundation and route placeholders. `src/providers/` manages the theme, `src/styles/` defines tokens and accessibility defaults, and `src/lib/` formats EGP from integer piastres. `tests/` holds the Playwright foundation suite. Planning documents live in `docs/`. The `@/` alias is declared in TypeScript and consumed by Vite's `resolve.tsconfigPaths`.
 
 ## Routes
 
-Public: `/`, `/categories/:slug`, `/offers`, `/products/:slug`, `/search?q=...`, `/favorites`.
-Admin: `/admin/login`, `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, `/admin/settings`. Not-found route required. Verify SPA deep links on hosting.
+| Public path         | Phase 03 behavior                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `/`                 | Storefront shell, banner placeholder, category navigation, and catalog empty state.   |
+| `/categories/:slug` | Arabic placeholder for `perfumes`, `toys`, `stationery`, and `gifts`.                 |
+| `/offers`           | Placeholder for the virtual offers section.                                           |
+| `/products/:slug`   | Product detail placeholder.                                                           |
+| `/search?q=...`     | Search placeholder. The header search field is visibly disabled.                      |
+| `/favorites`        | Favorites placeholder.                                                                |
+| `*`                 | Arabic not-found screen with a home link. Unknown category slugs use the same screen. |
+
+Planned admin paths are `/admin/login`, `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, and `/admin/settings`. The Phase 03 SPA displays a client-side 404 view on unknown paths. Verify deep links and SPA fallback again on Cloudflare Pages before release.
+
+## Direction and appearance
+
+The HTML document declares Arabic and RTL, and shadcn's Radix DirectionProvider sets component direction. The shell uses logical spacing and alignment, an accessible skip link, and focus transfer to the main content on path changes. The theme provider supports light, dark, and system modes. An early HTML script resolves the stored preference before application scripts load. See `DESIGN_SYSTEM.md` for the first-visit behavior and tokens.
 
 ## Data and security
 

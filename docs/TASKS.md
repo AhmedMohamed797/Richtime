@@ -13,10 +13,16 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 - [x] Created the Arabic RTL Vite starter in the workspace root and preserved the planning documents. Configured strict TypeScript, ESLint, Prettier, EditorConfig, Node requirements, Git ignore, and the npm lockfile.
 - [x] Installed the Phase 02 dependencies with strict peer and engine checks. Initialized the local Git repository on `main`.
 - [x] Verified lint, typecheck, formatting, production build, and both local servers. Headless Edge rendered the placeholder with Arabic RTL in development and production preview.
+- [x] Owner accepted Phase 02 and approved the Phase 03 checkpoint and frontend foundation.
 
 ## 03 — Frontend foundation
 
-- [ ] Tailwind/shadcn, RTL, Cairo, design tokens, theme, routing, responsive shell and accessible states. Clearly labeled temporary fixtures only if needed. Gate: mobile/desktop layout and theme checked.
+- [x] Re-ran the Phase 02 checks and reviewed the clean tracked baseline. Created local checkpoint `6229baef9da424e7b8a777ee11391bb8f5f16b43` on `frontend-foundation`, preserving the existing initial commit.
+- [x] Configured Tailwind with the Vite plugin, shadcn Radix RTL, Cairo with its license, and the shared TypeScript/Vite alias.
+- [x] Built the public shell, five category links, route placeholders, accessible content states, and persistent light, dark, and system themes.
+- [x] Ran the Playwright suite against the dev server and production preview. Verified nested route refresh, keyboard navigation, theme startup and persistence, Cairo delivery, EGP formatting, and responsive RTL.
+- [x] Phase 03.1 corrected category card spacing and row layout during owner review. Verified the responsive category grid in both themes and both local environments.
+- [ ] Owner reviews and approves Phase 03 before its completion commit and Phase 04.
 
 ## 04 — Convex database/backend
 
@@ -72,4 +78,18 @@ Phase 02 completed on 2026-12-09. Workspace: `D:\richtime`. Verified with Node.j
 - `npm install` succeeded with strict peer and engine checks. `npm ls --depth=0` verified the installed React, Vite, TypeScript, lint, and formatting dependencies.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`, and `npm run build` passed. The build generated `dist/index.html` and a JavaScript bundle under `dist/assets/`.
 - `npm run dev` on port 5173 and `npm run preview` on port 4173 both returned HTTP 200 for the page and JavaScript entry. Headless Edge verified the rendered Richtime heading, Arabic placeholder message, `lang="ar"`, and `dir="rtl"` in both modes.
-- Git is local on `main` with no commits or remotes. The npm lockfile is eligible for tracking. Phase 03 awaits owner approval.
+- At Phase 02 handoff, the Git repository was initialized locally and the npm lockfile was eligible for tracking.
+
+### Phase 03
+
+- Added the route tree, storefront shell, shared states, shadcn primitives, theme provider, design tokens, EGP formatter, Cairo license, and Playwright suite. Updated the npm manifest and lockfile, Vite and TypeScript settings, HTML entry, Git ignore, README, architecture, and design system.
+- Verified `npm run lint`, `npm run typecheck`, `npm run format:check`, and `npm run build`. Playwright on locally installed Edge passed 10 tests on Vite dev and 10 on production preview. Browser widths were 360, 390, 768, 1024, and 1440 CSS pixels.
+- Reviewed actual production preview screenshots at 1440px in light mode and 390px in light and dark modes. Calculated contrast for the text, focus, and control boundaries documented in `DESIGN_SYSTEM.md`.
+- Existing `origin` was preserved. The Phase 03 implementation is in the working tree pending owner review. The next phase is gated on Convex Free eligibility for the intended public commercial use and explicit owner approval.
+
+### Phase 03.1
+
+- Reproduced the original five-column grid in Edge before changing it. At 320px, each card was about 53px wide with no page overflow. At 640px, icons and text shared a row inside 109px cards, which compressed the labels.
+- Updated the category navigation and its existing Playwright tests. The mobile grid uses six tracks with three cards followed by two. The tablet grid shows five cards in one row when the category container is at least 36rem wide. Both themes retain the two-row fallback in narrower tablet containers. Desktop displays five equal cards aligned with the storefront container.
+- Verified with 23 passing Playwright tests on Vite dev and 23 on production preview using Edge. The tests checked 320, 360, 390, 430, 640, 768, 1024, and 1440px in both themes, including row geometry, full-width alignment, RTL order, label clipping, card size, navigation, and visible keyboard focus. Checked the constrained tablet fallback in both themes.
+- Captured and reviewed six local Edge screenshots at 390, 768, and 1440px in both themes. Files are in `playwright-report/phase-03.1/`. The Phase 03 completion commit and Phase 04 still await owner approval.

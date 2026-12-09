@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/cairo";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --container-store: 80rem;
+  --shadow-menu: 0 6px 18px rgb(25 18 12 / 12%);
+}
+
+@theme inline {
+  --font-sans: "Cairo Variable", Cairo, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #43372b;
+  --primary: #e9dcc9;
+  --primary-foreground: #43372b;
+  --secondary: #f5efe6;
+  --secondary-foreground: #43372b;
+  --accent: #b69a76;
+  --accent-foreground: #2d2115;
+  --muted: #f5efe6;
+  --muted-foreground: #675646;
+  --border: #e4d9cb;
+  --input: #826f5c;
+  --ring: #765631;
+  --card: #ffffff;
+  --card-foreground: #43372b;
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --destructive: #a22a28;
+  --destructive-foreground: #fff4ed;
+  --success: #286148;
+  --warning: #7e4d16;
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #181614;
+  --foreground: #f5efe6;
+  --primary: #302923;
+  --primary-foreground: #f5efe6;
+  --secondary: #352c25;
+  --secondary-foreground: #f5efe6;
+  --accent: #d4b68e;
+  --accent-foreground: #2d2115;
+  --muted: #302923;
+  --muted-foreground: #d0bda8;
+  --border: #51463c;
+  --input: #917d6b;
+  --ring: #e5bc86;
+  --card: #26221f;
+  --card-foreground: #f5efe6;
+  --destructive: #f5a59c;
+  --destructive-foreground: #381916;
+  --success: #9dd1b5;
+  --warning: #f2c17b;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-background font-sans text-foreground;
+  }
+
+  body {
+    @apply m-0 antialiased;
+  }
+}
+
+:where(a, button, input, [role="menuitemradio"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
