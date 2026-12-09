@@ -12,6 +12,9 @@
 
 @theme inline {
   --font-sans: "Cairo Variable", Cairo, system-ui, sans-serif;
+  --color-shell: var(--shell);
+  --color-brand: var(--brand);
+  --color-primary-hover: var(--primary-hover);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -68,25 +71,29 @@
 }
 
 .dark {
-  --background: #181614;
-  --foreground: #f5efe6;
-  --primary: #302923;
-  --primary-foreground: #f5efe6;
-  --secondary: #352c25;
-  --secondary-foreground: #f5efe6;
-  --accent: #d4b68e;
-  --accent-foreground: #2d2115;
-  --muted: #302923;
-  --muted-foreground: #d0bda8;
-  --border: #51463c;
-  --input: #917d6b;
-  --ring: #e5bc86;
-  --card: #26221f;
-  --card-foreground: #f5efe6;
-  --destructive: #f5a59c;
-  --destructive-foreground: #381916;
-  --success: #9dd1b5;
-  --warning: #f2c17b;
+  --background: #212121;
+  --foreground: #ececec;
+  --primary: #ececec;
+  --secondary: #2f2f2f;
+  --accent: #383838;
+  --muted: #2f2f2f;
+  --border: #424242;
+  --input: #424242;
+  --ring: #b4b4b4;
+  --card: #2f2f2f;
+  --popover: #303030;
+  --destructive: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --shell: #171717;
+  --brand: #d4af37;
+  --primary-foreground: #171717;
+  --secondary-foreground: #ececec;
+  --accent-foreground: #ececec;
+  --card-foreground: #ececec;
+  --muted-foreground: #b4b4b4;
+  --destructive-foreground: #171717;
+  --primary-hover: #d9d9d9;
 }
 
 @layer base {

@@ -17,6 +17,10 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 
 ## 03 — Frontend foundation
 
+- [x] Applied the charcoal dark palette across the public shell and shadcn primitives. Verified lint, typecheck, formatting, build and 24 Edge tests on production preview, including nested routes in both themes, responsive RTL, theme persistence and keyboard focus. Six local screenshots at 390, 768 and 1440px are in `playwright-report/charcoal/`. Dark foreground on the page has 13.63:1 contrast, muted text on cards has 6.46:1, and the focus color against the hover surface has 5.66:1.
+
+- [x] Integrated the approved local logo in the header and footer. Verified identical source and build asset hashes and 23 passing Edge tests on production preview, including both themes at eight viewport widths.
+
 - [x] Re-ran the Phase 02 checks and reviewed the clean tracked baseline. Created local checkpoint `6229baef9da424e7b8a777ee11391bb8f5f16b43` on `frontend-foundation`, preserving the existing initial commit.
 - [x] Configured Tailwind with the Vite plugin, shadcn Radix RTL, Cairo with its license, and the shared TypeScript/Vite alias.
 - [x] Built the public shell, five category links, route placeholders, accessible content states, and persistent light, dark, and system themes.
@@ -67,7 +71,7 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 - Convex Free eligibility for this public commercial catalog before Phase 04.
 - Final admin authentication, account recovery, and provisioning in Phase 05. GitHub OAuth is a candidate.
 - Exact image upload limits and app authorization expiry in Phase 06.
-- Owner-provided logo, banner copy, contact details, domain, and responsibility for preparing and entering the launch catalog. Bulk product import is deferred pending owner approval.
+- Owner-provided banner copy, contact details, domain, and responsibility for preparing and entering the launch catalog. Bulk product import is deferred pending owner approval.
 - Price sorting, dashboard analytics and summary counts, Excel export, advanced SEO, and dynamic social previews are deferred.
 
 ## Current evidence

@@ -7,7 +7,7 @@ export function HomeBanner() {
   return (
     <section
       aria-labelledby="home-title"
-      className="bg-primary text-primary-foreground"
+      className="bg-primary text-primary-foreground dark:bg-shell dark:text-foreground"
     >
       <Container className="grid items-center gap-5 py-7 sm:py-10 md:grid-cols-[1fr_minmax(16rem,0.64fr)] md:gap-10 lg:py-12">
         <div className="space-y-2 sm:space-y-3">

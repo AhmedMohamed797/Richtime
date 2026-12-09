@@ -27,4 +27,4 @@ Anonymous visitors can browse and search published products in active categories
 
 ## Pending owner inputs
 
-Confirm the logo, banner copy, contact details, domain, and who will prepare and enter the launch product data and images. Bulk import requires separate approval if needed. Approve the final admin authentication and account recovery strategy in Phase 05. No real product data or affiliate status is assumed.
+Confirm the banner copy, contact details, domain, and who will prepare and enter the launch product data and images. Bulk import requires separate approval if needed. Approve the final admin authentication and account recovery strategy in Phase 05. No real product data or affiliate status is assumed.
