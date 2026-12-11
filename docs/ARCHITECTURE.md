@@ -59,3 +59,7 @@ The SPA includes basic metadata, semantic HTML, and shareable URLs. Advanced SEO
 ## Quality gates
 
 Verify typecheck, lint, formatting, production build, business rules, authorization, responsive and keyboard behavior, direct URL refresh, and upload/delete failure handling in the applicable phases. Complete a manual backup and verify restoration of the database and Cloudinary images before production launch. Document the verified recovery procedure for handover.
+
+## Catalog write boundary
+
+The only public backend function is health.ping. Internal saveProduct, saveCategory, deleteCategory, saveSettings and syncCategory validate and write inside Convex transactions. Input shapes are shared in convex/fields.ts, pure rules are in convex/validation.ts, and integrity operations and the visibility guard live in convex/catalog.ts. Future admin wrappers require server-side single-admin authorization. The optional category syncCursor keeps reads closed during multi-transaction publication updates. See [DATABASE.md](DATABASE.md) for cursor semantics and recovery.

@@ -70,3 +70,7 @@ The development budget is EGP 10,000. The operating target is zero mandatory mon
 After `npm ci`, start the backend in PowerShell with `$env:CONVEX_AGENT_MODE = "anonymous"` followed by `npm run dev:backend`. This selects account-free local development for a fresh checkout. Keep that terminal open. In a second terminal run `npm run dev:frontend`. The CLI writes the public loopback client URL to `VITE_CONVEX_URL` in ignored `.env.local`; start or restart Vite after configuration. With the variable unset the standalone frontend still works. The example file contains only a loopback URL. The CLI downloads its backend binary on first use.
 
 Commit the official files under `convex/_generated/` with schema changes. Keep `.convex/` (local database and deployment state) and actual environment files private. The one read-only smoke function returns a constant and reads no catalog data. With the backend running, run `npm run test:backend` for the React integration test. Its HTML fixture is served by Vite dev and excluded from the production bundle. `npm run test:e2e` remains the independent storefront suite. Both tests support the existing `PLAYWRIGHT_CHANNEL` setting.
+
+## Backend domain checks
+
+Run `npm run test:domain` for isolated Vitest and convex-test coverage. Run `npm run test:backend` against the local backend to check React connectivity and internal-only visibility. The domain contract, indexes, error codes and recovery procedure are in [DATABASE.md](docs/DATABASE.md). The client will provide the production domain during deployment.

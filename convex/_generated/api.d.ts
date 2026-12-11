@@ -8,7 +8,10 @@
  * @module
  */
 
+import type * as catalog from "../catalog.js";
+import type * as fields from "../fields.js";
 import type * as health from "../health.js";
+import type * as validation from "../validation.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +20,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  catalog: typeof catalog;
+  fields: typeof fields;
   health: typeof health;
+  validation: typeof validation;
 }>;
 
 /**

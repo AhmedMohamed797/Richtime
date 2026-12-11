@@ -1,10 +1,10 @@
 # Convex database schema
 
-Phase 04.1 defines three application tables in `convex/schema.ts`. Convex supplies document IDs and creation times. Application timestamps are epoch milliseconds. Application indexes and domain enforcement belong to 04.2.
+Phase 04.1 defines three application tables in `convex/schema.ts`. Convex supplies document IDs and creation times. Application timestamps are epoch milliseconds. Phase 04.2 provides the internal write operations and indexes below.
 
 | Table        | Required fields                                                                                                                                            | Optional fields                                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| categories   | name, slug, isActive, sortOrder, updatedAt                                                                                                                 | description, image, icon                                                              |
+| categories   | name, slug, isActive, sortOrder, updatedAt                                                                                                                 | description, image, icon, syncCursor                                                  |
 | products     | categoryId (Id of categories), name, normalizedName, slug, description, price, stock, colors, images, isOffer, isActive, isPublished, createdAt, updatedAt | oldPrice, amazonUrl, jumiaUrl                                                         |
 | siteSettings | key (literal `site`), updatedAt                                                                                                                            | bannerImage, bannerTitle, whatsappNumber, phone, email, socialLinks (label/url pairs) |
 
@@ -14,11 +14,45 @@ Product images, category images and banner images share embedded metadata: publi
 
 ## Domain limits and I/O planning
 
-Proposed 04.2 application bounds: trimmed names 1–160 Unicode code points, descriptions up to 8,000, slugs 1–120, up to 20 unique colors of 40 code points each, URLs up to 2,048 characters. Proposed maximum six images per product awaits owner approval. Three images is a planning average. Never store base64 or image binaries. Verify HTTPS host, image metadata and references in the appropriate protected flows.
+Product and category display names are trimmed to 2–150 Unicode code points. Descriptions are limited to 5,000. Active products require a nonblank description and exactly one primary gallery image. Inactive drafts may have zero images. Stock and piastre prices are nonnegative safe integers; oldPrice must exceed price. Zero stock preserves eligibility. isOffer is independent of category membership.
+
+Slugs support Unicode letters and numbers separated by hyphens. Name edits retain the existing slug unless a replacement is supplied. Transactional index lookups reserve each candidate before writing. Generated product slugs try up to 32 candidates with numeric suffixes to bound transaction work. Supply an explicit unique slug if exhausted. Category and explicit slug collisions are rejected. The reserved category slug is `offers`. Maximum slug length is 120 code points.
+
+Colors accept up to 20 entries of 1–40 trimmed code points with case-insensitive deduplication. The provisional six-image gallery maximum excludes thumbnail references. Images require a nonblank public ID (255), positive safe integer dimensions, nonnegative safe integer sort order and HTTPS delivery URLs. Sort order ties retain input order. Reject repeated IDs or delivery URLs and multiple primary images. Alt text is limited to 300. Metadata and URL checks establish shape only. Signed upload, ownership and delivery verification remain Phase 06 responsibilities.
+
+URLs have a 2,048-character limit and reject credentials, non-HTTPS schemes, whitespace and nonstandard ports. Blank optional marketplace links are omitted. Approved exact hosts are amazon.eg, www.amazon.eg, jumia.com.eg and www.jumia.com.eg, each in its corresponding field. Affiliate query strings are retained verbatim. These limits bound per-document I/O and keep admin inputs usable. Settings allow optional phones (7–15 digits with common separators, 32 characters), email (254), a banner title (150), validated banner metadata and up to 20 HTTPS social links with labels up to 80 characters. Full replacement clears omitted optional settings.
+
+Search normalization preserves display names separately. NFC, Arabic vowel marks, superscript Alef, tatweel, Alef variant folding, whitespace folding and lowercase produce a backend-derived search key. For example, `إِكْـسِسْوارات   ABC` becomes `اكسسوارات abc`. Taa marbuta and Alef maqsura remain distinct. Actual search matching is scheduled for 04.3.
 
 Plan for 5,000 manually entered products and about 15,000 image references. Keep one product document initially. Listing queries must return compact projections; projections reduce network payload but the underlying document still contributes to database read bandwidth. In 04.4 measure full-document bytes read per indexed cursor page, including long descriptions and maximum galleries, before considering a separate summary table and its transactional maintenance cost.
 
-Plan indexes in 04.2 for unique slug lookup, category references across publication states, effective public visibility by recency/category/offer, settings key and normalized Arabic name search. Enforce slug and singleton uniqueness transactionally. Validate safe integer prices, positive dimensions, nonnegative stock, primary image rules, valid category references and publication consistency in domain code. Schema field validation alone does not enforce these rules. Define effective publication from product and category state, including safe category changes. Implement bounded cursor queries and Arabic normalization/search in 04.3.
+## Index contract
+
+| Table        | Index                 | Equality prefix and purpose                                                                                     |
+| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| categories   | by_slug               | slug lookup and transactional uniqueness                                                                        |
+| categories   | by_active_sort        | isActive, sortOrder for ordered navigation                                                                      |
+| products     | by_slug               | slug lookup and transactional uniqueness                                                                        |
+| products     | by_category           | categoryId for reference checks and stable batch scans across every product state                               |
+| products     | by_published          | isPublished for global listings                                                                                 |
+| products     | by_category_published | categoryId, isPublished for public category pages                                                               |
+| products     | by_offer_published    | isOffer, isPublished for public offers                                                                          |
+| products     | search_name           | full-text normalizedName with isPublished and categoryId equality filters for global and category-scoped search |
+| siteSettings | by_key                | singleton lookup for literal site                                                                               |
+
+Convex appends _creationTime to ordinary indexes. Listings can order newest-first after their equality prefix. The separate category-only index keeps a synchronization cursor stable while workers update isPublished. Indexed reads and writes share one mutation transaction, including the referenced-category deletion check and singleton upsert.
+
+## Publication transitions and recovery
+
+A category change commits its new active state, resets its optional syncCursor to null, and schedules one internal batch atomically. Missing cursor means settled. A string cursor resumes an in-progress scan. Every public read in 04.3 must apply the shared publiclyVisible predicate inside its read transaction, including favorites, search, related products and detail reads. It requires a published, valid active product and an existing, active, settled category. Do this before exposing any fields or image references.
+
+A worker reads the current target and cursor from the category. It scans at most 16 products per page with a 512 KiB read budget, revalidates eligibility, patches changed flags, checkpoints progress and schedules the next batch atomically. Product writes and moves independently derive flags against the destination category. Concurrent workers and toggles conflict on the category document and retry under Convex transaction semantics. A stale scheduled invocation consumes current progress or exits when settled. A reversal starts from the beginning. A failed worker leaves a durable cursor and the category hidden. Re-run the internal syncCategory with its category ID after correcting the failure. Completion removes the cursor. This trades temporary unavailability of a reactivated category for immediate, consistent hiding.
+
+For 04.3, paginate a bounded index range, validate candidates, and propagate the underlying continuation cursor and isDone even for an empty visible page. Never use the last returned visible item as the cursor or treat a short page as exhaustion. Newly eligible products behind a previously issued cursor require a fresh listing after a category transition. Test this behavior in 04.3. The official per-transaction limits include 16 MiB read and written, 32,000 documents scanned and 16,000 written. Measure actual read bandwidth with 5,000 records in 04.4. [Convex transaction limits](https://docs.convex.dev/production/state/limits)
+
+## Domain errors
+
+Domain failures return ConvexError data with a stable code and field. Form mappings can distinguish TEXT_LENGTH, INVALID_NAME, INVALID_SLUG, RESERVED_SLUG, SLUG_TAKEN, INVALID_INTEGER, OLD_PRICE, COLOR_LIMIT, IMAGE_LIMIT, DUPLICATE_IMAGE, PRIMARY_IMAGE, INCOMPLETE_PRODUCT, INVALID_URL, INVALID_PHONE, INVALID_EMAIL, LINK_LIMIT, NOT_FOUND, CATEGORY_REFERENCED and DUPLICATE_SETTINGS. Schema shape failures are handled by Convex before the handler. Public admin wrappers require separate Phase 05 authorization.
 
 ## Auth and admin
 

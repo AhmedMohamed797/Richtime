@@ -12,6 +12,7 @@ const url = new URL(import.meta.env.VITE_CONVEX_URL);
 if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
   throw new Error("The integration fixture requires a loopback backend.");
 }
+document.documentElement.dataset.backendOrigin = url.origin;
 createRoot(document.getElementById("root")!).render(
   <BackendProvider>
     <Probe />
