@@ -22,7 +22,7 @@ The Vite entry point is `src/main.tsx`. `src/app/` owns the Declarative React Ro
 | `/favorites`        | Favorites placeholder.                                                                            |
 | `*`                 | Arabic not-found screen with a home link. Unknown category slugs use the same screen.             |
 
-Planned admin paths are `/admin/login`, `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, and `/admin/settings`. The Phase 03 SPA displays a client-side 404 view on unknown paths. Verify deep links and SPA fallback again on Cloudflare Pages before release.
+Planned admin paths are `/admin/login`, `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, and `/admin/settings`. The storefront SPA displays a client-side 404 view on unknown paths. Verify deep links and SPA fallback again on Cloudflare Pages before release.
 
 ## Direction and appearance
 
@@ -62,4 +62,8 @@ Verify typecheck, lint, formatting, production build, business rules, authorizat
 
 ## Catalog write boundary
 
-The only public backend function is health.ping. Internal saveProduct, saveCategory, deleteCategory, saveSettings and syncCategory validate and write inside Convex transactions. Input shapes are shared in convex/fields.ts, pure rules are in convex/validation.ts, and integrity operations and the visibility guard live in convex/catalog.ts. Future admin wrappers require server-side single-admin authorization. The optional category syncCursor keeps reads closed during multi-transaction publication updates. See [DATABASE.md](DATABASE.md) for cursor semantics and recovery.
+The public API includes health.ping and the read-only categories, products and settings queries. Internal saveProduct, saveCategory, deleteCategory, saveSettings and syncCategory validate and write inside Convex transactions. Input shapes are shared in convex/fields.ts, pure rules are in convex/validation.ts, and integrity operations and the visibility guard live in convex/catalog.ts. Future admin wrappers require server-side single-admin authorization. The optional category syncCursor keeps reads closed during multi-transaction publication updates. See [DATABASE.md](DATABASE.md) for cursor semantics and recovery.
+
+## Public reads
+
+A fresh productReader per query caches category documents by ID within the same Convex transaction. All product paths apply publiclyVisible, including related-product source validation and favorites. Explicit DTO validators and field-by-field projections keep synchronization state and asset ownership metadata private. The storefront remains independent of these endpoints. Future components should use generated API references and usePaginatedQuery with initialNumItems: 20. See DATABASE.md for cursor handling and observed Arabic search behavior.

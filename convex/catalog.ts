@@ -48,10 +48,18 @@ async function chooseSlug(
 }
 
 // All future public projections must call this before returning product data.
-export async function publiclyVisible(ctx: QueryCtx, p: Doc<"products">) {
+export function visibleCategory(
+  c: Doc<"categories"> | null,
+): c is Doc<"categories"> {
+  return !!c?.isActive && c.syncCursor === undefined && c.slug !== "offers";
+}
+export async function publiclyVisible(
+  ctx: QueryCtx,
+  p: Doc<"products">,
+  lookup = (id: Id<"categories">) => ctx.db.get("categories", id),
+) {
   if (!p.isPublished || !validForPublication(p)) return false;
-  const category = await ctx.db.get("categories", p.categoryId);
-  return !!category?.isActive && category.syncCursor === undefined;
+  return visibleCategory(await lookup(p.categoryId));
 }
 export const saveProduct = internalMutation({
   args: {

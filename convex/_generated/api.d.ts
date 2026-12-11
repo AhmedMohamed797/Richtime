@@ -9,8 +9,12 @@
  */
 
 import type * as catalog from "../catalog.js";
+import type * as categories from "../categories.js";
 import type * as fields from "../fields.js";
 import type * as health from "../health.js";
+import type * as products from "../products.js";
+import type * as publicRead from "../publicRead.js";
+import type * as settings from "../settings.js";
 import type * as validation from "../validation.js";
 
 import type {
@@ -21,8 +25,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   catalog: typeof catalog;
+  categories: typeof categories;
   fields: typeof fields;
   health: typeof health;
+  products: typeof products;
+  publicRead: typeof publicRead;
+  settings: typeof settings;
   validation: typeof validation;
 }>;
 

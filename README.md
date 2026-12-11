@@ -4,7 +4,7 @@ Arabic RTL product catalog with a single-admin dashboard, external Amazon/Jumia 
 
 ## Status
 
-The frontend checkpoint includes the local storefront shell and Arabic route placeholders. Phase 04.1 adds the local Convex schema and connectivity test. Navigation exposes six real categories and a virtual offers section. The planning estimate is 5,000 manually entered products averaging three Cloudinary images (about 15,000 images). The catalog, search, and favorites data features are scheduled for later phases. See the [roadmap](docs/TASKS.md) for validation evidence.
+The local Convex backend implements public catalog, Arabic search and favorites lookup queries. The storefront still uses its Phase 03 shell and Arabic route placeholders; connecting those queries to the UI is pending. Navigation exposes six real categories and a virtual offers section. The planning estimate is 5,000 manually entered products averaging three Cloudinary images (about 15,000 images). See the [roadmap](docs/TASKS.md) for validation evidence.
 
 ## Stack
 
@@ -74,3 +74,7 @@ Commit the official files under `convex/_generated/` with schema changes. Keep `
 ## Backend domain checks
 
 Run `npm run test:domain` for isolated Vitest and convex-test coverage. Run `npm run test:backend` against the local backend to check React connectivity and internal-only visibility. The domain contract, indexes, error codes and recovery procedure are in [DATABASE.md](docs/DATABASE.md). The client will provide the production domain during deployment.
+
+## Public API verification
+
+Run `npm run test:domain` for simulated visibility and DTO checks. Run `npm run test:public-local` for the actual Arabic search engine, cursor continuation and invalid arguments. The second command creates a disposable anonymous project under .convex, uses dedicated loopback ports 33210/33211, runs its internal fixture and probe there, then removes the test directory. It requires the local Convex binary and available ports. The development catalog is separate. See [public contracts](docs/DATABASE.md) before integrating the storefront.
