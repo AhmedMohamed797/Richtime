@@ -3,12 +3,12 @@ import {
   mkdtempSync,
   mkdirSync,
   writeFileSync,
-  rmSync,
   realpathSync,
 } from "node:fs";
-import { resolve, join, dirname, basename } from "node:path";
+import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import process from "node:process";
+import { removeFixture } from "./cleanup.mjs";
 
 // Run the real search engine against a fresh project-local anonymous deployment.
 const root = realpathSync(".");
@@ -56,13 +56,5 @@ try {
   if (!JSON.parse(output).passed)
     throw Error("Real public-query checks failed");
 } finally {
-  cleanFixture();
-}
-function cleanFixture() {
-  if (
-    dirname(realpathSync(dir)) !== realpathSync(parent) ||
-    !basename(dir).startsWith("public-query-test-")
-  )
-    throw Error("Unexpected fixture path");
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  await removeFixture(dir, parent, "public-query-test-");
 }

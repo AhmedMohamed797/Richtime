@@ -20,7 +20,8 @@
     "dev:backend": "convex dev --typecheck enable",
     "test:backend": "playwright test --config playwright.backend.config.ts",
     "test:domain": "vitest run --config vitest.config.ts",
-    "test:public-local": "node tests/local-public/run.mjs"
+    "test:public-local": "node tests/local-public/run.mjs",
+    "test:performance": "node tests/performance/run.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cairo": "5.3.1",

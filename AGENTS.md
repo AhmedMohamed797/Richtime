@@ -1,6 +1,6 @@
 # Richtime — Codex instructions
 
-Read this file and `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/DESIGN_SYSTEM.md`, and `docs/TASKS.md` before implementation.
+Read this file and `docs/HANDOFF.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/DESIGN_SYSTEM.md`, and `docs/TASKS.md` before implementation. Update `docs/HANDOFF.md` after every implementation phase with the actual checkpoint, verified results, limitations and next approval gate. Never include credentials.
 
 - Work on one approved phase at a time. Do not start the next phase without user approval. Report changed files, commands, test results, blockers and decisions; update TASKS.md only for verified work.
 - Use React, Vite, strict TypeScript, Convex, Convex Auth, Cloudinary, Tailwind CSS, shadcn/ui, React Router, React Hook Form, Zod, Motion and Lucide. Use Cloudflare Pages for the frontend and GitHub for source hosting. Verify current official documentation and compatible versions before installing. Do not silently replace the stack.

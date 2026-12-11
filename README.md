@@ -17,7 +17,7 @@ The local backend uses Convex 1.51.2. The later-phase stack includes Convex Auth
 ## Start here
 
 1. Read `AGENTS.md`.
-2. Review the documents in `docs/`.
+2. Read the [current handoff](docs/HANDOFF.md) and the documents in `docs/`.
 3. Follow `docs/TASKS.md` in order and obtain owner approval at each phase boundary.
 
 ## Local development
@@ -78,3 +78,7 @@ Run `npm run test:domain` for isolated Vitest and convex-test coverage. Run `npm
 ## Public API verification
 
 Run `npm run test:domain` for simulated visibility and DTO checks. Run `npm run test:public-local` for the actual Arabic search engine, cursor continuation and invalid arguments. The second command creates a disposable anonymous project under .convex, uses dedicated loopback ports 33210/33211, runs its internal fixture and probe there, then removes the test directory. It requires the local Convex binary and available ports. The development catalog is separate. See [public contracts](docs/DATABASE.md) before integrating the storefront.
+
+## Local performance test
+
+Run `npm run test:performance` separately from the regression suites. It creates a new anonymous project under `.convex/perf-test-*`, selects two available local ports, verifies the target, and tests 5,000 fictional products without touching the normal catalog or fetching any images. The CLI stops its own backend; the runner removes its temporary directory. Each successful run prints the path to a new, ignored `.convex/performance-results-*.json`. Do not deploy the fixture modules. See the [performance report](docs/PERFORMANCE.md) for methodology, results and quota assumptions.

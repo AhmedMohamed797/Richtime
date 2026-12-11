@@ -67,3 +67,9 @@ The public API includes health.ping and the read-only categories, products and s
 ## Public reads
 
 A fresh productReader per query caches category documents by ID within the same Convex transaction. All product paths apply publiclyVisible, including related-product source validation and favorites. Explicit DTO validators and field-by-field projections keep synchronization state and asset ownership metadata private. The storefront remains independent of these endpoints. Future components should use generated API references and usePaginatedQuery with initialNumItems: 20. See DATABASE.md for cursor handling and observed Arabic search behavior.
+
+## Performance test boundary
+
+`tests/performance/` is an opt-in Node harness, not application code or a catalog import feature. It copies the current Convex functions and test-only internal fixtures into a new anonymous local project. Before writing, it checks the project-local state, both ports, loopback origin, live deployment name, a run-specific identity challenge and an empty catalog. Public traffic uses a separate unauthenticated HTTP client. The normal development deployment, storefront and cloud do not participate. [PERFORMANCE.md](PERFORMANCE.md) distinguishes local execution counters, serialized payloads and modeled production usage.
+
+The 04.4 measurements support proposing a compact summary read model for owner review, not adding one now. The existing production schema, indexes and fail-closed guard remain the baseline. Any approved prototype must preserve public IDs, publication transitions and transactional maintenance on product/category changes.
