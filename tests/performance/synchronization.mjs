@@ -24,6 +24,7 @@ export async function stressSync({
   rows,
   categories,
   markNatural,
+  paired = false,
 }) {
   const target = categories.find((c) => c.slug === "perfumes");
   assert(target?.isActive && target.syncCursor === undefined);
@@ -183,6 +184,16 @@ export async function stressSync({
         );
         published += Number(p.published);
       }
+      if (paired && page.rows.length) {
+        const cards = await query("products:getByIds", {
+          ids: page.rows.map((p) => p.id),
+        });
+        assert.deepEqual(
+          ids(cards),
+          page.rows.filter((p) => p.published).map((p) => p.id),
+          "Settled public membership differs from the independent category audit",
+        );
+      }
       cursor = page.isDone ? null : continuation(page, cursors);
     } while (cursor !== null);
     assert.equal(seen.size, members.size);
@@ -192,6 +203,7 @@ export async function stressSync({
       pages,
       rowsPerPageHistogram: histogram,
       maxDocumentBytesPerPage,
+      ...(paired && { publicIdsChecked: seen.size }),
     };
   }
 
@@ -235,13 +247,23 @@ export async function stressSync({
       hiddenWithTrueFlag = 0,
       settledAt;
     while (performance.now() - start < timeoutMs) {
-      const s = await state({ ids: [witness._id], probeSlug: witness.slug });
+      const s = await state({
+        ids: [witness._id],
+        probeSlug: witness.slug,
+        ...(paired && { probeId: witness._id }),
+      });
       assert.equal(s.active, active);
       assert.equal(
         s.visible,
         s.active && s.settled,
         "worker exposed a partial category",
       );
+      if (paired)
+        assert.equal(
+          s.listed,
+          s.visible,
+          "Summary and authoritative detail disagree in one snapshot",
+        );
       if (!s.settled) {
         hiddenSnapshots++;
         hiddenWithTrueFlag += Number(s.flags[0].published);

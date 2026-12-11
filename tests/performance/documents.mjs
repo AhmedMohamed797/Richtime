@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { getDocumentSize } from "convex/values";
 
-function distribution(values) {
+export function distribution(values) {
   const ordered = values.toSorted((a, b) => a - b);
   const n = ordered.length;
   assert.ok(n > 0);

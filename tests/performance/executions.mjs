@@ -27,6 +27,7 @@ export function observeExecutions(origin, key) {
         caller: e.caller,
         timestampMs: e.timestamp * 1000,
         rootQuery: e.udfType === "Query" && !e.parentExecutionId,
+        rootMutation: e.udfType === "Mutation" && !e.parentExecutionId,
         cached: e.cachedResult,
         error: !!e.error,
         documents: u.databaseReadDocuments ?? null,
@@ -50,7 +51,7 @@ export function observeExecutions(origin, key) {
   })().catch((err) => {
     if (!stop.signal.aborted) failure = err.message;
   });
-  return async (cases, natural, markers) => {
+  return async (cases, natural, markers, writeCases = []) => {
     try {
       await read(0, AbortSignal.timeout(5000));
     } catch (err) {
@@ -59,6 +60,29 @@ export function observeExecutions(origin, key) {
     stop.abort();
     await running;
     const all = [...entries.values()];
+    const measuredWrites = writeCases.map(({ label, path, id }) => {
+      const matches = all.filter(
+        (e) =>
+          e.requestId === id && e.path === path && e.rootMutation && !e.error,
+      );
+      const fields = [
+        "documents",
+        "readBytes",
+        "ioReadBytes",
+        "ioWriteBytes",
+        "written",
+        "indexRowsWritten",
+        "textWriteQueryBytes",
+      ];
+      return {
+        label,
+        path,
+        metrics:
+          matches.length === 1
+            ? Object.fromEntries(fields.map((k) => [k, matches[0][k]]))
+            : null,
+      };
+    });
     const correlated = cases.map(({ path, size, ids }) => ({
       path,
       size,
@@ -158,6 +182,12 @@ export function observeExecutions(origin, key) {
         workers.length && workers.every((e) => Number.isFinite(e[k]))
           ? workers.reduce((s, e) => s + e[k], 0)
           : null;
-    return { failure: failure ?? null, correlated, mutations, naturalWorkers };
+    return {
+      failure: failure ?? null,
+      correlated,
+      mutations,
+      naturalWorkers,
+      ...(writeCases.length && { measuredWrites }),
+    };
   };
 }

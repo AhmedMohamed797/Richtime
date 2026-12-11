@@ -1,4 +1,4 @@
-const GB = 2 ** 30;
+const quotaUnitBytes = 2 ** 30;
 const visits = [1000, 5000, 10000, 25000];
 const search = "products:searchByName";
 const journey = [
@@ -124,7 +124,9 @@ export function estimateTraffic({
         (valid(proxyMonthly) ? "fixture document proxy" : "unavailable"),
       // Category metadata is not in the product search index; worker writes are counted separately.
       searchWriteQueryGB:
-        path === "catalog:saveCategory" ? 0 : scale(writes?.monthly, 1 / GB),
+        path === "catalog:saveCategory"
+          ? 0
+          : scale(writes?.monthly, 1 / quotaUnitBytes),
     };
   }
   const operations = [
@@ -139,12 +141,13 @@ export function estimateTraffic({
   const adminCalls = sum(...operations.map((o) => o.calls));
   const adminIo = sum(...operations.map((o) => o.databaseIoBytes));
   const adminSearch = sum(...operations.map((o) => o.searchWriteQueryGB));
-  const indexGB = searchIndexBytes > 0 ? searchIndexBytes / GB : 0.5;
+  const indexGB =
+    searchIndexBytes > 0 ? searchIndexBytes / quotaUnitBytes : 0.5;
   return {
     freeTeamMonthly: {
       calls: 1_000_000,
-      databaseIoBytes: GB,
-      dataEgressBytes: GB,
+      databaseIoBytes: quotaUnitBytes,
+      dataEgressBytes: quotaUnitBytes,
       searchQueryGB: 3000,
     },
     endpoints,
@@ -189,7 +192,7 @@ export function estimateTraffic({
       "Illustrative weighted visits, not observed traffic. Each endpoint uses one representative input, paginated listings use the first 20-item page. No retries, reactive updates, images, unrelated team usage or admin browsing included.",
       "The 50% case halves only public Database I/O for every endpoint; calls, DTO delivery, search invocations and admin work are unchanged. No production cache rate is inferred.",
       "Public DTOs are decoded UTF-8 JSON, not billed egress; excludes HTTP framing, compression, admin acknowledgments and Cloudinary. Never add DTO bytes to Database I/O.",
-      "A missing or zero uncached I/O counter for a populated case uses candidate document JSON, excluding index/lookahead costs. The model uses 2^30 bytes per GB; a search counts the full index, not just matching documents.",
+      "A missing or zero uncached I/O counter for a populated case uses candidate document JSON, excluding index/lookahead costs. The paired comparison rejects proxy inputs. The provider's displayed DB I/O GB is 1 GiB (2^30 B); decimal GB is 10^9 B. A search counts its full index, not just matching documents.",
       "If mutation I/O is unavailable, model a product edit as one mean product read and rewrite plus one category read; each toggle reads/rewrites one category, workers scan all perfumes, rewrite visible products and read/rewrite a category per batch. These document proxies exclude index, scheduler and retry overhead.",
       "Search-write projection is null if local product-write counters are unavailable or zero/nonrepresentative. Public search remains a separate subtotal; a local counter is not a hosted invoice.",
     ],

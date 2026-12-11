@@ -1,0 +1,70 @@
+import { v, type ObjectType, type PropertyValidators } from "convex/values";
+import {
+  internalMutation as register,
+  type DatabaseWriter,
+  type MutationCtx,
+} from "./_generated/server";
+import { synchronize } from "./compactProjection";
+
+export { internalQuery } from "./_generated/server";
+export type { MutationCtx, QueryCtx } from "./_generated/server";
+
+function transactionWriter(raw: DatabaseWriter) {
+  let pending: Promise<unknown> = Promise.resolve();
+  function wrap<K extends "insert" | "patch" | "replace" | "delete">(
+    op: K,
+  ): DatabaseWriter[K] {
+    // Preserve both Convex overloads, including the legacy ID-only writes.
+    return new Proxy(raw[op], {
+      apply(fn, _, args: unknown[]) {
+        pending = pending.then(async () => {
+          const result: unknown = await Reflect.apply(fn, raw, args);
+          const explicitTable =
+            op === "insert" || args.length === (op === "delete" ? 2 : 3);
+          if (!explicitTable || args[0] === "products") {
+            const id = op === "insert" ? result : args[explicitTable ? 1 : 0];
+            if (typeof id !== "string")
+              throw Error("Unknown Convex write signature");
+            const productId = raw.normalizeId("products", id);
+            if (productId) await synchronize(raw, productId);
+            else if (explicitTable)
+              throw Error("Product write returned the wrong table ID");
+          }
+          return result;
+        });
+        return pending;
+      },
+    });
+  }
+  // Do not spread raw: the SDK also exposes an untyped table() write alias.
+  const db: DatabaseWriter = {
+    get: raw.get,
+    query: raw.query,
+    normalizeId: raw.normalizeId,
+    system: raw.system,
+    vars: raw.vars,
+    insert: wrap("insert"),
+    patch: wrap("patch"),
+    replace: wrap("replace"),
+    delete: wrap("delete"),
+  };
+  return { db, drain: () => pending };
+}
+
+// The installer routes every copied mutation registration through this boundary,
+// including nested/scheduled mutations and the otherwise unmodified raw fixtures.
+export function internalMutation<A extends PropertyValidators, R>(def: {
+  args: A;
+  handler: (ctx: MutationCtx, args: ObjectType<A>) => R;
+}) {
+  return register({
+    ...def,
+    args: v.object(def.args),
+    handler: async (ctx, args) => {
+      const transaction = transactionWriter(ctx.db);
+      const result = await def.handler({ ...ctx, db: transaction.db }, args);
+      await transaction.drain();
+      return result;
+    },
+  });
+}

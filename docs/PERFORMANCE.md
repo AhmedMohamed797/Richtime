@@ -1,8 +1,8 @@
 # Catalog performance and cost
 
-Phase 04.4 tests the accepted public API at launch catalog size. It does not deploy to a hosted service, benchmark Cloudinary images, implement storefront screens or change the production schema.
+Phase 04.4 measured the accepted public API at launch catalog size. Phase 04.5 compared it with a disposable compact read model. Neither phase changed the application schema, deployed to a hosted service, fetched media or implemented storefront screens.
 
-**Decision:** propose a compact summary read model for owner review (option C), not implementation. The present indexes passed correctness and synchronization tests. Under the example journey below, the present model uses about 0.93 GiB at 5,000 visits and 1.82 GiB at 10,000 without cache benefit, against a 1 GB monthly team allowance. This is a capacity risk, not a measured production bill.
+**04.5 recommendation: adopt option C in a separately approved migration; do not switch the application yet.** The eight cold 20/40-item pages used 71.63% fewer read bytes together; six met the proposed 70% target individually. At 10,000 visits the no-cache estimate falls from 1.822 to 0.595 GiB/month. Even the prototype exceeds the Free I/O allowance at 25,000 visits without cache benefit. See the [paired evidence, security boundary and cutover gates](#045-compact-read-model). The sections preceding it are the original 04.4 baseline, not a second prototype measurement.
 
 ## Reproduction and units
 
@@ -153,7 +153,7 @@ Formula: `fixedAdminIO + visits * publicIOPerVisit * (1 - assumedPublicCacheRate
 
 Local `textIndexQueryBytes` for the positive search was **0** despite nonempty results; actual hosted search-index size is unknown. For sensitivity only, if this single index occupied the **entire** 0.5 GB Free search-storage allowance, the four public search workloads would use 125 / 625 / 1,250 / 3,125 query-GB (plus a small modeled admin-write component, 0.00023). This is not a measured index size or an estimate that this catalog will fill it. A smaller index scales this component down proportionally. Storage and search units are separate from the 1 GB DB I/O allowance.
 
-## Recommendation and gates
+## 04.4 recommendation and gates
 
 **C: submit a compact product-summary model for separate owner review.** Listings and related reads together account for about 86% of the modeled uncached public I/O. Reducing only DTO fields would not reduce those full-document reads. The current design remains a valid, simpler baseline for lighter traffic. No production code, schema or index was changed in 04.4.
 
@@ -166,3 +166,85 @@ All eight required commands passed at the 04.3 checkpoint and after 04.4: `npm r
 Two transient failures are worth reproducing correctly. Initially ESLint traversed `test-results` while Playwright replaced it; serializing those operations passed. A later public-local run passed its assertions but exited with `EPERM` deleting its own Windows directory. Only that verified directory was recovered; both runners now use guarded asynchronous removal with bounded retries, and both passed again. The six run-owned temporary project directories (three public-local, three performance) were individually confirmed absent. The three ignored performance JSON reports are intentionally retained. No other process was stopped. Read-only CLI checks of `categories`, `products` and `siteSettings` on the original anonymous `127.0.0.1:3210` found all three empty before and after.
 
 Frontend source, logos, routes and dependencies have no diff from the 04.3 checkpoint. Compared full-page Edge PNGs of the home page at 390x844, 768x900 and 1440x900 in light and dark with Cairo loaded, decoded images and reduced motion. Five matched immediately, and repeated 1440-dark captures reproduced the exact sixth baseline digest as well as a second digest. A same-build pixel comparison localized all 1,919 differing pixels to the transformed dark footer logo, not layout or text. Byte-identical screenshots on every Edge run are not guaranteed. Nor are the bundles identical: the final Vite build reported CSS 45.75 kB (9.43 kB gzip) vs 44.04 kB (9.18 kB gzip) at the checkpoint; its JS size remained 463.75 kB. No UI change was made to force the snapshots or bundle hashes to match.
+
+## 04.5 compact read model
+
+**Experiment.** `npm run test:performance:compact` ran the baseline and then option C in two new, identity-checked anonymous loopback databases. Pair `1c15e914-4868-4c89-a10b-b80201c3a7e6`, 2026-12-11 18:30/18:34 UTC, Node 24.20.0, Convex 1.51.2, native `precompiled-2026-11-30-e48d3c8`. Both ran the same deterministic fixture (5,000 products, 15,000 gallery entries, 4,250 eligible, 608 visible offers), same request arguments by fixture identity, creation sequence and edit target (`fixture-3287`). Real IDs and opaque cursors belong to each database. Three ignored `.convex/summary-<pair>-{baseline,compact,comparison}.json` files hold the evidence. `npm run test:performance:compact -- --resume <pair>` revalidates the reports against source fingerprints without rerunning completed arms.
+
+**What changed in the prototype.** `products` remains authoritative, including for detail and the category worker. Each product has one stable `productSummaries` row: original product/category IDs, original `_creationTime`, publication/search keys, name, slug, prices, offer, availability and primary public thumbnail/alt. No description, stock count, links, colors, gallery or asset ownership data. Ordinary indexes sort by canonical creation time and product ID, not by when a summary was written. No favorite lists are stored on the server.
+
+All copied product writers, including the raw fixture and scheduled workers, synchronize in the source mutation's transaction. An eligible card has a small `publicationGrants` row binding the product ID, summary ID and SHA-256 digest of its projection. A changed card revokes the old grant; draft, invalid or deleted sources cannot retain a usable grant. Unchanged valid card fields need no derived rewrite. Before returning fields, a public read checks the live binding, digest and an active, settled, non-reserved category **in the same read snapshot**. Related and favorites look up a grant by product ID. No listing/related/favorites path fetches a full product as a guard. A stale candidate may consume a cursor position, but cannot authorize itself.
+
+### Measured reads and latency
+
+First-page **cache misses**, not disk-cold starts. Native `databaseIoReadBytes` and `databaseReadBytes` agreed on all 14 first inputs; public writes were zero. On each arm 84/84 root query completions matched the HTTP request IDs, including 70 repeat hits with zero database read I/O. Times below are loopback round trips; `A/C` means baseline/compact. Repeat median uses five calls. Reduction is calculated on bytes, not on document count or DTO size.
+
+| Query                           | A read B | C read B |  Saved | Docs A/C | First ms A/C | Repeat median ms A/C |
+| ------------------------------- | -------: | -------: | -----: | -------: | -----------: | -------------------: |
+| Latest 20                       |   59,674 |   17,691 | 70.35% |    25/45 |    50.2/58.3 |              5.3/5.4 |
+| Latest 40                       |  121,584 |   34,563 | 71.57% |    45/85 |   101.5/95.7 |              6.1/6.2 |
+| Category 20                     |   57,159 |   17,795 | 68.87% |    21/41 |    37.0/47.6 |              7.0/6.1 |
+| Category 40                     |  122,798 |   35,306 | 71.25% |    41/81 |    49.2/85.8 |              9.0/9.7 |
+| Offers 20                       |   58,598 |   17,783 | 69.65% |    25/45 |    43.8/49.1 |             6.4/15.9 |
+| Offers 40                       |  120,125 |   34,601 | 71.20% |    45/85 |    52.9/82.9 |              8.8/7.0 |
+| Search 20                       |   61,734 |   16,131 | 73.87% |    24/44 |  256.9/106.2 |              9.8/8.5 |
+| Search 40                       |  123,084 |   31,763 | 74.19% |    44/84 |   97.4/121.3 |              7.6/9.1 |
+| Related, 4 returned             |   32,177 |    7,854 | 75.59% |    10/18 |    32.1/46.9 |              4.9/5.9 |
+| Favorites, 20 IDs / 18 returned |   56,994 |   15,852 | 72.19% |    25/41 |    47.4/71.6 |             11.5/7.0 |
+| Detail control                  |    2,551 |    2,551 |     0% |      2/2 |    38.7/25.8 |             6.8/11.0 |
+
+One each of the eight paginated inputs: **724,756 to 205,633 B (71.63%)**. Excluding search, the six ordinary listing inputs saved **70.79%** together. The 20-item category and offers pages individually missed 70%; it is a proposed target, not a floor for every page. The control queries for navigation, category detail and settings stayed at 1,080 / 214 / 340 B. Extra grant lookups explain why more documents can cost fewer bytes; fewer bytes did not consistently mean lower latency. A single local miss per input is not a cloud or concurrency benchmark.
+
+### Storage and write cost
+
+Actual SDK logical sizes include system fields; JSON is a separate serialization. All source documents remained in the compact database.
+
+| Row type           |  Rows | Median / mean / P95 logical B | Logical total B | JSON total B (compact arm) |
+| ------------------ | ----: | ----------------------------: | --------------: | -------------------------: |
+| Product, both arms | 5,000 |      2,317 / 2,985.25 / 9,408 |      14,926,233 |                 15,358,786 |
+| Summary, extra     | 5,000 |            553 / 549.20 / 591 |       2,746,012 |                  3,077,301 |
+| Grant, extra       | 4,250 |               204 / 204 / 204 |         867,000 |                    963,589 |
+
+Derived **rows** add **3,613,012 logical B** (3.45 MiB). The prototype keeps every old index, and adds four ordinary summary indexes, a summary name search index and one ordinary grant index. Applying the provider's [ordinary-index storage rule](https://docs.convex.dev/production/state/limits#database) gives **15,464,060 B extra** for derived rows and explicit ordinary indexes (`5 * 2,746,012 + 2 * 867,000`, or 14.75 MiB). This is an **estimate**, not measured physical storage. Together with the existing product rows and their five explicit ordinary indexes the proxy is 105,021,458 B; it excludes built-ins, other tables, system/history and both text indexes. The duplicate text index consumes separate search storage. No assumed savings from retiring any original index.
+
+**Native mutation counters**, exact request IDs, not multiplied document sizes. Each arm ran 20 matched successful create/edit/move/disable/reenable/repair/delete operations; fixture preparation, security probes and cleanup are excluded. The near-median one-piastre edit used in the traffic model was measured separately.
+
+| Operation                       |          Read B A/C |         Write B A/C | Index rows written A/C |
+| ------------------------------- | ------------------: | ------------------: | ---------------------: |
+| Create                          |         163 / 1,424 |       1,344 / 2,595 |                 7 / 16 |
+| Description/colors only         |       1,905 / 3,572 |       1,350 / 1,350 |                  7 / 7 |
+| Price and old price             |       1,917 / 4,238 |       1,368 / 2,637 |                 7 / 19 |
+| Primary image change            |       1,953 / 4,310 |       1,368 / 2,602 |                 7 / 19 |
+| Move to another active category |       1,919 / 4,222 |       1,350 / 2,601 |                 9 / 22 |
+| Disable                         |       1,917 / 4,220 |       1,350 / 2,245 |                10 / 22 |
+| Delete                          |         877 / 2,303 |               0 / 0 |                 7 / 16 |
+| All 20 matched operations       | **35,809 / 75,961** | **25,776 / 43,885** |          **159 / 345** |
+| Separate near-median price edit |       4,827 / 8,856 |       2,799 / 4,185 |                 7 / 19 |
+
+An unchanged save, a private image-width edit and a detail-only edit kept the exact same derived records. Changing stock between two positive values also avoided derived writes; crossing zero did not. Delete recorded one vs three document writes despite zero transfer-write bytes in this local meter. Index rows are **counts**, not bytes. The [provider implementation](https://github.com/get-convex/convex-backend/blob/6e1bab19bb1fe1729b4d1d849e11fa71a95a7d61/crates/database/src/committer.rs#L1324-L1414) accounts document and eligible index-key bytes; do not add another full document per index to measured write I/O.
+
+**Largest-category synchronization.** An unmodified toggle of 2,000 perfumes took **126 scheduled jobs on each arm** including the terminal page. Both runs matched all 126 completions to their scheduler ledgers. Original/compact: **4,051 / 9,448 document reads; 11,384,162 / 18,633,235 I/O B read; 6,194,529 / 8,660,706 I/O B written; 18,494 / 40,079 index rows written**. Total worker I/O increased 55.27%. Scheduler span was **12.45 / 23.90 s** with probes. The category-save transaction itself used 322 B read and 345 B written in both. Keep the bounded 16-product workers; a grant does not eliminate the need for the live category gate while batches run.
+
+### Correctness and publication
+
+- All 16 ordinary traversals (latest, offers and six categories at 20/40) matched fixture membership, canonical order and page boundaries across arms. Latest returned exactly 4,250 IDs on 213/107 pages. All 25 bad inputs were rejected by each arm. A 120-row `endCursor` range still reported `SplitRecommended` for a request of 20. Cards and their product IDs were unchanged; encoded cursor lengths were not (232 vs 318 bytes on the wide replay).
+- The held transition produced an empty **nonterminal** page, then 13 visible cards. After settlement the old cursor within each model yielded the expected 4,248-item tail; a fresh listing recovered the witness. Deactivation with interruption, reversal with an older queued worker, and natural activation each checked all 2,000 category IDs against anonymous favorites, not just stored flags. Both arms settled at 0 / 0 / 1,799 published. During natural activation 99 / 258 sampled snapshots had a true raw probe flag while both detail **and** card remained hidden. Independent requests are not a frozen snapshot.
+- The matched CRUD suite reached **22 baseline / 52 compact public checkpoints** across all seven product endpoints. Whole DTO checks included update/clear of prices, inventory, old price, offer, primary thumbnail/fallback and alt, search renames, category moves, stable favorites order, deletion, and zero-stock detail link suppression. The compact arm denied **15 stale-summary replay variants**, including a genuine same-ID orphan and an old payload borrowing the current grant. Pending/inactive parents with otherwise valid grants were hidden. Reverse-order physical reconstruction preserved canonical listing order. A forced exception after staging a real source write and grant revocation rolled both back. Five / eleven internal mutation calls in this suite were rejected anonymously; the seeder and compact-only records query were also inaccessible.
+- Same normalized-name Convex search, no new service. All **48** case/size comparisons (24 cases at both sizes) had identical ordered fixture-ID digests. This preserves the limitations: relevance-ranked OR, not strict AND; the 58-byte Arabic token and shorter prefix both returned 0/1; broad `عطر` stopped at 1,024/1,635. The exact cohort returned 73/73. The engine's search pagination budgets differ from ordinary index budgets. Equal ranks on this fixture do not establish ranking on future real names or after an unordered backfill.
+
+### Monthly estimate and decision
+
+Rechecked 2026-12-11: [pricing data](https://www.convex.dev/pricing/pricing.json) dated 2026-12-09, [limits](https://docs.convex.dev/production/state/limits), [usage implementation](https://github.com/convex/convex-backend/blob/6e1bab19bb1fe1729b4d1d849e11fa71a95a7d61/crates/model/src/usage_limits/types.rs#L118-L199). **Free's team-wide "1 GB/month" DB I/O is 1,073,741,824 B = 1 GiB = 1.073741824 decimal GB**, reads plus writes. Egress is separate. Local measurements do not spend hosted quota. Only native `databaseIoReadBytes + databaseIoWriteBytes` feed this comparison. Local `textIndexQueryBytes: 0` does not price hosted search; an executed search counts the index it uses, not both indexes or just the returned cards. During natural activation `textIndexWriteQueryBytes` doubled from 119,655 to 239,310 with both indexes present.
+
+Same [illustrative journey](#illustrative-monthly-traffic): 8.1 public calls/visit, **191,998.15 / 58,288.95 uncached DB I/O B per visit** (69.64% less). Admin: 100 actual-price-edit equivalents plus two category saves and two full activation-cost equivalents, **35,921,316 / 55,893,316 B/month** (354 calls). The two toggle directions are not claimed to have identical actual cost. Formula: `fixed admin + visits * cold public bytes * (1 - assumed public cache rate)`. The 50% scenario discounts public I/O only. These are estimates, not measured traffic or a hosted bill.
+
+| Visits/month | A no-cache GB / GiB | C no-cache GB / GiB | A / C GiB at hypothetical 50% cache |
+| -----------: | ------------------: | ------------------: | ----------------------------------: |
+|        1,000 |     0.2279 / 0.2123 |     0.1142 / 0.1063 |                     0.1229 / 0.0792 |
+|        5,000 |     0.9959 / 0.9275 |     0.3473 / 0.3235 |                     0.4805 / 0.1878 |
+|       10,000 |     1.9559 / 1.8216 |     0.6388 / 0.5949 |                     0.9275 / 0.3235 |
+|       25,000 |     4.8359 / 4.5038 |     1.5131 / 1.4092 |                     2.2686 / 0.7306 |
+
+**Recommend C for public cards, retaining authoritative product details.** It moves the modeled no-cache crossover from about 5,405 to 17,462 visits/month without changing the public DTO. That justifies the extra writes for this read-heavy journey, not a guarantee at a given traffic level. Production cache hit rate, other hosted team usage, search storage, photo delivery and commercial Free eligibility remain unknown. Billing stays off.
+
+**Before a separate migration:** make the transactional write boundary mandatory for every writer. It is application code, not a database trigger: a privileged dashboard edit/import that bypasses it, or restoring an old source/grant/summary combination while serving, cannot be detected from a summary alone. Block out-of-band writes or suspend public reads during maintenance. Require a bounded, restartable backfill in canonical order; audit one-to-one bindings, grants, visibility and ordered parity before switching. Version/restart active paginations rather than reusing cross-index cursors. Keep the baseline functions/indexes available for rollback; test restore and reconciliation before reopening reads. None of that cutover was performed. If the write boundary cannot be enforced, retain the current architecture.

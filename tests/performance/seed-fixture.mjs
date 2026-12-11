@@ -5,13 +5,19 @@ import { categoryFields, productFields } from "./fields";
 
 export const initialize = internalMutation({
   args: {
+    compact: v.optional(v.boolean()),
     specs: v.array(
       v.object({ ...categoryFields, slug: v.string(), updatedAt: v.number() }),
     ),
   },
-  handler: async (ctx, { specs }) => {
+  handler: async (ctx, { specs, compact }) => {
     if (specs.length !== 6) throw Error("Expected initial categories");
-    for (const table of ["categories", "products", "siteSettings"]) {
+    for (const table of [
+      "categories",
+      "products",
+      "siteSettings",
+      ...(compact ? ["productSummaries", "publicationGrants"] : []),
+    ]) {
       if (await ctx.db.query(table).first())
         throw Error("Fixture requires an empty database");
     }

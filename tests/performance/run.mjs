@@ -19,6 +19,15 @@ import { fileURLToPath, URL } from "node:url";
 import { removeFixture } from "../local-public/cleanup.mjs";
 
 const root = realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
+const [variant, pair, workloadHash, detailSlug, ...extra] =
+  process.argv.slice(2);
+if (variant !== undefined) {
+  assert.ok(["baseline", "compact"].includes(variant));
+  assert.match(pair, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  assert.match(workloadHash, /^[0-9a-f]{64}$/);
+  assert.ok(!detailSlug || /^fixture-\d{4}$/.test(detailSlug));
+  assert.equal(extra.length, 0);
+}
 const parent = join(root, ".convex");
 mkdirSync(parent, { recursive: true });
 assert.equal(
@@ -38,9 +47,15 @@ assert.ok(
   ),
   "A legacy anonymous deployment would prevent isolation",
 );
-const dir = mkdtempSync(join(parent, "perf-test-"));
 const nonce = randomUUID();
-const resultsFile = join(parent, `performance-results-${nonce}.json`);
+const resultsFile = join(
+  parent,
+  variant
+    ? `summary-${pair}-${variant}.json`
+    : `performance-results-${nonce}.json`,
+);
+assert.ok(!existsSync(resultsFile), "Refusing to overwrite benchmark evidence");
+const dir = mkdtempSync(join(parent, "perf-test-"));
 let results;
 try {
   for (const name of ["convex", "shared", "convex.json", "package.json"]) {
@@ -54,6 +69,19 @@ try {
       join(root, "tests", "performance", source),
       join(dir, "convex", target),
     );
+  }
+  if (variant === "baseline") {
+    cpSync(
+      join(root, "tests/performance/compact/baseline-delete.mjs"),
+      join(dir, "convex/compactFixture.js"),
+    );
+  } else if (variant === "compact") {
+    cpSync(
+      join(root, "tests/performance/compact/adversary.mjs"),
+      join(dir, "convex/compactAdversary.js"),
+    );
+    const { installCompact } = await import("./compact/install.mjs");
+    await installCompact(root, dir);
   }
   writeFileSync(
     join(dir, "convex", "perfIdentity.js"),
@@ -87,6 +115,12 @@ try {
     RICHTIME_PERF_PORT: ports[0],
     RICHTIME_PERF_SITE: ports[1],
     RICHTIME_PERF_NONCE: nonce,
+    ...(variant && {
+      RICHTIME_PERF_VARIANT: variant,
+      RICHTIME_PERF_PAIR: pair,
+      RICHTIME_PERF_HASH: workloadHash,
+    }),
+    ...(detailSlug && { RICHTIME_PERF_DETAIL: detailSlug }),
   });
   execFileSync(
     process.execPath,

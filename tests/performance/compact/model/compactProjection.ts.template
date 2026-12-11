@@ -1,0 +1,107 @@
+import { convexToJson } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { DatabaseReader, DatabaseWriter } from "./_generated/server";
+import { validForPublication } from "./validation";
+
+type Summary = Doc<"productSummaries">;
+type Projection = Omit<Summary, "_id" | "_creationTime" | "grantId">;
+
+export function summaryFor(db: DatabaseReader, productId: Id<"products">) {
+  return db
+    .query("productSummaries")
+    .withIndex("by_product", (q) => q.eq("productId", productId))
+    .unique();
+}
+
+export function grantFor(db: DatabaseReader, productId: Id<"products">) {
+  return db
+    .query("publicationGrants")
+    .withIndex("by_product", (q) => q.eq("productId", productId))
+    .unique();
+}
+
+function projection(p: Doc<"products">): Projection {
+  const primary = p.images.find((i) => i.isPrimary);
+  return {
+    productId: p._id,
+    categoryId: p.categoryId,
+    productCreationTime: p._creationTime,
+    normalizedName: p.normalizedName,
+    isPublished: p.isPublished,
+    name: p.name,
+    slug: p.slug,
+    price: p.price,
+    oldPrice: p.oldPrice,
+    available: p.stock > 0,
+    isOffer: p.isOffer,
+    thumbnailUrl: primary?.thumbnailUrl ?? primary?.secureUrl,
+    imageAlt: primary?.alt,
+  };
+}
+
+export function projectionText(row: Summary | Projection) {
+  if ("_id" in row) {
+    const { _id, _creationTime, grantId, ...fields } = row;
+    return JSON.stringify(convexToJson(fields));
+  }
+  return JSON.stringify(convexToJson(row));
+}
+
+export async function digest(text: string) {
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(hash)));
+}
+
+export async function synchronize(
+  db: DatabaseWriter,
+  productId: Id<"products">,
+) {
+  // A restored summary can point at a revoked grant. Locate the actual live
+  // grant independently so a subsequent delete/draft cannot strand it.
+  const [p, previous, grant] = await Promise.all([
+    db.get("products", productId),
+    summaryFor(db, productId),
+    grantFor(db, productId),
+  ]);
+  if (!p) {
+    if (grant) await db.delete("publicationGrants", grant._id);
+    if (previous) await db.delete("productSummaries", previous._id);
+    return;
+  }
+
+  const body = projection(p);
+  const text = projectionText(body);
+  // This certifies the product, not its parent: an unsettled category can
+  // become visible without another product write. Reads always check it live.
+  const nextDigest =
+    p.isPublished && validForPublication(p) ? await digest(text) : null;
+  if (
+    previous &&
+    projectionText(previous) === text &&
+    (nextDigest === null
+      ? !previous.grantId && !grant
+      : grant?.digest === nextDigest &&
+        grant.summaryId === previous._id &&
+        previous.grantId === grant._id)
+  )
+    return;
+
+  if (grant) await db.delete("publicationGrants", grant._id);
+  // Never reinsert a summary on an edit: search relevance ties depend on its age.
+  const summaryId =
+    previous?._id ?? (await db.insert("productSummaries", body));
+  const grantId =
+    nextDigest === null
+      ? undefined
+      : await db.insert("publicationGrants", {
+          productId,
+          summaryId,
+          digest: nextDigest,
+        });
+  if (previous)
+    await db.replace("productSummaries", summaryId, { ...body, grantId });
+  else if (grantId) await db.patch("productSummaries", summaryId, { grantId });
+}

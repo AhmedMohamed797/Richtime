@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { searchCases } from "./dataset.mjs";
 
@@ -119,6 +120,8 @@ export async function measureQueries({
   categories,
   settings,
   recordCase,
+  detailSlug,
+  paired = false,
 }) {
   const categoryById = new Map(categories.map((c) => [c._id, c]));
   const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
@@ -189,10 +192,12 @@ export async function measureQueries({
     Math.floor((visible.length - 1) / 2)
   ];
   const distance = (p) => Math.abs(bytes.get(p) - bytes.get(median));
-  const typical =
-    visible
-      .filter((p) => p.images.length === 3)
-      .sort((a, b) => distance(a) - distance(b))[0] ?? median;
+  const typical = detailSlug
+    ? visible.find((p) => p.slug === detailSlug)
+    : (visible
+        .filter((p) => p.images.length === 3)
+        .sort((a, b) => distance(a) - distance(b))[0] ?? median);
+  assert.ok(typical, "Missing paired product-detail input");
   const favorites = [
     ...new Set([
       ...hidden,
@@ -538,6 +543,9 @@ export async function measureQueries({
           "Inactive category must be terminal immediately",
         );
     }
+    const fixtureIndices = paired ? [...ids].map((id) => index.get(id)) : [];
+    const digest = (values) =>
+      createHash("sha256").update(JSON.stringify(values)).digest("hex");
     const stats = defined({
       path,
       scope,
@@ -554,6 +562,10 @@ export async function measureQueries({
       estimatedDocJsonBytes,
       additionalCategoryReads,
       peakPage,
+      ...(paired && {
+        orderHash: digest(fixtureIndices),
+        membershipHash: digest(fixtureIndices.toSorted((a, b) => a - b)),
+      }),
     });
     return { ids, stats };
   }
@@ -654,6 +666,10 @@ export async function measureQueries({
                 }))
               : undefined,
           top5Indices: top.map((id) => index.get(id)),
+          ...(paired && {
+            orderHash: stats.orderHash,
+            membershipHash: stats.membershipHash,
+          }),
           precisionAt5: round(topHits / 5),
           precisionAmongReturnedTop5: top.length
             ? round(topHits / top.length)

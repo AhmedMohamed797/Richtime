@@ -112,8 +112,9 @@ export const state = internalQuery({
     id: categoryId,
     ids: v.optional(v.array(productId)),
     probeSlug: v.optional(v.string()),
+    probeId: v.optional(productId),
   },
-  handler: async (ctx, { id, ids = [], probeSlug }) => {
+  handler: async (ctx, { id, ids = [], probeSlug, probeId }) => {
     if (ids.length > 16) throw Error("Too many checkpoint probes");
     const c = await ctx.db.get("categories", id);
     const flags = [];
@@ -135,6 +136,11 @@ export const state = internalQuery({
       cursor: c.syncCursor ?? null,
       flags,
       visible,
+      ...(probeId && {
+        listed:
+          (await ctx.runQuery(api.products.getByIds, { ids: [probeId] }))
+            .length === 1,
+      }),
     };
   },
 });
