@@ -1,5 +1,7 @@
 # Design system
 
+The Phase 04.1 connectivity probe runs in a separate development test fixture. The storefront retains its Phase 03 design.
+
 ## Identity
 
 The mobile-first storefront uses `lang="ar"` and `dir="rtl"`, with a shadcn Radix DirectionProvider for component direction. The original Richtime layout draws on familiar catalog navigation. The light theme uses a beige header and banner above white content. The header and footer share the linked BrandLogo component. It serves the original navy and gold `/images/logo-light.png` or the pearl and gold `/images/logo-dark.png` according to the resolved theme directly over each landmark background in both themes. The image uses object-fit: contain and heights of 48px, 56px and 64px at the base, 640px and 1024px breakpoints. The banner is a labeled placeholder pending owner copy.

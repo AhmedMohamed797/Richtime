@@ -28,12 +28,21 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 - [x] Built the public shell, category navigation links, route placeholders, accessible content states, and persistent light, dark, and system themes.
 - [x] Ran the Playwright suite against the dev server and production preview. Verified nested route refresh, keyboard navigation, theme startup and persistence, Cairo delivery, EGP formatting, and responsive RTL.
 - [x] Phase 03.1 corrected category card spacing and row layout during owner review. Verified the responsive category grid in both themes and both local environments.
-- [ ] Owner reviews and approves Phase 03 before its completion commit and Phase 04.
+- [x] Frontend checkpoint merged before the owner authorized Phase 04.1.
 
 ## 04 — Convex database/backend
 
-- [ ] Before Phase 04, confirm that Convex Free permits the intended public commercial production use. Convex approval remains provisional until confirmed.
-- [ ] With owner approval, set up the free Convex project and development deployment. Implement the schema, bounded indexed public reads, effective publication visibility, server-side cursor pagination, and normalized Arabic name search. Seed six real categories, including `mens-bags` and `womens-bags`. Offers is derived from `isOffer`. Keep protected writes unavailable until auth. Gate: schema, visibility, pagination, and search tests.
+The owner authorized local development with Convex. Commercial Free-plan eligibility remains unconfirmed pending support. Production use and billing require separate review.
+
+- [x] 04.1 — Convex Setup & Database Schema accepted and checkpointed at `f1976e55d94405310fb50dff8b773143f277bd74`. Existing frontend checkpoint `60db64bb4722e929476401ca77de5d0ef17aee31` passed 24 Edge tests before integration. Normalized Windows checkout line endings to pass the original formatting gate. Convex 1.51.2 started anonymously on loopback, accepted the schema and generated the API and data model. The CLI listed categories, products and siteSettings. Lint, frontend/backend typecheck, formatting and production build passed. Edge passed all 24 frontend regressions after integration and a separate React-to-local-Convex query test. No application records were seeded.
+- [x] 04.2 — Business Logic, Validation & Indexes accepted and checkpointed at `3215811fea99b35f325ddcedcdccd8ec1a2f4101`. Verified lint, strict typecheck, formatting and build. All 32 isolated Vitest/convex-test cases passed. Edge passed 24 frontend regressions and two real local backend checks (React query and anonymous rejection of five internal mutations). The local CLI applied the indexes, regenerated types and confirmed all three application tables empty. See DATABASE.md for field limits, index order, fail-closed visibility and recovery.
+- [x] 04.3 — Public Queries, Arabic Search & Pagination reviewed, accepted and checkpointed at `69d64fb5345aa9ef53a672bdc1454fb87357efdf`. Reran lint, typecheck, formatting, build, 37 simulated domain/public tests, two real local backend checks, the disposable local public API suite and 24 Edge frontend regressions before committing. Development tables were confirmed empty. See DATABASE.md for search and pagination semantics.
+- [x] 04.4 — Testing, Integration & Performance accepted and checkpointed locally at `3b97c1cbfae8fedcf2bada555e1e426d42b36464` (`test: validate catalog performance and free-tier feasibility`). Three saved reports rechecked; two have full worker I/O evidence. The staged 20-file checkpoint passed whitespace and credential-signature checks and excluded env, database state, raw reports and build/test outputs. See [04.4 regression evidence](PERFORMANCE.md#regression-and-isolation).
+- [x] 04.5 — Database I/O optimization prototype **accepted and checkpointed locally at `71674a0cbda9a7125c82adb7cfd4f5dd45319c2a`**. The owner authorized Option C for 04.5B. Revalidated the original paired fingerprints and native-byte arithmetic before the 23-file prototype-only commit. The 5,000-product fixture saved 71.63% across eight inputs; two 20-item cases were below 70%. All 16 ordinary traversals and 48 ordered search comparisons matched. Worker I/O rose 55.27%. See [prototype evidence](PERFORMANCE.md#045-compact-read-model).
+- [x] 04.5B: integrated the compact reader, transactional domain writes, permits and internal reconciliation/rollback in the main application source. Verified the 11 public contracts against the checkpoint. Disposable native migration: 606 steps, 5,000 unchanged products, 5,000 summaries, 4,250 grants, zero issues. A subsequent privileged inconsistency failed audit and could not activate; explicit guarded source rollback succeeded. All 16 ordinary and 48 search traversals matched. Lint, strict types, repository formatting, build, domain/security/maintenance (66/66), native public queries (37/37), backend smoke (2/2) and Edge preview (24/24) passed. Original development tables remained empty and unmigrated. See [measured results](PERFORMANCE.md#045b-integrated-measurements), [recovery procedure](DATABASE.md#migration-and-recovery) and [changed files and limitations](HANDOFF.md#045b-verification).
+- [x] 04.5B accepted by the owner, including the **68.99%** reduction (724,756 to 224,737 B) and higher write I/O (about 59.1% more total worker I/O to synchronize the largest category). Both safety checks stay enabled. Local checkpoint: `feat: integrate compact catalog read model and publication integrity`, following `71674a0` on `backend-foundation`.
+- [x] 04.6 preparation: verified the installed 1.51.2 account-link path, anonymous project-local selector and loopback ports, script behavior and ignored artifact boundaries. Immutable SQLite inspection found only the original three tables with zero source revisions. Documented [owner-only linking](HANDOFF.md#owner-account-linking) and the [local schema and read-model checks](HANDOFF.md#local-schema-gate). No login, link, database write or hosted deployment was performed.
+- [ ] Owner verifies a private cold backup, links the original local deployment to the intended existing project, and confirms its identity and data. Applying the six-table schema and activating compact reads require separate approval.
 
 ## 05 — Auth/security
 
@@ -70,10 +79,11 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 
 ## Pending decisions
 
-- Convex Free eligibility for this public commercial catalog before Phase 04.
+- Owner account/project access and manual link remain unverified. The local schema cutover, Phase 05 and any hosted deployment remain separate approval gates.
+- Convex Free eligibility for this public commercial catalog before production.
 - Final admin authentication, account recovery, and provisioning in Phase 05. GitHub OAuth is a candidate.
 - Exact image upload limits and app authorization expiry in Phase 06.
-- Owner-provided banner copy, contact details, domain, and responsibility for preparing and entering the launch catalog. Bulk product import is deferred pending owner approval.
+- Owner-provided banner copy, contact details, domain, and responsibility for preparing launch content. The administrator enters products manually. Bulk and Excel import are excluded.
 - Price sorting, dashboard analytics and summary counts, Excel export, advanced SEO, and dynamic social previews are deferred.
 
 ## Current evidence
@@ -91,11 +101,11 @@ Phase 02 completed on 2026-12-09. Workspace: `D:\richtime`. Verified with Node.j
 - Added the route tree, storefront shell, shared states, shadcn primitives, theme provider, design tokens, EGP formatter, Cairo license, and Playwright suite. Updated the npm manifest and lockfile, Vite and TypeScript settings, HTML entry, Git ignore, README, architecture, and design system.
 - Verified `npm run lint`, `npm run typecheck`, `npm run format:check`, and `npm run build`. Playwright on locally installed Edge passed 10 tests on Vite dev and 10 on production preview. Browser widths were 360, 390, 768, 1024, and 1440 CSS pixels.
 - Reviewed actual production preview screenshots at 1440px in light mode and 390px in light and dark modes. Calculated contrast for the text, focus, and control boundaries documented in `DESIGN_SYSTEM.md`.
-- Existing `origin` was preserved. The Phase 03 implementation is in the working tree pending owner review. The next phase is gated on Convex Free eligibility for the intended public commercial use and explicit owner approval.
+- Existing `origin` was preserved. The Phase 03 implementation is in the working tree pending owner review. The later owner decision authorizing local backend development is recorded under Phase 04.
 
 ### Phase 03.1
 
 - Reproduced the original five-column grid in Edge before changing it. At 320px, each card was about 53px wide with no page overflow. At 640px, icons and text shared a row inside 109px cards, which compressed the labels.
 - Updated the category navigation and its existing Playwright tests. Before the category expansion, the mobile grid used six tracks with three cards followed by two. The tablet grid showed five cards in one row when the category container is at least 36rem wide. Both themes retain the two-row fallback in narrower tablet containers. Desktop displayed five equal cards aligned with the storefront container.
 - Verified with 23 passing Playwright tests on Vite dev and 23 on production preview using Edge. The tests checked 320, 360, 390, 430, 640, 768, 1024, and 1440px in both themes, including row geometry, full-width alignment, RTL order, label clipping, card size, navigation, and visible keyboard focus. Checked the constrained tablet fallback in both themes.
-- Captured and reviewed six local Edge screenshots at 390, 768, and 1440px in both themes. Files are in `playwright-report/phase-03.1/`. The Phase 03 completion commit and Phase 04 still await owner approval.
+- Captured and reviewed six local Edge screenshots at 390, 768, and 1440px in both themes. Files are in `playwright-report/phase-03.1/`. The frontend was subsequently merged before Phase 04.1.

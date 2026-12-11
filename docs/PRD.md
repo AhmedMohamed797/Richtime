@@ -2,7 +2,7 @@
 
 ## Goal and users
 
-A public Arabic product catalog for roughly 1,200 products at launch scale (assuming 200 per real category), managed by one administrator. Visitors browse anonymously and purchase externally when eligible links exist. WhatsApp is for inquiries only. Prices are in EGP. The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal.
+A public Arabic product catalog for roughly 5,000 products at launch scale, averaging three Cloudinary images per product (about 15,000 images), managed by one administrator. Visitors browse anonymously and purchase externally when eligible links exist. WhatsApp is for inquiries only. Prices are in EGP. The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal.
 
 ## Launch requirements
 
@@ -17,9 +17,9 @@ A public Arabic product catalog for roughly 1,200 products at launch scale (assu
 
 ## Deferred / excluded
 
-Deferred: price sorting, dashboard analytics and summary counts, Excel export, bulk product import pending owner approval, advanced SEO, dynamic social previews, automated backups, reviews, complex animations, and a recommendation engine.
+Deferred: price sorting, dashboard analytics and summary counts, Excel export, advanced SEO, dynamic social previews, automated backups, reviews, complex animations, and a recommendation engine.
 
-Excluded: checkout, cart, payments, customer accounts, order/shipping management, multiple admins, and color-specific inventory.
+Excluded: bulk import, Excel import, checkout, cart, payments, customer accounts, order/shipping management, multiple admins, and color-specific inventory.
 
 ## Acceptance
 
@@ -27,4 +27,4 @@ Anonymous visitors can browse and search published products in active categories
 
 ## Pending owner inputs
 
-Confirm the banner copy, contact details, domain, and who will prepare and enter the launch product data and images. Bulk import requires separate approval if needed. Approve the final admin authentication and account recovery strategy in Phase 05. No real product data or affiliate status is assumed.
+Confirm the banner copy, contact details, domain, and who will prepare launch content. The single administrator enters products manually through the future dashboard. Approve the final admin authentication and account recovery strategy in Phase 05. No real product data or affiliate status is assumed.

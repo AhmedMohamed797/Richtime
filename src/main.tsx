@@ -1,3 +1,4 @@
+import { BackendProvider } from "@/providers/backend-provider";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -10,7 +11,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <DirectionProvider dir="rtl">
       <ThemeProvider>
-        <App />
+        <BackendProvider>
+          <App />
+        </BackendProvider>
       </ThemeProvider>
     </DirectionProvider>
   </StrictMode>,

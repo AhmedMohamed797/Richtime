@@ -1,0 +1,24 @@
+import { v } from "convex/values";
+import { internalMutation, internalQuery } from "./compactMutation";
+import { grantFor, summaryFor } from "./compactProjection";
+
+export const deleteProduct = internalMutation({
+  args: { id: v.id("products") },
+  handler: (ctx, { id }) => ctx.db.delete("products", id),
+});
+
+export const records = internalQuery({
+  args: { ids: v.array(v.id("products")) },
+  handler: (ctx, { ids }) => {
+    if (ids.length > 32) throw Error("Invalid compact sample size");
+    return Promise.all(
+      ids.map(async (id) => {
+        const [summary, grant] = await Promise.all([
+          summaryFor(ctx.db, id),
+          grantFor(ctx.db, id),
+        ]);
+        return { summary, grant };
+      }),
+    );
+  },
+});

@@ -4,7 +4,9 @@ Arabic RTL product catalog with a single-admin dashboard, external Amazon/Jumia 
 
 ## Status
 
-Phase 02 is accepted. Phase 03 implements the local storefront shell and Arabic route placeholders and is ready for owner review. Navigation exposes six real categories and a virtual offers section. The planning estimate is 1,200 products at 200 per real category. The catalog, search, and favorites data features are scheduled for later phases. See the [roadmap](docs/TASKS.md) for validation evidence.
+The local Convex backend implements public catalog, Arabic search and favorites lookup queries. The storefront still uses its Phase 03 shell and Arabic route placeholders; connecting those queries to the UI is pending. Navigation exposes six real categories and a virtual offers section. The planning estimate is 5,000 manually entered products averaging three Cloudinary images (about 15,000 images). See the [roadmap](docs/TASKS.md) for validation evidence.
+
+Phase 04.5B integrates compact public cards in the application. `products` still owns all business data and serves product details. A new installation serves no catalog data until its internal consistency audit passes and an operator activates it. The integration was exercised on disposable local backends, **not** applied to the existing development catalog. No account linking, hosted deployment, Auth or Cloudinary configuration is included.
 
 ## Stack
 
@@ -12,12 +14,12 @@ The frontend uses React 19.3.1, Vite 8.4.2, strict TypeScript 6.0.3, Tailwind CS
 
 The shadcn registry components use `cn` 0.5.2, `class-variance-authority` 0.7.1, and `tw-animate-css` 1.4.0. Browser tests use Playwright 1.65.2. Exact resolved versions are in `package-lock.json`.
 
-The approved later-phase stack includes Convex and Convex Auth, Cloudinary, React Hook Form, Zod, Motion, Cloudflare Pages, and GitHub. Confirm the intended public commercial use on Convex Free before Phase 04. Cloudinary will serve product, category, and banner images. Cloudflare Pages will host the frontend.
+The local backend uses Convex 1.51.2. The later-phase stack includes Convex Auth, Cloudinary, React Hook Form, Zod, Motion, Cloudflare Pages, and GitHub. Commercial Free-plan eligibility is unconfirmed. The owner accepts local development pending support confirmation. Cloudinary will serve product, category, and banner images. Cloudflare Pages will host the frontend.
 
 ## Start here
 
 1. Read `AGENTS.md`.
-2. Review the documents in `docs/`.
+2. Read the [current handoff](docs/HANDOFF.md) and the documents in `docs/`.
 3. Follow `docs/TASKS.md` in order and obtain owner approval at each phase boundary.
 
 ## Local development
@@ -64,3 +66,23 @@ Install Playwright Chromium with `npx playwright install chromium`, or set `PLAY
 ## Operating budget
 
 The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Recheck provider terms and usage limits before production deployment. Free plans may change or hit limits.
+
+## Local Convex development
+
+**Fresh, intentionally anonymous checkout only:** after `npm ci`, set `$env:CONVEX_AGENT_MODE = "anonymous"` in PowerShell, then run `npm run dev:backend`. In a second terminal run `npm run dev:frontend`. The CLI writes `VITE_CONVEX_URL` in ignored `.env.local`; restart Vite after configuration. Without a client URL the standalone frontend still works. The CLI can download a backend binary on first use.
+
+**Existing development catalog:** do not start `dev:backend` to link or inspect it. The script does not force anonymous mode or pin the target; it pushes on startup. Follow the [owner-only account-linking instructions](docs/HANDOFF.md#owner-account-linking). Leave anonymous mode unset after linking and wait for the [local schema approval gate](docs/HANDOFF.md#local-schema-gate).
+
+Commit the official files under `convex/_generated/` with schema changes. Keep `.convex/` (local database and deployment state) and actual environment files private. `convex dev` watches and applies local backend changes: do not start it on a catalog you intend to preserve unchanged. The constant connectivity check, `health.ping`, remains available during maintenance. `npm run test:backend` starts its **own** backend, Vite fixture and browser smoke test; no running development server is required. Both browser suites support `PLAYWRIGHT_CHANNEL`.
+
+## Backend domain checks
+
+Run `npm run test:domain` for isolated Vitest and convex-test coverage and `npm run test:backend` to check React connectivity and anonymous denial of the internal functions. A card cannot grant itself publication: a valid permit, its exact summary and a settled active category must agree. Use the [migration and recovery runbook](docs/DATABASE.md#migration-and-recovery) for a new catalog, consistency check, interrupted rebuild or source rollback. Never edit/import catalog rows directly while serving.
+
+## Public API verification
+
+Run `npm run test:public-local` for the actual Arabic search engine, cursor continuation and invalid arguments. The runner creates a disposable anonymous project under `.convex/` on unused loopback ports, verifies its identity and empty tables before seeding, activates the real model, and removes the test directory. See the [public contracts](docs/DATABASE.md#public-read-contracts) before integrating the storefront.
+
+## Local performance test
+
+`npm run test:performance` compares the Git-pinned source implementation at `71674a0` with the current, **unmodified application modules** on two disposable native databases. It requires the locally cached native release `precompiled-2026-11-30-e48d3c8`. Both arms use the same 5,000 fictional products and 15,000 image references. The integrated arm starts with legacy source rows and no derived data. The measured saving across eight first pages was **68.99%**, below the prototype's 71.63%. The runner removes its databases and retains ignored `.convex/catalog-045b-<pair>-*.json` evidence; `npm run test:performance -- --resume <pair>` validates matching fingerprints before reusing it. The original prototype and its command remain reproducible at `71674a0`. Do not deploy the fixtures. See the [integrated measurements](docs/PERFORMANCE.md#045b-integrated-measurements).

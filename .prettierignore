@@ -1,1 +1,4 @@
 package-lock.json
+convex/_generated/
+.convex/
+/.kilo/kilo.jsonc

@@ -1,0 +1,80 @@
+import type { PaginationResult } from "convex/server";
+import type { Infer } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
+import { visibleCategory } from "./catalog";
+import { digest, grantFor, projectionText } from "./compactProjection";
+import { productReader, type productSummary } from "./publicRead";
+
+type Summary = Doc<"productSummaries">;
+type Granted = Summary & { thumbnailUrl: string };
+
+function card(s: Granted): Infer<typeof productSummary> {
+  return {
+    id: s.productId,
+    name: s.name,
+    slug: s.slug,
+    price: s.price,
+    oldPrice: s.oldPrice,
+    available: s.available,
+    isOffer: s.isOffer,
+    thumbnailUrl: s.thumbnailUrl,
+    imageAlt: s.imageAlt,
+  };
+}
+
+export function summaryReader(ctx: QueryCtx, known?: Doc<"categories">) {
+  const { category } = productReader(ctx, known);
+  async function authorized(
+    s: Summary,
+    grant: Doc<"publicationGrants"> | null,
+  ) {
+    if (
+      !s.isPublished ||
+      !s.thumbnailUrl ||
+      !grant ||
+      s.grantId !== grant._id ||
+      grant.summaryId !== s._id ||
+      grant.productId !== s.productId ||
+      grant.digest !== (await digest(projectionText(s))) ||
+      !visibleCategory(await category(s.categoryId))
+    )
+      return null;
+    return { ...s, thumbnailUrl: s.thumbnailUrl };
+  }
+  // Point reads start with the authoritative grant, never a product or an
+  // arbitrary first duplicate/orphan summary claiming that product ID.
+  async function byId(id: Id<"products">) {
+    const g = await grantFor(ctx.db, id);
+    if (!g) return null;
+    const s = await ctx.db.get("productSummaries", g.summaryId);
+    return s && authorized(s, g);
+  }
+  async function summaries(rows: Summary[]) {
+    const result: Infer<typeof productSummary>[] = [];
+    for (const s of rows) {
+      if (!s.isPublished || !s.grantId) continue;
+      const visible = await authorized(
+        s,
+        await ctx.db.get("publicationGrants", s.grantId),
+      );
+      if (visible) result.push(card(visible));
+    }
+    return result;
+  }
+  return {
+    byId,
+    summaries,
+    async favorites(ids: Set<Id<"products">>) {
+      const result: Infer<typeof productSummary>[] = [];
+      for (const id of ids) {
+        const visible = await byId(id);
+        if (visible) result.push(card(visible));
+      }
+      return result;
+    },
+    async page(result: PaginationResult<Summary>) {
+      return { ...result, page: await summaries(result.page) };
+    },
+  };
+}
