@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 
 const save = "catalog:saveProduct";
-const remove = "compactFixture:deleteProduct";
 const firstPage = { numItems: 12, cursor: null };
 const defined = (obj) =>
   Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
@@ -77,9 +76,13 @@ export async function checkWrites({
   rows,
   categories,
   compact,
+  legacyWrite,
   anonymousMutation,
   measure,
 }) {
+  const remove = compact
+    ? "catalog:deleteProduct"
+    : "baselineFixture:deleteProduct";
   const ambient = new Map(rows.map((p) => [p._id, p]));
   const scopes = new Map(categories.map((c) => [c._id, c]));
   const inactive = categories.find((c) => !c.isActive);
@@ -337,8 +340,10 @@ export async function checkWrites({
     names.add(probe.name);
     const after = compact ? await projection() : null;
     await inspect(label);
-    if (compact && nonCard)
+    if (compact && nonCard) {
       nonCardEdits[label] = isDeepStrictEqual(before, after);
+      assert(nonCardEdits[label], `Unnecessary derived rewrite: ${label}`);
+    }
     if (compact && replay)
       await challenge(label, before.summary, after, replay === "bound");
   }
@@ -504,7 +509,7 @@ export async function checkWrites({
     }
     await inspect("rollback");
 
-    await admin("perfSync:fault", { legacy: id });
+    await admin(legacyWrite, { legacy: id });
     const [invalid] = await docs([id]);
     assert.deepEqual(
       [invalid.isActive, invalid.isPublished, invalid.price],

@@ -127,6 +127,10 @@ export async function measureQueries({
   const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
   const index = new Map(rows.map((p, i) => [p._id, i]));
   assert.equal(index.size, rows.length, "Duplicate fixture product ID");
+  assert.ok(
+    rows.every((p, i) => !i || rows[i - 1]._creationTime < p._creationTime),
+    "Independent ordering oracle requires distinct canonical source creation times",
+  );
   assert.equal(
     categoryById.size,
     categories.length,
@@ -266,11 +270,8 @@ export async function measureQueries({
   function ordered(docs, range, start, label) {
     for (const [i, p] of docs.entries()) {
       const expected = range[start + i];
-      // If timestamps tie, membership and descending creation time are contractual, not fixture-index tie order.
       assert.ok(
-        expected &&
-          (p === expected ||
-            (p._creationTime === expected._creationTime && range.includes(p))),
+        p === expected,
         `${label}: wrong product/order at ${start + i}`,
       );
     }

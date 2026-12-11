@@ -1,4 +1,4 @@
-// Copied only to convex/compactAdversary.js in the disposable compact backend.
+// Copied only to the disposable integrated backend. Replay/parking writes are raw.
 import { ConvexError, getDocumentSize, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
@@ -136,7 +136,7 @@ export const keepDeletedSnapshot = internalMutation({
     await ctx.db.patch(summaries, summary._id, { productId: parkingId });
     const twin = await ctx.db.insert(summaries, body(summary));
     await ctx.db.patch(grants, grant._id, { summaryId: twin });
-    await ctx.runMutation(internal.compactFixture.deleteProduct, { id });
+    await ctx.runMutation(internal.catalog.deleteProduct, { id });
     if (
       (await ctx.db.get("products", id)) ||
       (await ctx.db.get(summaries, twin)) ||

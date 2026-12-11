@@ -1,10 +1,28 @@
 // Copied only into the disposable integration backend.
-import { internalAction } from "./_generated/server";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+} from "./_generated/server";
 import { api, internal } from "./_generated/api";
+import schema from "./schema";
+import { activateEmpty, seedFixture } from "../tests/fixtures/public-catalog";
+
+export const empty = internalQuery({
+  args: {},
+  handler: async ({ db }) =>
+    (
+      await Promise.all(
+        Object.keys(schema.tables).map((table) => db.query(table).first()),
+      )
+    ).every((row) => row === null),
+});
+export const seed = internalMutation({ args: {}, handler: seedFixture });
 export const check = internalAction({
   args: {},
   handler: async (ctx) => {
-    await ctx.runMutation(internal.testFixture.seed, {});
+    await activateEmpty(ctx);
+    await ctx.runMutation(internal.probe.seed, {});
     const observations = [],
       checks = [];
     const search = async (text, extra = {}) =>
@@ -49,22 +67,25 @@ export const check = internalAction({
     );
     const searchNames = [];
     let searchCursor = null;
+    let searchDone = false;
     for (let i = 0; i < 12; i++) {
       const page = await ctx.runQuery(api.products.searchByName, {
         text: "شنطة",
         paginationOpts: { numItems: 1, cursor: searchCursor },
       });
       searchNames.push(...page.page.map((row) => row.name));
-      if (page.isDone) break;
+      if ((searchDone = page.isDone)) break;
       searchCursor = page.continueCursor;
     }
     checks.push(
+      searchDone,
       JSON.stringify(searchNames.sort()) ===
         JSON.stringify(["شنطة Adidas", "شنطة حريمي"].sort()),
     );
     const ids = new Set();
     let cursor = null;
     let empty = false;
+    let listingDone = false;
     for (let i = 0; i < 20; i++) {
       const page = await ctx.runQuery(api.products.listLatest, {
         paginationOpts: { numItems: 1, cursor },
@@ -74,10 +95,10 @@ export const check = internalAction({
         checks.push(!ids.has(row.id));
         ids.add(row.id);
       }
-      if (page.isDone) break;
+      if ((listingDone = page.isDone)) break;
       cursor = page.continueCursor;
     }
-    checks.push(ids.size === 8, empty);
+    checks.push(ids.size === 8, empty, listingDone);
     let rejected = false;
     try {
       await ctx.runQuery(api.products.listLatest, {
@@ -97,6 +118,10 @@ export const check = internalAction({
       malformedRejected = true;
     }
     checks.push(malformedRejected);
-    return { passed: checks.every(Boolean), observations };
+    return {
+      passed: checks.every(Boolean),
+      checks: checks.length,
+      observations,
+    };
   },
 });

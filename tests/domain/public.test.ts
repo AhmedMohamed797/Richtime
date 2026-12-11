@@ -2,12 +2,14 @@ import type { PaginatedQueryReference } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { convexTest } from "convex-test";
 import { describe, it, expect } from "vitest";
-import { api } from "../../convex/_generated/api";
+import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
-import { seedFixture } from "../fixtures/public-catalog";
+import { synchronize } from "../../convex/summaryProjection";
+import { activateEmpty, seedFixture } from "../fixtures/public-catalog";
 const modules = import.meta.glob("../../convex/**/*.ts");
 const setup = async () => {
   const t = convexTest(schema, modules);
+  await t.action(activateEmpty);
   return { t, ...(await t.run(seedFixture)) };
 };
 const p = api.products;
@@ -38,13 +40,9 @@ describe("public catalog", () => {
       await t.query(api.categories.getBySlug, { slug: "perfumes" }),
     ).toEqual(list[0]);
     expect(await t.query(api.settings.getPublic, {})).toBeNull();
-    await t.run((ctx) =>
-      ctx.db.insert("siteSettings", {
-        key: "site",
-        updatedAt: 2,
-        bannerTitle: "fixture",
-      }),
-    );
+    await t.mutation(internal.catalog.saveSettings, {
+      data: { bannerTitle: "fixture" },
+    });
     expect(await t.query(api.settings.getPublic, {})).toEqual({
       bannerTitle: "fixture",
     });
@@ -78,15 +76,17 @@ describe("public catalog", () => {
     expect(
       (await t.query(p.getBySlug, { slug: "fixture-1" }))?.amazonUrl,
     ).toContain("amazon.eg");
-    await t.run((ctx) =>
-      ctx.db.patch(ids[1], { amazonUrl: undefined, jumiaUrl: undefined }),
-    );
+    await t.run(async ({ db }) => {
+      await db.patch(ids[1], { amazonUrl: undefined, jumiaUrl: undefined });
+      await synchronize(db, ids[1]);
+    });
     expect(
       await t.query(p.getBySlug, { slug: "fixture-1" }),
     ).not.toHaveProperty("amazonUrl");
   });
   it("drops inaccessible records on every path during blocked reactivation", async () => {
     const { t, ids, categories } = await setup();
+    // Hold just the category gate; the previously issued permits remain live.
     await t.run((ctx) => ctx.db.patch(categories[0], { syncCursor: null }));
     expect(await t.query(p.getBySlug, { slug: "fixture-0" })).toBeNull();
     expect(await t.query(p.listRelated, { id: ids[0] })).toEqual([]);
@@ -138,7 +138,7 @@ describe("public catalog", () => {
     expect(
       (await t.query(p.listRelated, { id: ids[7] })).map((x) => x.id),
     ).toEqual(ids.slice(3, 7).reverse());
-    await t.run((ctx) => ctx.db.delete(ids[3]));
+    await t.mutation(internal.catalog.deleteProduct, { id: ids[3] });
     expect(
       (
         await t.query(p.getByIds, {

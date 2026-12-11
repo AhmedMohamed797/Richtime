@@ -1,10 +1,11 @@
-import { v, ConvexError, type Infer } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import type { PaginationOptions, PaginationResult } from "convex/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { categoryFields } from "./fields";
 import { publiclyVisible, visibleCategory } from "./catalog";
 import { normalizeName } from "./validation";
+import { readWindow } from "./readState";
 
 const optionalString = v.optional(v.string());
 export const categorySummary = v.object({
@@ -98,28 +99,9 @@ export function productReader(ctx: QueryCtx, known?: Doc<"categories">) {
     if (!cache.has(id)) cache.set(id, await ctx.db.get("categories", id));
     return cache.get(id) ?? null;
   }
-  const visible = (p: Doc<"products">) => publiclyVisible(ctx, p, category);
-  async function summaries(rows: Doc<"products">[]) {
-    const result: Infer<typeof productSummary>[] = [];
-    for (const p of rows) {
-      if (await visible(p)) {
-        const img = p.images.find((i) => i.isPrimary)!;
-        result.push({
-          ...coreDTO(p),
-          thumbnailUrl: img.thumbnailUrl ?? img.secureUrl,
-          imageAlt: img.alt,
-        });
-      }
-    }
-    return result;
-  }
   return {
-    visible,
     category,
-    summaries,
-    async page(result: PaginationResult<Doc<"products">>) {
-      return { ...result, page: await summaries(result.page) };
-    },
+    visible: (p: Doc<"products">) => publiclyVisible(ctx, p, category),
   };
 }
 export function options(input: PaginationOptions) {
@@ -133,4 +115,35 @@ export function options(input: PaginationOptions) {
 }
 export function emptyPage() {
   return { page: [], isDone: true, continueCursor: "" };
+}
+
+// Cursors are opaque to clients. Both halves of a reactive split must stay
+// in the same serving generation, even across a rebuild of the same index.
+export async function pageWindow(ctx: QueryCtx, opts: PaginationOptions) {
+  const state = await readWindow(ctx.db);
+  if (!state) return null;
+  const prefix = `${state.generation}:`;
+  const unwrap = (cursor: string) => {
+    if (!cursor.startsWith(prefix) || cursor.length === prefix.length)
+      throw new ConvexError({
+        code: "INVALID_CURSOR",
+        message: "Restart pagination with a null cursor",
+      });
+    return cursor.slice(prefix.length);
+  };
+  return {
+    mode: state.mode,
+    options: () => ({
+      ...opts,
+      cursor: opts.cursor === null ? null : unwrap(opts.cursor),
+      ...(opts.endCursor != null && { endCursor: unwrap(opts.endCursor) }),
+    }),
+    wrap<T>(result: PaginationResult<T>) {
+      return {
+        ...result,
+        continueCursor: result.continueCursor && prefix + result.continueCursor,
+        ...(result.splitCursor && { splitCursor: prefix + result.splitCursor }),
+      };
+    },
+  };
 }

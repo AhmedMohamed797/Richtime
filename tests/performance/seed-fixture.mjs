@@ -16,7 +16,9 @@ export const initialize = internalMutation({
       "categories",
       "products",
       "siteSettings",
-      ...(compact ? ["productSummaries", "publicationGrants"] : []),
+      ...(compact
+        ? ["productSummaries", "publicationGrants", "catalogReadState"]
+        : []),
     ]) {
       if (await ctx.db.query(table).first())
         throw Error("Fixture requires an empty database");
@@ -61,6 +63,8 @@ export const insertBatch = internalMutation({
     if (!batch.length || batch.length > 32)
       throw Error("Invalid seed batch size");
     const ids = [];
+    // Deliberately raw in BOTH arms: integrated summaries must come exclusively
+    // from the application's bounded migration after all legacy inserts finish.
     for (const doc of batch) ids.push(await ctx.db.insert("products", doc));
     return ids;
   },

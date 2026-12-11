@@ -8,13 +8,18 @@
  * @module
  */
 
+import type * as cardReader from "../cardReader.js";
 import type * as catalog from "../catalog.js";
+import type * as catalogDomain from "../catalogDomain.js";
+import type * as catalogMaintenance from "../catalogMaintenance.js";
 import type * as categories from "../categories.js";
 import type * as fields from "../fields.js";
 import type * as health from "../health.js";
 import type * as products from "../products.js";
 import type * as publicRead from "../publicRead.js";
+import type * as readState from "../readState.js";
 import type * as settings from "../settings.js";
+import type * as summaryProjection from "../summaryProjection.js";
 import type * as validation from "../validation.js";
 
 import type {
@@ -24,13 +29,18 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  cardReader: typeof cardReader;
   catalog: typeof catalog;
+  catalogDomain: typeof catalogDomain;
+  catalogMaintenance: typeof catalogMaintenance;
   categories: typeof categories;
   fields: typeof fields;
   health: typeof health;
   products: typeof products;
   publicRead: typeof publicRead;
+  readState: typeof readState;
   settings: typeof settings;
+  summaryProjection: typeof summaryProjection;
   validation: typeof validation;
 }>;
 

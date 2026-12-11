@@ -1,0 +1,86 @@
+import type { WithoutSystemFields } from "convex/server";
+import { v, type ObjectType, type PropertyValidators } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import {
+  internalMutation,
+  type DatabaseReader,
+  type DatabaseWriter,
+  type MutationCtx,
+} from "./_generated/server";
+import { assertCatalogWritable } from "./readState";
+import { synchronize } from "./summaryProjection";
+
+function catalogWrites(db: DatabaseWriter) {
+  return {
+    async saveProduct(
+      doc: WithoutSystemFields<Doc<"products">>,
+      id?: Id<"products">,
+    ) {
+      const productId = id ?? (await db.insert("products", doc));
+      if (id) await db.replace("products", id, doc);
+      // Only a new product (or the canonical-order backfill) can create a card.
+      // Recreating a missing historical card here would change search tie order.
+      await synchronize(db, productId, id === undefined);
+      return productId;
+    },
+    async setPublished(p: Doc<"products">, isPublished: boolean) {
+      if (p.isPublished !== isPublished)
+        await db.patch("products", p._id, { isPublished });
+      await synchronize(db, p._id, false);
+    },
+    async deleteProduct(id: Id<"products">) {
+      await db.delete("products", id);
+      await synchronize(db, id);
+    },
+    async saveCategory(
+      doc: WithoutSystemFields<Doc<"categories">>,
+      id?: Id<"categories">,
+    ) {
+      if (!id) return db.insert("categories", doc);
+      await db.replace("categories", id, doc);
+      return id;
+    },
+    checkpoint(id: Id<"categories">, syncCursor: string | undefined) {
+      return db.patch("categories", id, { syncCursor });
+    },
+    deleteCategory: (id: Id<"categories">) => db.delete("categories", id),
+    async saveSettings(
+      doc: WithoutSystemFields<Doc<"siteSettings">>,
+      id?: Id<"siteSettings">,
+    ) {
+      if (!id) return db.insert("siteSettings", doc);
+      await db.replace("siteSettings", id, doc);
+      return id;
+    },
+  };
+}
+
+type CatalogCtx = {
+  db: Pick<DatabaseReader, "get" | "query">;
+  scheduler: MutationCtx["scheduler"];
+  write: ReturnType<typeof catalogWrites>;
+};
+
+// Domain handlers get typed source operations, not a raw database writer.
+export function catalogMutation<A extends PropertyValidators, R>(def: {
+  args: A;
+  handler: (ctx: CatalogCtx, args: ObjectType<A>) => R;
+}) {
+  return internalMutation({
+    args: v.object(def.args),
+    handler: async (ctx, args) => {
+      await assertCatalogWritable(ctx.db);
+      return def.handler(
+        {
+          db: {
+            get: ctx.db.get.bind(ctx.db),
+            query: ctx.db.query.bind(ctx.db),
+          },
+          scheduler: ctx.scheduler,
+          write: catalogWrites(ctx.db),
+        },
+        args,
+      );
+    },
+  });
+}

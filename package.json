@@ -18,11 +18,10 @@
     "format:check": "prettier --check .",
     "dev:frontend": "vite",
     "dev:backend": "convex dev --typecheck enable",
-    "test:backend": "playwright test --config playwright.backend.config.ts",
+    "test:backend": "node tests/local-public/run.mjs --backend-smoke",
     "test:domain": "vitest run --config vitest.config.ts",
     "test:public-local": "node tests/local-public/run.mjs",
-    "test:performance": "node tests/performance/run.mjs",
-    "test:performance:compact": "node tests/performance/compact/compare.mjs"
+    "test:performance": "node tests/performance/compare.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cairo": "5.3.1",

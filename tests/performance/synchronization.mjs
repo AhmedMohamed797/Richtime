@@ -24,6 +24,7 @@ export async function stressSync({
   rows,
   categories,
   markNatural,
+  legacyWrite,
   paired = false,
 }) {
   const target = categories.find((c) => c.slug === "perfumes");
@@ -67,7 +68,7 @@ export async function stressSync({
   const move = (p, categoryId) =>
     write("moveProduct", { id: p._id, categoryId });
   const fault = (stale = false) =>
-    write("fault", {
+    admin(legacyWrite, {
       legacy: legacy._id,
       ...(stale && { stale: witness._id }),
     });
@@ -606,6 +607,7 @@ export async function stressSync({
     },
     moves: [movedWhileInactive, movedWhileReactivating],
     invalidLegacy: {
+      writer: legacyWrite,
       initiallyVisible: true,
       negativePriceHiddenWithTrueFlag: true,
       flagAfterNaturalActivation: false,

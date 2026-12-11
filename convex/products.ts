@@ -4,12 +4,15 @@ import {
 } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
+import { cardReader } from "./cardReader";
+import { readMode } from "./readState";
 import {
   categoryDTO,
   categoryForSlug,
   coreDTO,
   emptyPage,
   options,
+  pageWindow,
   productDetails,
   productReader,
   productSummary,
@@ -23,50 +26,58 @@ export const listLatest = query({
   args: paging,
   returns: result,
   handler: async (ctx, args) => {
-    const rows = await ctx.db
-      .query("products")
+    const window = await pageWindow(ctx, options(args.paginationOpts));
+    if (!window) return emptyPage();
+    const reader = cardReader(ctx, window.mode);
+    const rows = await reader
+      .query()
       .withIndex("by_published", (q) => q.eq("isPublished", true))
       .order("desc")
-      .paginate(options(args.paginationOpts));
-    return productReader(ctx).page(rows);
+      .paginate(window.options());
+    return reader.page(window.wrap(rows));
   },
 });
 export const listOffers = query({
   args: paging,
   returns: result,
   handler: async (ctx, args) => {
-    const rows = await ctx.db
-      .query("products")
+    const window = await pageWindow(ctx, options(args.paginationOpts));
+    if (!window) return emptyPage();
+    const reader = cardReader(ctx, window.mode);
+    const rows = await reader
+      .query()
       .withIndex("by_offer_published", (q) =>
         q.eq("isOffer", true).eq("isPublished", true),
       )
       .order("desc")
-      .paginate(options(args.paginationOpts));
-    return productReader(ctx).page(rows);
+      .paginate(window.options());
+    return reader.page(window.wrap(rows));
   },
 });
 export const listByCategory = query({
   args: { slug: v.string(), ...paging },
   returns: result,
   handler: async (ctx, args) => {
-    const opts = options(args.paginationOpts),
-      c = await categoryForSlug(ctx, args.slug);
+    const window = await pageWindow(ctx, options(args.paginationOpts));
+    if (!window) return emptyPage();
+    const c = await categoryForSlug(ctx, args.slug);
     if (!c) return emptyPage();
-    const rows = await ctx.db
-      .query("products")
+    const reader = cardReader(ctx, window.mode, c);
+    const rows = await reader
+      .query()
       .withIndex("by_category_published", (q) =>
         q.eq("categoryId", c._id).eq("isPublished", true),
       )
       .order("desc")
-      .paginate(opts);
-    return productReader(ctx, c).page(rows);
+      .paginate(window.options());
+    return reader.page(window.wrap(rows));
   },
 });
 export const getBySlug = query({
   args: { slug: v.string() },
   returns: v.union(productDetails, v.null()),
   handler: async (ctx, { slug }) => {
-    if (!validSlug(slug)) return null;
+    if (!validSlug(slug) || (await readMode(ctx.db)) === "closed") return null;
     const p = await ctx.db
       .query("products")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
@@ -92,20 +103,22 @@ export const listRelated = query({
   args: { id: v.id("products") },
   returns: v.array(productSummary),
   handler: async (ctx, { id }) => {
-    const p = await ctx.db.get("products", id),
-      reader = productReader(ctx);
-    if (!p || !(await reader.visible(p))) return [];
-    const rows = await ctx.db
-      .query("products")
+    const mode = await readMode(ctx.db);
+    if (mode === "closed") return [];
+    const reader = cardReader(ctx, mode);
+    const p = await reader.byId(id);
+    if (!p) return [];
+    const rows = await reader
+      .query()
       .withIndex("by_category_published", (q) =>
         q.eq("categoryId", p.categoryId).eq("isPublished", true),
       )
       .order("desc")
       .take(8);
-    return (await reader.summaries(rows.filter((r) => r._id !== id))).slice(
-      0,
-      4,
+    const peers = rows.filter(
+      (r) => ("productId" in r ? r.productId : r._id) !== id,
     );
+    return (await reader.summaries(peers)).slice(0, 4);
   },
 });
 export const getByIds = query({
@@ -113,10 +126,10 @@ export const getByIds = query({
   returns: v.array(productSummary),
   handler: async (ctx, { ids }) => {
     if (ids.length > 20) throw new ConvexError({ code: "FAVORITES_LIMIT" });
-    const rows = await Promise.all(
-      [...new Set(ids)].map((id) => ctx.db.get("products", id)),
-    );
-    return productReader(ctx).summaries(rows.filter((p) => p !== null));
+    const mode = await readMode(ctx.db);
+    return mode === "closed"
+      ? []
+      : cardReader(ctx, mode).favorites(new Set(ids));
   },
 });
 export const searchByName = query({
@@ -130,18 +143,21 @@ export const searchByName = query({
     if (!term) return emptyPage();
     if (term.split(" ").length > 16)
       throw new ConvexError({ code: "SEARCH_TERMS" });
+    const window = await pageWindow(ctx, opts);
+    if (!window) return emptyPage();
     const c =
       args.categorySlug === undefined
         ? null
         : await categoryForSlug(ctx, args.categorySlug);
     if (args.categorySlug !== undefined && !c) return emptyPage();
-    const rows = await ctx.db
-      .query("products")
+    const reader = cardReader(ctx, window.mode, c ?? undefined);
+    const rows = await reader
+      .query()
       .withSearchIndex("search_name", (q) => {
         const match = q.search("normalizedName", term).eq("isPublished", true);
         return c ? match.eq("categoryId", c._id) : match;
       })
-      .paginate(opts);
-    return productReader(ctx, c ?? undefined).page(rows);
+      .paginate(window.options());
+    return reader.page(window.wrap(rows));
   },
 });

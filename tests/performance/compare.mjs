@@ -1,48 +1,29 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import console from "node:console";
-import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, URL } from "node:url";
+import { searchCases } from "./dataset.mjs";
+import { application, checkpoint, fingerprint, workload } from "./project.mjs";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const [flag, saved, ...extra] = process.argv.slice(2);
 assert.ok(!flag || (flag === "--resume" && saved && !extra.length));
 const pair = saved ?? randomUUID();
 assert.match(pair, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
-const prefix = join(root, ".convex", `summary-${pair}`);
-const hash = createHash("sha256");
-for (const dir of ["convex", "shared", "tests/performance"]) {
-  for (const file of readdirSync(join(root, dir))
-    .filter((f) => /\.(?:ts|mjs)$/.test(f))
-    .sort()) {
-    hash.update(file).update(readFileSync(join(root, dir, file)));
-  }
-}
-for (const path of [
-  "package-lock.json",
-  "tests/performance/compact/check-writes.mjs",
-  "tests/performance/compact/baseline-delete.mjs",
-]) {
-  hash.update(readFileSync(join(root, path)));
-}
-const workloadHash = hash.digest("hex");
+const prefix = join(root, ".convex", `catalog-045b-${pair}`);
+const workloadHash = workload(root);
+const appHashes = Object.fromEntries(
+  ["baseline", "integrated"].map((arm) => [
+    arm,
+    fingerprint(application(root, arm)),
+  ]),
+);
 console.log("Isolated comparison pair:", pair);
 function run(variant, detailSlug) {
-  let fingerprint = workloadHash;
-  if (variant === "compact") {
-    const model = join(root, "tests/performance/compact/model");
-    const digest = createHash("sha256").update(workloadHash);
-    const sources = readdirSync(model)
-      .sort()
-      .map((f) => join(model, f));
-    for (const name of ["install.mjs", "adversary.mjs"])
-      sources.push(join(root, "tests/performance/compact", name));
-    for (const source of sources) digest.update(readFileSync(source));
-    fingerprint = digest.digest("hex");
-  }
   const file = `${prefix}-${variant}.json`;
   if (!existsSync(file)) {
     execFileSync(
@@ -51,7 +32,8 @@ function run(variant, detailSlug) {
         join(root, "tests/performance/run.mjs"),
         variant,
         pair,
-        fingerprint,
+        workloadHash,
+        appHashes[variant],
         ...(detailSlug ? [detailSlug] : []),
       ],
       { cwd: root, stdio: "inherit" },
@@ -60,11 +42,17 @@ function run(variant, detailSlug) {
   const r = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(
     r.workloadHash,
-    fingerprint,
+    workloadHash,
     "Paired workload changed; start a new comparison",
   );
   assert.equal(r.variant, variant);
   assert.equal(r.pair, pair);
+  assert.equal(r.application.sha256, appHashes[variant]);
+  assert.equal(
+    r.application.source,
+    variant === "baseline" ? checkpoint : "working application",
+  );
+  assert.equal(r.application.unchangedNonGeneratedInputs, true);
   assert.equal(r.temporaryStateRemoved, true);
   assert.equal(r.executions.failure, null);
   assert.ok(
@@ -103,7 +91,11 @@ function run(variant, detailSlug) {
           ),
       );
     assert.ok(c.samples[0].ioReadBytes > 0);
+    assert.ok(
+      c.samples.slice(1).every((s) => s.cached === true && s.ioReadBytes === 0),
+    );
   }
+  assert.equal(r.measuredWrites.length, 20);
   for (const { label, metrics } of r.measuredWrites) {
     assert.ok(
       metrics &&
@@ -119,7 +111,7 @@ function run(variant, detailSlug) {
   return r;
 }
 const before = run("baseline");
-const after = run("compact", before.detailSlug);
+const after = run("integrated", before.detailSlug);
 for (const key of [
   "convex",
   "backend",
@@ -131,6 +123,11 @@ for (const key of [
   assert.deepEqual(after[key], before[key], key);
 assert.deepEqual(after.dataset.categories, before.dataset.categories);
 assert.deepEqual(after.queries.invalidArgs, before.queries.invalidArgs);
+assert.equal(after.queries.invalidArgs.length, 25);
+assert.equal(after.dataset.products, 5_000);
+assert.equal(after.dataset.eligible, 4_250);
+assert.equal(after.dataset.imageReferences, 15_000);
+assert.equal(after.migration.meters.totals.calls, after.migration.steps + 2);
 assert.equal(
   after.derivedSizes.summaries.convexValueBytes.n,
   before.dataset.products,
@@ -155,25 +152,36 @@ assert.deepEqual(
   ordered(before),
   "Creation order, membership or forward page boundaries changed",
 );
+assert.equal(ordered(after).length, 16);
 for (const k of ["items", "isDone", "pageStatus"])
   assert.equal(
     after.queries.wideRange.page[k],
     before.queries.wideRange.page[k],
   );
+assert.equal(before.queries.search.length, 48);
+assert.equal(after.queries.search.length, 48);
+assert.deepEqual(
+  before.queries.search.map((r) => [r.label, r.size]),
+  searchCases.flatMap((c) => [
+    [c.label, 20],
+    [c.label, 40],
+  ]),
+);
 const searchParity = before.queries.search.map((a, i) => {
   const b = after.queries.search[i];
   assert.equal(a.label, b.label);
   assert.equal(a.size, b.size);
-  const sameMembers = a.membershipHash === b.membershipHash;
-  if (a.kind !== "limit")
-    assert.ok(sameMembers, `Different search membership: ${a.label}`);
+  for (const key of ["membershipHash", "orderHash"]) {
+    assert.match(a[key], /^[0-9a-f]{64}$/);
+    assert.equal(a[key], b[key], `Different ${key}: ${a.label}/${a.size}`);
+  }
   return {
     label: a.label,
     size: a.size,
     before: a.matched,
     after: b.matched,
-    sameMembers,
-    sameOrder: a.orderHash === b.orderHash,
+    sameMembers: true,
+    sameOrder: true,
   };
 });
 const queries = before.executions.correlated.map((a, i) => {
@@ -203,15 +211,23 @@ const queries = before.executions.correlated.map((a, i) => {
   };
 });
 assert.deepEqual(
-  before.measuredWrites.map((w) => [w.label, w.path]),
-  after.measuredWrites.map((w) => [w.label, w.path]),
+  before.measuredWrites.map((w) => w.label),
+  after.measuredWrites.map((w) => w.label),
 );
-const writes = before.measuredWrites.map((a, i) => ({
-  label: a.label,
-  path: a.path,
-  original: a.metrics,
-  compact: after.measuredWrites[i].metrics,
-}));
+const writes = before.measuredWrites.map((a, i) => {
+  const b = after.measuredWrites[i];
+  if (a.label === "delete") {
+    assert.equal(a.path, "baselineFixture:deleteProduct");
+    assert.equal(b.path, "catalog:deleteProduct");
+  } else assert.equal(a.path, b.path);
+  return {
+    label: a.label,
+    beforePath: a.path,
+    afterPath: b.path,
+    original: a.metrics,
+    compact: b.metrics,
+  };
+});
 const monthly = before.traffic.monthly.map((a, i) => {
   const b = after.traffic.monthly[i];
   assert.equal(a.visits, b.visits);
@@ -228,7 +244,9 @@ const monthly = before.traffic.monthly.map((a, i) => {
 const comparison = {
   pair,
   workloadHash,
-  compactHash: after.workloadHash,
+  application: { baseline: before.application, integrated: after.application },
+  migration: after.migration,
+  recovery: after.recovery,
   queries,
   writes,
   monthly,
@@ -238,7 +256,7 @@ const comparison = {
     5 * after.derivedSizes.summaries.convexValueBytes.total +
     2 * after.derivedSizes.grants.convexValueBytes.total,
   storageAssumption:
-    "Rows plus four explicit ordinary indexes on summaries and one on grants; excludes built-ins, original indexes, second search index, historical/system data. Not a physical measurement.",
+    "Summary and grant rows plus four explicit ordinary summary indexes and one grant index; excludes the control singleton, built-ins, original indexes, second search index and historical/system data. Not a physical measurement.",
 };
 const output = `${prefix}-comparison.json`;
 if (existsSync(output))

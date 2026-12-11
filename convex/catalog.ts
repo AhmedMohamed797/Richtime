@@ -1,11 +1,8 @@
 import { v } from "convex/values";
-import {
-  internalMutation,
-  type MutationCtx,
-  type QueryCtx,
-} from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { catalogMutation } from "./catalogDomain";
 import { categoryFields, productFields, settingsFields } from "./fields";
 import {
   fail,
@@ -47,7 +44,6 @@ async function chooseSlug(
   return fail("SLUG_TAKEN", "slug");
 }
 
-// All future public projections must call this before returning product data.
 export function visibleCategory(
   c: Doc<"categories"> | null,
 ): c is Doc<"categories"> {
@@ -61,7 +57,7 @@ export async function publiclyVisible(
   if (!p.isPublished || !validForPublication(p)) return false;
   return visibleCategory(await lookup(p.categoryId));
 }
-export const saveProduct = internalMutation({
+export const saveProduct = catalogMutation({
   args: {
     id: v.optional(v.id("products")),
     slug: v.optional(v.string()),
@@ -88,14 +84,17 @@ export const saveProduct = internalMutation({
         updatedAt: now,
         isPublished: cat.isActive && ready(p),
       };
-    if (id) {
-      await ctx.db.replace("products", id, doc);
-      return id;
-    }
-    return ctx.db.insert("products", doc);
+    return ctx.write.saveProduct(doc, id);
   },
 });
-export const saveCategory = internalMutation({
+export const deleteProduct = catalogMutation({
+  args: { id: v.id("products") },
+  handler: async (ctx, { id }) => {
+    if (!(await ctx.db.get("products", id))) fail("NOT_FOUND", "product");
+    await ctx.write.deleteProduct(id);
+  },
+});
+export const saveCategory = catalogMutation({
   args: {
     id: v.optional(v.id("categories")),
     slug: v.optional(v.string()),
@@ -125,20 +124,26 @@ export const saveCategory = internalMutation({
       sortOrder: integer(data.sortOrder, "sortOrder"),
       updatedAt: Date.now(),
     };
-    if (!id) return ctx.db.insert("categories", doc);
+    if (!id) return ctx.write.saveCategory(doc);
     const changed = previous?.isActive !== data.isActive;
-    await ctx.db.replace("categories", id, {
-      ...doc,
-      syncCursor: changed ? null : previous?.syncCursor,
-    });
+    await ctx.write.saveCategory(
+      {
+        ...doc,
+        syncCursor: changed ? null : previous?.syncCursor,
+      },
+      id,
+    );
     if (changed) await scheduleSync(ctx, id);
     return id;
   },
 });
-async function scheduleSync(ctx: MutationCtx, id: Id<"categories">) {
+async function scheduleSync(
+  ctx: Pick<MutationCtx, "scheduler">,
+  id: Id<"categories">,
+) {
   await ctx.scheduler.runAfter(0, internal.catalog.syncCategory, { id });
 }
-export const syncCategory = internalMutation({
+export const syncCategory = catalogMutation({
   args: { id: v.id("categories") },
   handler: async (ctx, { id }): Promise<void> => {
     const c = await ctx.db.get("categories", id);
@@ -153,16 +158,16 @@ export const syncCategory = internalMutation({
       });
     for (const p of batch.page) {
       const published = c.isActive && validForPublication(p);
-      if (p.isPublished !== published)
-        await ctx.db.patch("products", p._id, { isPublished: published });
+      await ctx.write.setPublished(p, published);
     }
-    await ctx.db.patch("categories", id, {
-      syncCursor: batch.isDone ? undefined : batch.continueCursor,
-    });
+    await ctx.write.checkpoint(
+      id,
+      batch.isDone ? undefined : batch.continueCursor,
+    );
     if (!batch.isDone) await scheduleSync(ctx, id);
   },
 });
-export const deleteCategory = internalMutation({
+export const deleteCategory = catalogMutation({
   args: { id: v.id("categories") },
   handler: async (ctx, { id }) => {
     if (!(await ctx.db.get("categories", id))) fail("NOT_FOUND", "category");
@@ -173,10 +178,10 @@ export const deleteCategory = internalMutation({
         .first()
     )
       fail("CATEGORY_REFERENCED", "category");
-    await ctx.db.delete("categories", id);
+    await ctx.write.deleteCategory(id);
   },
 });
-export const saveSettings = internalMutation({
+export const saveSettings = catalogMutation({
   args: { data: v.object(settingsFields) },
   handler: async (ctx, { data }) => {
     const matches = await ctx.db
@@ -201,10 +206,6 @@ export const saveSettings = internalMutation({
         url: socialUrl(l.url),
       })),
     };
-    if (matches[0]) {
-      await ctx.db.replace("siteSettings", matches[0]._id, doc);
-      return matches[0]._id;
-    }
-    return ctx.db.insert("siteSettings", doc);
+    return ctx.write.saveSettings(doc, matches[0]?._id);
   },
 });

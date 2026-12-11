@@ -14,4 +14,28 @@ export default defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
   },
+  {
+    files: ["convex/**/*.{ts,js}"],
+    ignores: ["convex/catalogDomain.ts", "convex/catalogMaintenance.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(?:^convex/server$|/_generated/server(?:\\.js)?$)",
+              importNames: [
+                "mutation",
+                "internalMutation",
+                "mutationGeneric",
+                "internalMutationGeneric",
+              ],
+              message:
+                "Register catalog writes through catalogMutation in catalogDomain.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

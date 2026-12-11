@@ -14,3 +14,4 @@ test-results/
 .DS_Store
 Thumbs.db
 .convex/
+/.kilo/kilo.jsonc
