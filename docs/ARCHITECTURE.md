@@ -2,7 +2,7 @@
 
 ## Components
 
-Cloudflare Pages hosts the React, Vite, and strict TypeScript SPA. Convex is provisionally approved for the backend and database, with Convex Auth for admin authentication. Cloudinary stores and delivers all product, category, and banner images. The admin obtains signed authorization from Convex, uploads directly to Cloudinary, and finalizes an asset reference through Convex. Cloudinary secrets stay server-side.
+Cloudflare Pages hosts the React, Vite, and strict TypeScript SPA. Convex is approved for development for the backend and database, with Convex Auth for admin authentication. Cloudinary stores and delivers all product, category, and banner images. The admin obtains signed authorization from Convex, uploads directly to Cloudinary, and finalizes an asset reference through Convex. Cloudinary secrets stay server-side.
 
 ## Project structure
 
@@ -28,6 +28,10 @@ Planned admin paths are `/admin/login`, `/admin`, `/admin/products`, `/admin/pro
 
 The HTML document declares Arabic and RTL, and shadcn's Radix DirectionProvider sets component direction. The shell uses logical spacing and alignment, an accessible skip link, and focus transfer to the main content on path changes. The theme provider supports light, dark, and system modes. An early HTML script resolves the stored preference before application scripts load. See `DESIGN_SYSTEM.md` for the first-visit behavior and tokens.
 
+## Local backend
+
+The storefront optionally mounts the official Convex React provider using the public Vite URL. The standalone frontend and its tests can run without a backend. Phase 04.1 supplies three application tables and a constant read-only connectivity query. The CLI generates API/data model files and stores its anonymous deployment state locally. See README for commands.
+
 ## Data and security
 
 Public functions return only the fields required for their views. A product or its image references may enter a public response only when both the product and its category are active. Apply indexed visibility and bounded server-side cursor pagination from the first catalog queries, including Arabic name search. Use `DATABASE.md` for the index and search contract.
@@ -38,7 +42,7 @@ Protected functions and image operations call a shared server-side guard tied to
 
 Issue short-lived, single-use app authorization only to the admin. Bind it to a server-generated asset ID, folder, asset type, signed preset, and restricted parameters with overwrite disabled. Enforce its expiry and consumption on the server. Cloudinary upload signatures have their own documented validity window, so app authorization expiry and provider signature expiry are separate. Confirm the exact expiry and upload limits in Phase 06.
 
-Verify the Cloudinary response signature and reconcile its signed public ID and version with the authorization. Verify ownership, file type, format, byte size, dimensions, and delivery reference using trusted Cloudinary metadata before persisting. The proposal is JPEG/PNG/WebP and up to six images per product. Use compressed originals, bounded responsive transformations, lazy loading, explicit dimensions, and alt text. Draft images may be reachable through direct CDN URLs. Public Convex reads must omit unpublished product records and their image references.
+Verify the Cloudinary response signature and reconcile its signed public ID and version with the authorization. Verify ownership, file type, format, byte size, dimensions, and delivery reference using trusted Cloudinary metadata before persisting. The proposal is JPEG/PNG/WebP with a maximum of six images per product pending owner approval. Use compressed originals, bounded responsive transformations, lazy loading, explicit dimensions, and alt text. Draft images may be reachable through direct CDN URLs. Public Convex reads must omit unpublished product records and their image references.
 
 Update database references before deleting replaced assets. Track expired uploads and orphaned assets with bounded, retryable cleanup. Recheck references before deletion, including during concurrent updates. Keep the API secret server-side and restrict signing to the approved upload flow.
 
@@ -46,7 +50,7 @@ Update database references before deleting replaced assets. Track expired upload
 
 Use GitHub for source hosting and Cloudflare Pages with build command `npm run build` and output `dist`. Use separate development and production Convex deployments where shared free quotas permit. The public Convex URL is client configuration. Auth secrets and Cloudinary credentials stay server-side. Test SPA fallback, domain, and TLS before release.
 
-The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Confirm that Convex Free permits the intended public commercial production use before Phase 04. Free-tier access alone does not establish permission. Recheck provider terms, usage limits, and billing behavior before production deployment. Track database I/O, function calls, database and media storage, CDN bandwidth, and transformations. Use free plans without paid activation. Free quotas do not guarantee availability. Do not generate artificial keep-alive traffic.
+The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Commercial Free-plan eligibility is unconfirmed. The owner has approved local development while support confirmation is pending. Verify eligibility before production. Automatic overage billing is excluded. Free-tier access alone does not establish permission. Recheck provider terms, usage limits, and billing behavior before production deployment. Track database I/O, function calls, database and media storage, CDN bandwidth, and transformations. Use free plans without paid activation. Free quotas do not guarantee availability. Do not generate artificial keep-alive traffic.
 
 ## SEO limitation
 

@@ -12,15 +12,19 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p convex/tsconfig.json --noEmit",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:frontend": "vite",
+    "dev:backend": "convex dev --typecheck enable",
+    "test:backend": "playwright test --config playwright.backend.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/cairo": "5.3.1",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
+    "convex": "1.51.2",
     "lucide-react": "1.89.0",
     "radix-ui": "1.8.4",
     "react": "19.3.1",

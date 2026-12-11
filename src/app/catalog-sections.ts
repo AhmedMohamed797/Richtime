@@ -8,14 +8,22 @@ import {
   Tag,
 } from "lucide-react";
 
-export const categories = [
-  { slug: "perfumes", label: "برفانات", icon: SprayCan },
-  { slug: "toys", label: "ألعاب أطفال", icon: Blocks },
-  { slug: "stationery", label: "أدوات مكتبية", icon: NotebookPen },
-  { slug: "gifts", label: "هدايا", icon: Gift },
-  { slug: "mens-bags", label: "شنط رجالي", icon: BriefcaseBusiness },
-  { slug: "womens-bags", label: "شنط حريمي", icon: ShoppingBag },
-] as const;
+import { categoryIconIds, initialCategories } from "../../shared/categories";
+import type { LucideIcon } from "lucide-react";
+
+const icons = {
+  perfume: SprayCan,
+  toys: Blocks,
+  stationery: NotebookPen,
+  gift: Gift,
+  briefcase: BriefcaseBusiness,
+  "shopping-bag": ShoppingBag,
+} satisfies Record<(typeof categoryIconIds)[number], LucideIcon>;
+export const categories = initialCategories.map(({ slug, name, icon }) => ({
+  slug,
+  label: name,
+  icon: icons[icon],
+}));
 
 export const catalogSections = [
   { path: "/offers", label: "عروض", icon: Tag, featured: true },

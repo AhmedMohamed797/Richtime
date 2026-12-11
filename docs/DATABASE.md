@@ -1,29 +1,24 @@
-# Convex data model — proposed contract
+# Convex database schema
 
-Use Convex IDs and built-in creation timestamps. Actual validators and indexes to be implemented in Phase 04 after checking current docs. Store money as integer piastres (100 = EGP 1), format as EGP in UI. All timestamps are epoch milliseconds.
+Phase 04.1 defines three application tables in `convex/schema.ts`. Convex supplies document IDs and creation times. Application timestamps are epoch milliseconds. Application indexes and domain enforcement belong to 04.2.
 
-## categories
+| Table        | Required fields                                                                                                                                            | Optional fields                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| categories   | name, slug, isActive, sortOrder, updatedAt                                                                                                                 | description, image, icon                                                              |
+| products     | categoryId (Id of categories), name, normalizedName, slug, description, price, stock, colors, images, isOffer, isActive, isPublished, createdAt, updatedAt | oldPrice, amazonUrl, jumiaUrl                                                         |
+| siteSettings | key (literal `site`), updatedAt                                                                                                                            | bannerImage, bannerTitle, whatsappNumber, phone, email, socialLinks (label/url pairs) |
 
-- name: string (Arabic), slug: unique string, description: optional string, image: optional ImageAsset, sortOrder: integer, isActive: boolean.
-- indexes: by_slug, by_active_sort (isActive, sortOrder).
-- Deletion: use the category-first product index to check for any reference, including drafts. Reject deletion while a product refers to the category. Reassign or explicitly remove the products first. The future Convex development seed includes six real categories in order: perfumes, toys, stationery, gifts, mens-bags, womens-bags. Offers is virtual and never a categoryId.
+The shared category contract in `shared/categories.ts` defines supported icon identifiers and the six initial development seed candidates in order: perfumes, toys, stationery, gifts, mens-bags and womens-bags. The schema permits future category rows and validates optional icon identifiers independently of category slugs. Offers uses the product flag. Seed implementation is pending. Settings remain empty until configured.
 
-## products
+Product images, category images and banner images share embedded metadata: publicId, secureUrl, width, height, isPrimary, sortOrder, optional thumbnailUrl and optional alt. Store only verified Cloudinary references. Logo files stay local to the frontend. Price and oldPrice are integer Egyptian piastres. Stock is a single whole-product quantity.
 
-- categoryId: Id<categories>; name, slug, description: string; priceMinor: nonnegative integer; oldPriceMinor: optional integer greater than priceMinor.
-- stock: nonnegative integer; colors: string[] (trimmed and deduplicated); amazonUrl, jumiaUrl: optional HTTPS URLs.
-- isOffer, isActive: boolean; images: ImageAsset[] (at least one for publication and exactly one primary when images are present); updatedAt: number.
-- Required index coverage: slug lookup, category-first reference check across all publication states, and ordered public access for the home, category, and offer listings. A candidate if Phase 04 uses an effective publication flag is `by_slug`, `by_category` (`categoryId`), `by_public_updated` (`isPublic`, `updatedAt`), `by_category_public_updated` (`categoryId`, `isPublic`, `updatedAt`), and `by_offer_public_updated` (`isOffer`, `isPublic`, `updatedAt`). Confirm whether a category-first composite index can also serve the reference check before keeping both. Price indexes are deferred with price sorting.
-- Index a normalized product-name field for search. Apply the same normalization to indexed names and query input. Filter by effective public visibility and by category when needed. Test Arabic letter variants, diacritics, and prefix and token behavior with representative names before committing to matching semantics.
-- Related products: a bounded query within the same active category, returning only published products and excluding the current product.
+## Domain limits and I/O planning
 
-## ImageAsset (embedded object)
+Proposed 04.2 application bounds: trimmed names 1–160 Unicode code points, descriptions up to 8,000, slugs 1–120, up to 20 unique colors of 40 code points each, URLs up to 2,048 characters. Proposed maximum six images per product awaits owner approval. Three images is a planning average. Never store base64 or image binaries. Verify HTTPS host, image metadata and references in the appropriate protected flows.
 
-publicId, secureUrl, alt: string; version: optional number; width, height: positive integers; isPrimary: boolean; sortOrder: integer. Store only verified Cloudinary references for product, category, and banner images. Category and banner images may use defaults for primary and ordering. Record the upload authorization and cleanup state required for one-time finalization and safe retries in Phase 06. Draft assets may be available through their direct delivery URLs.
+Plan for 5,000 manually entered products and about 15,000 image references. Keep one product document initially. Listing queries must return compact projections; projections reduce network payload but the underlying document still contributes to database read bandwidth. In 04.4 measure full-document bytes read per indexed cursor page, including long descriptions and maximum galleries, before considering a separate summary table and its transactional maintenance cost.
 
-## siteSettings
-
-Single logical record: key (unique constant), bannerImage: optional ImageAsset, bannerTitle: optional string, whatsappNumber, phone, email: optional string, socialLinks: validated list. Index by_key; enforce singleton transactionally. No fake contact information.
+Plan indexes in 04.2 for unique slug lookup, category references across publication states, effective public visibility by recency/category/offer, settings key and normalized Arabic name search. Enforce slug and singleton uniqueness transactionally. Validate safe integer prices, positive dimensions, nonnegative stock, primary image rules, valid category references and publication consistency in domain code. Schema field validation alone does not enforce these rules. Define effective publication from product and category state, including safe category changes. Implement bounded cursor queries and Arabic normalization/search in 04.3.
 
 ## Auth and admin
 

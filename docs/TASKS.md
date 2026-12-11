@@ -28,12 +28,16 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 - [x] Built the public shell, category navigation links, route placeholders, accessible content states, and persistent light, dark, and system themes.
 - [x] Ran the Playwright suite against the dev server and production preview. Verified nested route refresh, keyboard navigation, theme startup and persistence, Cairo delivery, EGP formatting, and responsive RTL.
 - [x] Phase 03.1 corrected category card spacing and row layout during owner review. Verified the responsive category grid in both themes and both local environments.
-- [ ] Owner reviews and approves Phase 03 before its completion commit and Phase 04.
+- [x] Frontend checkpoint merged before the owner authorized Phase 04.1.
 
 ## 04 — Convex database/backend
 
-- [ ] Before Phase 04, confirm that Convex Free permits the intended public commercial production use. Convex approval remains provisional until confirmed.
-- [ ] With owner approval, set up the free Convex project and development deployment. Implement the schema, bounded indexed public reads, effective publication visibility, server-side cursor pagination, and normalized Arabic name search. Seed six real categories, including `mens-bags` and `womens-bags`. Offers is derived from `isOffer`. Keep protected writes unavailable until auth. Gate: schema, visibility, pagination, and search tests.
+The owner authorized local development with Convex. Commercial Free-plan eligibility remains unconfirmed pending support. Production use and billing require separate review.
+
+- [x] 04.1 — Convex Setup & Database Schema implemented locally, pending owner review. Existing frontend checkpoint `60db64bb4722e929476401ca77de5d0ef17aee31` passed 24 Edge tests before integration. Normalized Windows checkout line endings to pass the original formatting gate. Convex 1.51.2 started anonymously on loopback, accepted the schema and generated the API and data model. The CLI listed categories, products and siteSettings. Lint, frontend/backend typecheck, formatting and production build passed. Edge passed all 24 frontend regressions after integration and a separate React-to-local-Convex query test. No application records were seeded.
+- [ ] 04.2 — Business Logic, Validation & Indexes. Establish publication, references, singleton and uniqueness invariants, money and image bounds, and listing/search indexes.
+- [ ] 04.3 — Public Queries, Arabic Search & Pagination. Implement bounded public reads and normalized Arabic search.
+- [ ] 04.4 — Testing, Integration & Performance. Generate an isolated 5,000-product test dataset and measure pagination, visibility and read bandwidth.
 
 ## 05 — Auth/security
 
@@ -70,10 +74,10 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 
 ## Pending decisions
 
-- Convex Free eligibility for this public commercial catalog before Phase 04.
+- Convex Free eligibility for this public commercial catalog before production.
 - Final admin authentication, account recovery, and provisioning in Phase 05. GitHub OAuth is a candidate.
 - Exact image upload limits and app authorization expiry in Phase 06.
-- Owner-provided banner copy, contact details, domain, and responsibility for preparing and entering the launch catalog. Bulk product import is deferred pending owner approval.
+- Owner-provided banner copy, contact details, domain, and responsibility for preparing launch content. The administrator enters products manually. Bulk and Excel import are excluded.
 - Price sorting, dashboard analytics and summary counts, Excel export, advanced SEO, and dynamic social previews are deferred.
 
 ## Current evidence
@@ -91,11 +95,11 @@ Phase 02 completed on 2026-12-09. Workspace: `D:\richtime`. Verified with Node.j
 - Added the route tree, storefront shell, shared states, shadcn primitives, theme provider, design tokens, EGP formatter, Cairo license, and Playwright suite. Updated the npm manifest and lockfile, Vite and TypeScript settings, HTML entry, Git ignore, README, architecture, and design system.
 - Verified `npm run lint`, `npm run typecheck`, `npm run format:check`, and `npm run build`. Playwright on locally installed Edge passed 10 tests on Vite dev and 10 on production preview. Browser widths were 360, 390, 768, 1024, and 1440 CSS pixels.
 - Reviewed actual production preview screenshots at 1440px in light mode and 390px in light and dark modes. Calculated contrast for the text, focus, and control boundaries documented in `DESIGN_SYSTEM.md`.
-- Existing `origin` was preserved. The Phase 03 implementation is in the working tree pending owner review. The next phase is gated on Convex Free eligibility for the intended public commercial use and explicit owner approval.
+- Existing `origin` was preserved. The Phase 03 implementation is in the working tree pending owner review. The later owner decision authorizing local backend development is recorded under Phase 04.
 
 ### Phase 03.1
 
 - Reproduced the original five-column grid in Edge before changing it. At 320px, each card was about 53px wide with no page overflow. At 640px, icons and text shared a row inside 109px cards, which compressed the labels.
 - Updated the category navigation and its existing Playwright tests. Before the category expansion, the mobile grid used six tracks with three cards followed by two. The tablet grid showed five cards in one row when the category container is at least 36rem wide. Both themes retain the two-row fallback in narrower tablet containers. Desktop displayed five equal cards aligned with the storefront container.
 - Verified with 23 passing Playwright tests on Vite dev and 23 on production preview using Edge. The tests checked 320, 360, 390, 430, 640, 768, 1024, and 1440px in both themes, including row geometry, full-width alignment, RTL order, label clipping, card size, navigation, and visible keyboard focus. Checked the constrained tablet fallback in both themes.
-- Captured and reviewed six local Edge screenshots at 390, 768, and 1440px in both themes. Files are in `playwright-report/phase-03.1/`. The Phase 03 completion commit and Phase 04 still await owner approval.
+- Captured and reviewed six local Edge screenshots at 390, 768, and 1440px in both themes. Files are in `playwright-report/phase-03.1/`. The frontend was subsequently merged before Phase 04.1.
