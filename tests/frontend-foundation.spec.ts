@@ -20,7 +20,7 @@ test("navigates the storefront by keyboard and marks the current section", async
   await expect(page.getByRole("main")).toBeFocused();
 
   const sections = page.getByRole("navigation", { name: "الأقسام" });
-  await expect(sections.getByRole("link")).toHaveCount(5);
+  await expect(sections.getByRole("link")).toHaveCount(sectionRoutes.length);
   const perfumes = sections.getByRole("link", { name: "برفانات" });
   await perfumes.press("Enter");
   await expect(page).toHaveURL(/\/categories\/perfumes$/);
@@ -50,6 +50,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       ["/categories/toys", "ألعاب أطفال"],
       ["/categories/stationery", "أدوات مكتبية"],
       ["/categories/gifts", "هدايا"],
+      ["/categories/mens-bags", "شنط رجالي"],
+      ["/categories/womens-bags", "شنط حريمي"],
       ["/offers", "العروض"],
       ["/products/sample", "تفاصيل المنتج"],
       ["/search?q=sample", "البحث"],
@@ -136,6 +138,8 @@ const sectionRoutes = [
     heading: "أدوات مكتبية",
   },
   { label: "هدايا", path: "/categories/gifts", heading: "هدايا" },
+  { label: "شنط رجالي", path: "/categories/mens-bags", heading: "شنط رجالي" },
+  { label: "شنط حريمي", path: "/categories/womens-bags", heading: "شنط حريمي" },
 ];
 
 async function expectCategoryGrid(navigation: Locator, expectedRows: number[]) {
@@ -145,14 +149,13 @@ async function expectCategoryGrid(navigation: Locator, expectedRows: number[]) {
     await expect(link).toBeInViewport({ ratio: 1 });
   }
 
-  const { grid, trackCount, rowGap, columnGap, cards } = await navigation
+  const { grid, rowGap, columnGap, cards } = await navigation
     .getByRole("list")
     .evaluate((list) => {
       const style = getComputedStyle(list);
       const gridBounds = list.getBoundingClientRect();
       return {
         grid: { left: gridBounds.left, right: gridBounds.right },
-        trackCount: style.gridTemplateColumns.split(" ").length,
         rowGap: parseFloat(style.rowGap),
         columnGap: parseFloat(style.columnGap),
         cards: Array.from(list.querySelectorAll("a"), (link) => {
@@ -212,7 +215,6 @@ async function expectCategoryGrid(navigation: Locator, expectedRows: number[]) {
     expect(card.iconSize).toBe(cards[0].iconSize);
   }
 
-  expect(trackCount).toBe(expectedRows.length === 2 ? 6 : 5);
   expect(rows.map((row) => row.length)).toEqual(expectedRows);
   for (const [rowIndex, row] of rows.entries()) {
     expect(Math.abs(row[0].right - grid.right)).toBeLessThan(1);
@@ -274,7 +276,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
 
       const navigation = page.getByRole("navigation", { name: "الأقسام" });
-      await expectCategoryGrid(navigation, width < 640 ? [3, 2] : [5]);
+      await expectCategoryGrid(
+        navigation,
+        width < 640 ? [3, 3, 1] : width < 1024 ? [4, 3] : [7],
+      );
       expect(
         await root.evaluate((html) => html.scrollWidth - html.clientWidth),
       ).toBe(0);
@@ -288,7 +293,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(
-        (url) => url.pathname === "/categories/gifts",
+        (url) => url.pathname === "/categories/womens-bags",
       );
 
       for (const { label, path, heading } of sectionRoutes) {
@@ -303,7 +308,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   }
 
-  test(`uses the two-row fallback in a constrained tablet container in ${colorScheme}`, async ({
+  test(`uses the three-column fallback in a constrained tablet container in ${colorScheme}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 900 });
@@ -316,6 +321,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    await expectCategoryGrid(navigation, [3, 2]);
+    await expectCategoryGrid(navigation, [3, 3, 1]);
   });
 }

@@ -17,13 +17,15 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 
 ## 03 — Frontend foundation
 
+- [x] Expanded navigation to seven sections and verified both bag routes via links, direct URLs and refresh. All 24 Edge tests passed on production preview, including both themes at eight widths from 320 to 1440px. The final mobile card spans the row and matches the other card heights. All 16 navigation screenshots are in `playwright-report/category-expansion/`.
+
 - [x] Applied the charcoal dark palette across the public shell and shadcn primitives. Verified lint, typecheck, formatting, build and 24 Edge tests on production preview, including nested routes in both themes, responsive RTL, theme persistence and keyboard focus. Six local screenshots at 390, 768 and 1440px are in `playwright-report/charcoal/`. Dark foreground on the page has 13.63:1 contrast, muted text on cards has 6.46:1, and the focus color against the hover surface has 5.66:1.
 
 - [x] Integrated the approved local logo in the header and footer. Verified identical source and build asset hashes and 23 passing Edge tests on production preview, including both themes at eight viewport widths.
 
 - [x] Re-ran the Phase 02 checks and reviewed the clean tracked baseline. Created local checkpoint `6229baef9da424e7b8a777ee11391bb8f5f16b43` on `frontend-foundation`, preserving the existing initial commit.
 - [x] Configured Tailwind with the Vite plugin, shadcn Radix RTL, Cairo with its license, and the shared TypeScript/Vite alias.
-- [x] Built the public shell, five category links, route placeholders, accessible content states, and persistent light, dark, and system themes.
+- [x] Built the public shell, category navigation links, route placeholders, accessible content states, and persistent light, dark, and system themes.
 - [x] Ran the Playwright suite against the dev server and production preview. Verified nested route refresh, keyboard navigation, theme startup and persistence, Cairo delivery, EGP formatting, and responsive RTL.
 - [x] Phase 03.1 corrected category card spacing and row layout during owner review. Verified the responsive category grid in both themes and both local environments.
 - [ ] Owner reviews and approves Phase 03 before its completion commit and Phase 04.
@@ -31,7 +33,7 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 ## 04 — Convex database/backend
 
 - [ ] Before Phase 04, confirm that Convex Free permits the intended public commercial production use. Convex approval remains provisional until confirmed.
-- [ ] With owner approval, set up the free Convex project and development deployment. Implement the schema, bounded indexed public reads, effective publication visibility, server-side cursor pagination, and normalized Arabic name search. Seed four real categories. Keep protected writes unavailable until auth. Gate: schema, visibility, pagination, and search tests.
+- [ ] With owner approval, set up the free Convex project and development deployment. Implement the schema, bounded indexed public reads, effective publication visibility, server-side cursor pagination, and normalized Arabic name search. Seed six real categories, including `mens-bags` and `womens-bags`. Offers is derived from `isOffer`. Keep protected writes unavailable until auth. Gate: schema, visibility, pagination, and search tests.
 
 ## 05 — Auth/security
 
@@ -94,6 +96,6 @@ Phase 02 completed on 2026-12-09. Workspace: `D:\richtime`. Verified with Node.j
 ### Phase 03.1
 
 - Reproduced the original five-column grid in Edge before changing it. At 320px, each card was about 53px wide with no page overflow. At 640px, icons and text shared a row inside 109px cards, which compressed the labels.
-- Updated the category navigation and its existing Playwright tests. The mobile grid uses six tracks with three cards followed by two. The tablet grid shows five cards in one row when the category container is at least 36rem wide. Both themes retain the two-row fallback in narrower tablet containers. Desktop displays five equal cards aligned with the storefront container.
+- Updated the category navigation and its existing Playwright tests. Before the category expansion, the mobile grid used six tracks with three cards followed by two. The tablet grid showed five cards in one row when the category container is at least 36rem wide. Both themes retain the two-row fallback in narrower tablet containers. Desktop displayed five equal cards aligned with the storefront container.
 - Verified with 23 passing Playwright tests on Vite dev and 23 on production preview using Edge. The tests checked 320, 360, 390, 430, 640, 768, 1024, and 1440px in both themes, including row geometry, full-width alignment, RTL order, label clipping, card size, navigation, and visible keyboard focus. Checked the constrained tablet fallback in both themes.
 - Captured and reviewed six local Edge screenshots at 390, 768, and 1440px in both themes. Files are in `playwright-report/phase-03.1/`. The Phase 03 completion commit and Phase 04 still await owner approval.

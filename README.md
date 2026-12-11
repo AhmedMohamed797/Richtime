@@ -4,7 +4,7 @@ Arabic RTL product catalog with a single-admin dashboard, external Amazon/Jumia 
 
 ## Status
 
-Phase 02 is accepted. Phase 03 implements the local storefront shell and Arabic route placeholders and is ready for owner review. The catalog, search, and favorites data features are scheduled for later phases. See the [roadmap](docs/TASKS.md) for validation evidence.
+Phase 02 is accepted. Phase 03 implements the local storefront shell and Arabic route placeholders and is ready for owner review. Navigation exposes six real categories and a virtual offers section. The planning estimate is 1,200 products at 200 per real category. The catalog, search, and favorites data features are scheduled for later phases. See the [roadmap](docs/TASKS.md) for validation evidence.
 
 ## Stack
 

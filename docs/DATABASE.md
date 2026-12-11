@@ -6,7 +6,7 @@ Use Convex IDs and built-in creation timestamps. Actual validators and indexes t
 
 - name: string (Arabic), slug: unique string, description: optional string, image: optional ImageAsset, sortOrder: integer, isActive: boolean.
 - indexes: by_slug, by_active_sort (isActive, sortOrder).
-- Deletion: use the category-first product index to check for any reference, including drafts. Reject deletion while a product refers to the category. Reassign or explicitly remove the products first. Seed four real categories: perfumes, toys, stationery, gifts. Offers is virtual and never a categoryId.
+- Deletion: use the category-first product index to check for any reference, including drafts. Reject deletion while a product refers to the category. Reassign or explicitly remove the products first. The future Convex development seed includes six real categories in order: perfumes, toys, stationery, gifts, mens-bags, womens-bags. Offers is virtual and never a categoryId.
 
 ## products
 
