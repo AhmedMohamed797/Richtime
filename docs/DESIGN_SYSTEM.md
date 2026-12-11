@@ -34,15 +34,15 @@ Use logical inline start and end in CSS. Directional icons flip when their meani
 
 ## Layout and components
 
-The public shell includes the approved brand logo, disabled search field, favorites route link, theme menu, five visible category tiles, main content container, and footer. Shared components provide a page heading and loading, empty, and error states.
+The public shell includes the approved brand logo, disabled search field, favorites route link, theme menu, seven visible category tiles, main content container, and footer. Shared components provide a page heading and loading, empty, and error states.
 
 In later phases, category pages include an image and description. Product grids target two columns on mobile, three on tablets, and four or five at desktop widths when space permits. On mobile, product details start with the gallery, followed by price, description, colors, stock, links, favorites, sharing, and related products. Hide purchase buttons at zero stock and keep configured WhatsApp inquiries available. The planned admin UI uses a responsive sidebar or drawer, edit forms, image ordering and primary selection, and delete confirmation.
 
 ### Category navigation
 
-Below 640px, the category list uses six grid tracks. Each of the first three cards spans two tracks, and each of the last two spans three tracks, so both rows fill the content container. From 640px through 1023px, five equal cards share a row when the category container has at least 36rem of inner width. Constrained tablet containers keep the two-row layout. At 1024px and above, five equal cards share a row aligned to the storefront container.
+The wrapping list uses three columns by default, four from 36rem of available content width, and seven from 60rem. Grid rows share one height even when Arabic labels wrap. A single trailing mobile card spans the row, and three trailing tablet cards share the width equally. The seven sections form rows of 3+3+1 on phones, 4+3 on tablets and one row on wide screens.
 
-Cards have equal heights within the grid, use 14px Cairo labels at the default root font size, and can grow to accommodate wrapped text. Icons sit above labels on mobile and tablet and move to the inline start on desktop. The entire card is a keyboard-focusable link, with the visual order inherited from the RTL document and the existing category order.
+Cards have equal heights within the grid, use 14px Cairo labels at the default root font size, and can grow to accommodate wrapped text. Icons sit above labels on mobile and tablet and move to the inline start on wide desktops. The entire card is a keyboard-focusable link, with the visual order inherited from the RTL document and the existing category order.
 
 ## States and interaction
 

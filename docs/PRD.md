@@ -2,12 +2,12 @@
 
 ## Goal and users
 
-A public Arabic product catalog for roughly 1,000 products at launch scale (estimate), managed by one administrator. Visitors browse anonymously and purchase externally when eligible links exist. WhatsApp is for inquiries only. Prices are in EGP. The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal.
+A public Arabic product catalog for roughly 1,200 products at launch scale (assuming 200 per real category), managed by one administrator. Visitors browse anonymously and purchase externally when eligible links exist. WhatsApp is for inquiries only. Prices are in EGP. The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal.
 
 ## Launch requirements
 
 - Home: logo/header, name search, one editable main banner, category navigation, offers, product grid, contact footer. The upper area is beige and the remaining body is white in light mode. The organization is Amazon-inspired and the identity is original.
-- Five initial visible sections: عروض، برفانات، ألعاب أطفال، أدوات مكتبية، هدايا. Offers is a virtual section based on a product flag; four initial real categories. Admin can add/edit/delete real categories. Each product has exactly one real category.
+- Seven initial visible sections: عروض، برفانات، ألعاب أطفال، أدوات مكتبية، هدايا، شنط رجالي، شنط حريمي. Offers is a virtual section based on the product’s `isOffer` flag; six initial real categories. Admin can add/edit/delete real categories. Each product has exactly one real category.
 - Category pages: image and description for category, paginated product grid; cards show primary image, name and price, old price if applicable, availability.
 - Product page: gallery at top, price and optional old price, description, available colors as text, remaining quantity, and out-of-stock state. Show valid Amazon/Jumia buttons when stock is positive and keep WhatsApp inquiries available whenever configured. Include simple related products from the same category, favorites, and sharing.
 - Search by product name with Arabic support. Use server-side pagination for product listings and search from the start.

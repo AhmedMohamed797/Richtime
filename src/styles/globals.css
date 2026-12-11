@@ -125,3 +125,40 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.category-grid {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@container categories (width < 36rem) {
+  .category-grid > :last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container categories (36rem <= width < 60rem) {
+  .category-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .category-grid > li {
+    grid-column: span 3;
+  }
+
+  /* Three items in the final line each take one third. */
+  .category-grid > :nth-child(4n + 1):nth-last-child(3),
+  .category-grid > :nth-child(4n + 1):nth-last-child(3) ~ li {
+    grid-column: span 4;
+  }
+}
+
+@container categories (min-width: 60rem) {
+  .category-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
