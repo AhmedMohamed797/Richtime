@@ -32,7 +32,7 @@ Status legend: [ ] pending; [x] verified. Owner approval is required before movi
 
 ## 04 — Convex database/backend
 
-The owner authorized local development with Convex. Commercial Free-plan eligibility remains unconfirmed pending support. Production use and billing require separate review.
+On 2026-12-12 Convex support confirmed that Richtime can launch commercially on Free. The owner chose Free. No mandatory monthly fee, credit card or automatic overage charges apply. Hard caps can cause writes and function calls to fail if usage stays over the limits. Billing, upgrades and production deployment require explicit approval.
 
 - [x] 04.1 — Convex Setup & Database Schema accepted and checkpointed at `f1976e55d94405310fb50dff8b773143f277bd74`. Existing frontend checkpoint `60db64bb4722e929476401ca77de5d0ef17aee31` passed 24 Edge tests before integration. Normalized Windows checkout line endings to pass the original formatting gate. Convex 1.51.2 started anonymously on loopback, accepted the schema and generated the API and data model. The CLI listed categories, products and siteSettings. Lint, frontend/backend typecheck, formatting and production build passed. Edge passed all 24 frontend regressions after integration and a separate React-to-local-Convex query test. No application records were seeded.
 - [x] 04.2 — Business Logic, Validation & Indexes accepted and checkpointed at `3215811fea99b35f325ddcedcdccd8ec1a2f4101`. Verified lint, strict typecheck, formatting and build. All 32 isolated Vitest/convex-test cases passed. Edge passed 24 frontend regressions and two real local backend checks (React query and anonymous rejection of five internal mutations). The local CLI applied the indexes, regenerated types and confirmed all three application tables empty. See DATABASE.md for field limits, index order, fail-closed visibility and recovery.
@@ -41,8 +41,9 @@ The owner authorized local development with Convex. Commercial Free-plan eligibi
 - [x] 04.5 — Database I/O optimization prototype **accepted and checkpointed locally at `71674a0cbda9a7125c82adb7cfd4f5dd45319c2a`**. The owner authorized Option C for 04.5B. Revalidated the original paired fingerprints and native-byte arithmetic before the 23-file prototype-only commit. The 5,000-product fixture saved 71.63% across eight inputs; two 20-item cases were below 70%. All 16 ordinary traversals and 48 ordered search comparisons matched. Worker I/O rose 55.27%. See [prototype evidence](PERFORMANCE.md#045-compact-read-model).
 - [x] 04.5B: integrated the compact reader, transactional domain writes, permits and internal reconciliation/rollback in the main application source. Verified the 11 public contracts against the checkpoint. Disposable native migration: 606 steps, 5,000 unchanged products, 5,000 summaries, 4,250 grants, zero issues. A subsequent privileged inconsistency failed audit and could not activate; explicit guarded source rollback succeeded. All 16 ordinary and 48 search traversals matched. Lint, strict types, repository formatting, build, domain/security/maintenance (66/66), native public queries (37/37), backend smoke (2/2) and Edge preview (24/24) passed. Original development tables remained empty and unmigrated. See [measured results](PERFORMANCE.md#045b-integrated-measurements), [recovery procedure](DATABASE.md#migration-and-recovery) and [changed files and limitations](HANDOFF.md#045b-verification).
 - [x] 04.5B accepted by the owner, including the **68.99%** reduction (724,756 to 224,737 B) and higher write I/O (about 59.1% more total worker I/O to synchronize the largest category). Both safety checks stay enabled. Local checkpoint: `feat: integrate compact catalog read model and publication integrity`, following `71674a0` on `backend-foundation`.
-- [x] 04.6 preparation: verified the installed 1.51.2 account-link path, anonymous project-local selector and loopback ports, script behavior and ignored artifact boundaries. Immutable SQLite inspection found only the original three tables with zero source revisions. Documented [owner-only linking](HANDOFF.md#owner-account-linking) and the [local schema and read-model checks](HANDOFF.md#local-schema-gate). No login, link, database write or hosted deployment was performed.
-- [ ] Owner verifies a private cold backup, links the original local deployment to the intended existing project, and confirms its identity and data. Applying the six-table schema and activating compact reads require separate approval.
+- [x] 04.6 — Owner confirmed account linking, schema/index application and Dashboard access for `rich-time/richtime`. Verified the running local instance and six initially empty tables. Three bounded verification steps reached ready with zero issues or warnings. Activated compact reads. One unchanged control row and five empty tables after isolated tests.
+- [x] Verified all 11 linked public queries and React connectivity in Edge. Lint, typecheck, formatting (after adding `.mjs` to the LF rules in `.gitattributes`), build, direct esbuild transform, domain (66/66), backend (2/2), public-local (37/37) and Edge preview (24/24) passed. See [04.6 evidence and changed files](HANDOFF.md#phase-046-verification).
+- [ ] Owner accepts Phase 04.6 and authorizes the completion commit and Phase 05.
 
 ## 05 — Auth/security
 
@@ -79,8 +80,7 @@ The owner authorized local development with Convex. Commercial Free-plan eligibi
 
 ## Pending decisions
 
-- Owner account/project access and manual link remain unverified. The local schema cutover, Phase 05 and any hosted deployment remain separate approval gates.
-- Convex Free eligibility for this public commercial catalog before production.
+- Phase 05 and hosted deployment each require separate owner approval.
 - Final admin authentication, account recovery, and provisioning in Phase 05. GitHub OAuth is a candidate.
 - Exact image upload limits and app authorization expiry in Phase 06.
 - Owner-provided banner copy, contact details, domain, and responsibility for preparing launch content. The administrator enters products manually. Bulk and Excel import are excluded.

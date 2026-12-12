@@ -30,7 +30,7 @@ The HTML document declares Arabic and RTL, and shadcn's Radix DirectionProvider 
 
 ## Local backend
 
-The storefront optionally mounts the official Convex React provider using the public Vite URL. The standalone frontend and its tests can run without a backend. The 04.5B schema has three authoritative catalog tables, two derived card tables and one internal control table. `health.ping` remains a constant read-only connectivity query. The CLI generates API/data model files and stores its anonymous deployment state locally. See README for commands.
+The storefront optionally mounts the official Convex React provider using the public Vite URL. The standalone frontend and its tests can run without a backend. The 04.5B schema has three authoritative catalog tables, two derived card tables and one internal control table. `health.ping` remains a constant read-only connectivity query. The CLI generates API/data model files and stores the linked development state locally. Phase 04.6 activated compact reads on `rich-time/richtime` at `http://127.0.0.1:3210`. See README for commands.
 
 ## Data and security
 
@@ -50,7 +50,7 @@ Update database references before deleting replaced assets. Track expired upload
 
 Use GitHub for source hosting and Cloudflare Pages with build command `npm run build` and output `dist`. Use separate development and production Convex deployments where shared free quotas permit. The public Convex URL is client configuration. Auth secrets and Cloudinary credentials stay server-side. Test SPA fallback, domain, and TLS before release.
 
-The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Commercial Free-plan eligibility is unconfirmed. The owner has approved local development while support confirmation is pending. Verify eligibility before production. Automatic overage billing is excluded. Free-tier access alone does not establish permission. Recheck provider terms, usage limits, and billing behavior before production deployment. Track database I/O, function calls, database and media storage, CDN bandwidth, and transformations. Use free plans without paid activation. Free quotas do not guarantee availability. Do not generate artificial keep-alive traffic.
+The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. On 2026-12-12 Convex support confirmed that Richtime can launch commercially on Free. The owner chose Free. No mandatory monthly fee, credit card or automatic overage charges apply. Hard caps can cause writes and function calls to fail if usage stays over the limits. Keep billing disabled unless the owner explicitly approves a change. Recheck provider terms, usage limits, and billing behavior before production deployment. Track database I/O, function calls, database and media storage, CDN bandwidth, and transformations. Use free plans without paid activation. Free quotas do not guarantee availability. Do not generate artificial keep-alive traffic.
 
 ## SEO limitation
 
@@ -74,4 +74,4 @@ Each query reads the one serving state. In compact mode `cardReader.ts` uses ind
 
 `tests/performance/` is an opt-in Node harness, not application code or a catalog import feature. It copies the current Convex functions and test-only internal fixtures into a new anonymous local project. Before writing, it checks the project-local state, both ports, loopback origin, live deployment name, a run-specific identity challenge and an empty catalog. Public traffic uses a separate unauthenticated HTTP client. The normal development deployment, storefront and cloud do not participate. [PERFORMANCE.md](PERFORMANCE.md) distinguishes local execution counters, serialized payloads and modeled production usage.
 
-The checkpointed 04.5 prototype is an implementation reference only. The 04.5B benchmark takes baseline application bytes from the pinned local Git object and compact application bytes from the working source, not from a template overlay. The public/security smoke suites also provision their own local deployment; no fixture is registered in the main application. Account linking and deployment are separate owner decisions.
+The checkpointed 04.5 prototype is an implementation reference only. The 04.5B benchmark takes baseline application bytes from the pinned local Git object and compact application bytes from the working source, not from a template overlay. The public/security smoke suites also provision their own local deployment; no fixture is registered in the main application. The owner completed local linking. Hosted deployment requires separate approval.
