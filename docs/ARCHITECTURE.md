@@ -41,6 +41,15 @@ Public functions return only the fields required for their views. A product or i
 
 Protected functions and image operations call a shared server-side guard tied to one provisioned admin identity. Phase 05.1 uses Convex Auth v2.1.0 with the Google OIDC method and mounts the Convex Auth React provider. The Google profile comes from the validated OIDC `id_token`; authorization uses only the verified Google `sub` claim, never an email or client role. `convex/authz.ts` provides `requireAdmin`; it fails closed if `RICHTIME_ADMIN_GOOGLE_SUB` is missing or if no live session, matching application user, verified email claim, and stable subject can be proven. `convex/users.ts` rejects the first OAuth callback before inserting a `users` row unless the profile is approved and verified. No public registration or password, magic-link, passkey, anonymous, or customer-account method is mounted.
 
+Convex Auth v2.1.0 uses a 60-second access token, 30-day session maximum,
+30-day refresh inactivity timeout, rotating refresh tokens and
+server-readable live sessions. The SPA stores namespaced access/refresh token
+keys in browser `localStorage` and invalidates the server session through the
+official sign-out mutation. Protected route loading redirects anonymous visitors
+and reruns server authorization for direct navigation. Subject replacement
+rejects an old identity even if its Convex session row remains live; see
+[SECURITY.md](SECURITY.md) for recovery and handover limitations.
+
 The administrator is provisioned outside the application from the owner's actual Google account. The owner supplies the Google `sub` value to Convex environment configuration; do not infer it from the Convex dashboard account or a client-supplied email. Account recovery requires restoring the original `sub`, removing stale sessions only after owner review, or a separately approved re-provisioning flow. Catalog writes and maintenance remain internal and existing public catalog reads stay unauthenticated. Keep backend validation independent of frontend Zod. Limit purchase URLs to exact approved HTTPS marketplace hosts and show them only above zero stock. Use a validated configured number and encoded inquiry text for WhatsApp, including at zero stock. Avoid unsafe HTML rendering. Store favorites in browser `localStorage`.
 
 ## Image lifecycle

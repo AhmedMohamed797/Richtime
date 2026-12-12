@@ -118,6 +118,17 @@ Google account bootstrap and recovery:
 
 Phase 05.2 implements `/admin/login` and `/admin`; these routes use the real Google OAuth flow but require the owner-provided credentials and verified subject. No public administrative write endpoint exists. Google callback success and provider restrictions still require real credentials supplied and approved by the owner.
 
+## Authorization and session security
+
+Richtime uses Convex Auth v2.1.0 with Google OIDC and one server-authorized
+administrator. The public catalog remains anonymous, no public maintenance
+operation or user-record endpoint is exposed, and the protected `/admin` route
+uses `requireAdmin` on the server. Convex Auth defaults provide 60-second
+access tokens and 30-day session limits. Browser sessions use namespaced
+`localStorage`; logout revokes the server session. Administrator replacement,
+OAuth-secret compromise recovery and handover procedures are documented in
+[SECURITY.md](SECURITY.md).
+
 ## Public API verification
 
 Run `npm run test:public-local` for the actual Arabic search engine, cursor continuation and invalid arguments. The runner creates a disposable anonymous project under `.convex/` on unused loopback ports, verifies its identity and empty tables before seeding, activates the real model, and removes the test directory. See the [public contracts](docs/DATABASE.md#public-read-contracts) before integrating the storefront.

@@ -47,9 +47,21 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 05 — Auth/security
 
+**Phase 05 status: complete and ready for owner-approved handover to Phase 06.**
+
 - [ ] 05.1 — Authentication foundation implementation: Convex Auth v2.1.0, Google OIDC preferred method, stable-`sub` allowlist, fail-closed missing configuration, reusable `requireAdmin`, unauthorized pre-insert denial and public catalog preservation. Owner still must provide the Google OAuth application and actual administrator `sub`. Gate: owner acceptance and security tests.
 - [ ] 05.1 review fixes: agent-agnostic instructions, `convex/auth.config.ts`, backend runner failure capture and Google/OIDC configuration verification. Verified lint, typecheck, formatting, build, domain 72/72, public-local 37/37, backend 2/2 plus 37 public checks, and E2E 24/24 on 2026-12-12. Backend failure root cause: missing Playwright Chromium executable. Public/anonymous connectivity and anonymous write denials passed. Missing credentials remain an owner gate; no login page or 05.2 work started.
-- [ ] 05.2 — Admin identity bootstrap procedure, `/admin/login`, protected `/admin` placeholder and logout UI. Implementation and local simulated validation are complete; owner approval is required before the completion checkpoint and no real Google sign-in result is claimed.
+- [x] 05.2 — Admin identity bootstrap procedure, `/admin/login`, protected `/admin` placeholder and logout UI. Approved local checkpoint: `270373b7633d010cf87537d7fd3e683328f23b33`.
+- [x] 05.3 — Authorization and session security audit. Security boundary review, session behavior review, runtime OIDC verification tests and protected backend replacement regression are verified. Phase 05 final completion checkpoint is pending final validation and owner approval for the checkpoint.
+- [x] Final acceptance validation passed on 2026-12-12: lint, typecheck, formatting, build, domain 78/78, backend 37 public checks plus 2/2 browser smoke, public-local 37/37, and E2E 26/26 in development and production preview.
+
+## Phase 05 final acceptance
+
+- [x] Google administrator login and logout behavior confirmed by the owner.
+- [x] Public catalog remains anonymous and protected backend authorization is fail-closed.
+- [x] Synthetic runtime OIDC, invalid-token and protected replacement regressions are in the domain suite.
+- [ ] Final Phase 05 completion commit; create after the full validation suite passes.
+- [ ] Phase 06 remains owner-approved before implementation.
 
 ## 06 — Cloudinary
 

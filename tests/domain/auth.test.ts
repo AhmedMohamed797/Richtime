@@ -4,6 +4,9 @@ import schema from "../../convex/schema";
 import { api, internal } from "../../convex/_generated/api";
 import { authorizedGoogleProfile } from "../../convex/authz";
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
+import { requireAdmin } from "../../convex/authz";
+import type { Id } from "../../convex/_generated/dataModel";
+import type { QueryCtx } from "../../convex/_generated/server";
 
 const modules = import.meta.glob("../../convex/**/*.ts");
 
@@ -45,11 +48,6 @@ describe("Google administrator authorization", () => {
     expect(vGoogleProfile.kind).toBe("object");
   });
 
-  it("returns no application user for an anonymous direct query", async () => {
-    const t = convexTest(schema, modules);
-    await expect(t.query(api.users.getCurrentUser, {})).resolves.toBeNull();
-  });
-
   it("returns fail-closed administrator status for an anonymous query", async () => {
     const t = convexTest(schema, modules);
     await expect(t.query(api.users.getAdminStatus, {})).resolves.toEqual({
@@ -72,5 +70,40 @@ describe("Google administrator authorization", () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it("rejects the previous administrator in requireAdmin after subject replacement", async () => {
+    const oldSubject = "synthetic-old-administrator";
+    const replacementSubject = "synthetic-replacement-administrator";
+    const oldUserId = "old-user-id" as Id<"users">;
+    const originalSubject = process.env.RICHTIME_ADMIN_GOOGLE_SUB;
+    process.env.RICHTIME_ADMIN_GOOGLE_SUB = replacementSubject;
+
+    const ctx = {
+      auth: {
+        getUserIdentity: async () => ({ subject: "synthetic-session-id" }),
+      },
+      runQuery: async () => ({ userId: oldUserId }),
+      db: {
+        get: async () =>
+          ({
+            _id: oldUserId,
+            googleId: oldSubject,
+            emailVerified: true,
+          }) as never,
+      },
+    } as unknown as QueryCtx;
+
+    try {
+      await expect(requireAdmin(ctx)).rejects.toMatchObject({
+        data: { code: "UNAUTHORIZED_ADMIN" },
+      });
+    } finally {
+      if (originalSubject === undefined) {
+        delete process.env.RICHTIME_ADMIN_GOOGLE_SUB;
+      } else {
+        process.env.RICHTIME_ADMIN_GOOGLE_SUB = originalSubject;
+      }
+    }
   });
 });

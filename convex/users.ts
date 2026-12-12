@@ -1,4 +1,3 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { env, internalMutation, query } from "./_generated/server";
@@ -91,33 +90,5 @@ export const onSignInGoogle = internalMutation({
       });
     }
     return null;
-  },
-});
-
-export const getCurrentUser = query({
-  args: {},
-  returns: v.union(
-    v.null(),
-    v.object({
-      id: v.id("users"),
-      googleId: v.string(),
-      email: v.optional(v.string()),
-      name: v.optional(v.string()),
-      isAdmin: v.boolean(),
-    }),
-  ),
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null) return null;
-    const user = await ctx.db.get("users", userId);
-    if (user === null) return null;
-    const subject = env.RICHTIME_ADMIN_GOOGLE_SUB?.trim();
-    return {
-      id: user._id,
-      googleId: user.googleId,
-      email: user.email,
-      name: user.name,
-      isAdmin: !!subject && user.emailVerified && user.googleId === subject,
-    };
   },
 });

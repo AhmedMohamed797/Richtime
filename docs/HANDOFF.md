@@ -99,6 +99,93 @@ Verified locally on 2026-12-12:
 - A rebuilt production preview reran `npm run test:e2e` with `RICHTIME_PREVIEW=1`; 26/26 checks passed.
 - Authentication callbacks, unauthorized real accounts and logout were not exercised with a real Google account. These remain owner-interaction gates.
 
+## Phase 05.3 authorization and session audit
+
+Owner-confirmed Phase 05.2 behavior is preserved. The owner configured the real
+linked-development Google administrator subject and verified login, protected
+access, logout and re-login, refresh persistence, anonymous `/admin` redirect,
+unauthorized-account rejection and anonymous public catalog access.
+
+Security review found that the public `users.getCurrentUser` query exposed
+application user fields even though the UI did not use it. It was removed.
+The remaining public user surface is `users.getAdminStatus`, which returns only
+fixed status labels and is needed for route loading.
+
+Convex public writes remain catalog-domain-internal; public exports are limited
+to catalog reads, health and the fixed admin-status query. Internal callback
+functions remain internal. `requireAdmin` still requires configuration, a live
+authenticated session, `emailVerified`, and exact `googleId === subject`.
+There is no public promotion path.
+
+The installed Convex Auth v2.1.0 implementation uses 60-second access tokens,
+a 30-day session maximum, 30-day inactivity timeout, rotating refresh tokens,
+namespaced `localStorage` JWT/refresh-token storage and server session
+invalidation. Logout calls the official sign-out mutation. The session watcher
+reactively clears a locally revoked session. Direct `/admin` navigation waits
+for auth/status loading and redirects safely. OAuth state and redirect origins
+are handled by the installed Google/OAuth implementation.
+
+Changing the configured administrator subject rejects the previous subject in
+every `requireAdmin` and status check, but does not itself delete the old
+Convex session row. It is therefore safe as application authorization
+revocation while remaining a session-lifetime limitation. The recovery and
+handover procedure is in [SECURITY.md](SECURITY.md).
+
+Verification on 2026-12-12:
+
+- `npm run lint`: passed.
+- `npm run typecheck`: passed.
+- `npm run format:check`: passed.
+- `npm run build`: passed.
+- `npm run test:domain`: 72/72 passed.
+- `npm run test:backend`: public 37/37 and browser smoke 2/2 passed.
+- `npm run test:public-local`: 37/37 passed.
+- `npm run test:e2e`: 26/26 passed against development and 26/26 against production preview.
+- `scripts/verify-google-oidc.mjs`: Promise-based `readFile` is present and Node syntax check passed.
+
+Automated identities are synthetic or anonymous. The owner-confirmed real OAuth
+and session results are recorded as owner-operated evidence, not as automated
+test success. No Phase 05.3 completion commit is created before owner approval.
+
+## Phase 05 final acceptance additions
+
+The 73-to-72 domain-test reduction is a removal of the obsolete anonymous
+`users.getCurrentUser` regression. That endpoint was removed because it exposed
+application user fields. It did not contain required security coverage: its
+single assertion was replaced by fixed-status fail-closed coverage and
+server-side `requireAdmin` replacement coverage. The required Google profile,
+verified-email, missing-configuration, unauthorized-subject and callback denial
+assertions remain covered.
+
+Runtime verification for `scripts/verify-google-oidc.mjs` uses synthetic JWT
+claims, Promise-based local file-reading mocks, mocked JWKS/fetch and mocked
+RS256 verification. It tests successful subject extraction plus issuer,
+audience, expiration, email-verification and signature rejection.
+
+Protected backend replacement is covered by calling the real `requireAdmin`
+guard with a synthetic old subject and replacement subject. The old Google
+identity is rejected from backend authorization after subject replacement.
+Changing the subject does not delete existing Convex Auth sessions or their
+rows; it only makes every protected `requireAdmin` check fail for the previous
+subject. Explicit logout or server-side session revocation is required to
+invalidate the old refresh/session lifecycle itself.
+
+Production XSS prerequisites are escape-by-default React rendering, no raw HTML
+injection or unsafe URL schemes, strict URL validation, and an HTTP-header CSP
+without script `unsafe-eval` or `unsafe-inline` unless a separately reviewed
+nonce/hash implementation is provided.
+
+Final validation on 2026-12-12:
+
+- lint, strict typecheck, formatting and build passed.
+- domain suite passed 78/78, including the synthetic Promise-based OIDC runtime
+  regressions and the protected `requireAdmin` administrator-replacement
+  rejection.
+- backend smoke passed 37 public checks and 2/2 browser checks.
+- disposable public-local suite passed 37/37.
+- development Playwright passed 26/26.
+- production-preview Playwright passed 26/26.
+
 ## Approval gates
 
 **Next gate** is owner acceptance of 04.6 and explicit authorization for the completion commit and Phase 05. Dashboard edits/imports/restores bypass the writer; use [migration and recovery](DATABASE.md#migration-and-recovery), including external isolation for a full restore and restarting pagination windows. Search remains ranked, not strict AND; long Arabic tokens and broad-query limits remain. Confirm actual traffic, provider terms, quotas and image costs, keep billing disabled and require verified database/image restoration before launch.
