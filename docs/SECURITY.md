@@ -151,7 +151,16 @@ identity values to an agent or chat.
   reproducible in the automated suite.
 - No Cloudflare deployment or production deployment is authorized in this
   phase.
-- No Cloudinary integration or catalog administrative dashboard exists yet.
+- Cloudinary upload authorization and asset lifecycle primitives exist. The
+  complete catalog dashboard, dashboard media UI and production deployment
+  remain deferred.
+- Phase 06.2 cleanup and lifecycle review is complete. The owner-confirmed
+  live development smoke preserved the audit records, reached provider lookup
+  404 and completed Convex deletion. Internal scheduled lifecycle actions now
+  authenticate as internal actions rather than browser owner sessions.
+- Early Cloudinary 404 responses remain tracked and reconcile late uploads.
+  Arbitrary public-ID deletion is denied unless the asset is owned and belongs
+  to the configured namespace.
 
 ## XSS and browser security prerequisites
 
@@ -173,3 +182,21 @@ is insufficient for the current threat model; values should be treated as
 plain text unless a narrowly designed rich-text feature is explicitly
 approved. CSP, escape-by-default rendering and server-side URL validation are
 required production prerequisites.
+
+## 06.3 image delivery boundary
+
+The browser compression utility accepts only JPEG, PNG and WebP inputs, checks
+size and decoded dimensions and re-encodes pixels. It is not authoritative:
+the server verifies Cloudinary resource metadata, formats, bytes, dimensions,
+folder, public ID, version and secure URL before attachment.
+
+`ProductImage` accepts only HTTPS `res.cloudinary.com` original delivery URLs
+for the configured cloud and rejects queries, fragments, mismatched hosts,
+HTTP URLs and transformation segments. It never executes HTML or treats the
+alt string as markup. Missing or invalid assets use an accessible icon fallback.
+
+Signed upload parameters remain server-derived and short-lived. The component
+does not expose API secrets, receive signed upload parameters or supply
+arbitrary public IDs. A future thumbnail variant must come from a fixed
+allowlist; no arbitrary Cloudinary transformation string is accepted from
+product records or the browser.

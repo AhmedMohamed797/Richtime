@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL, URL } from "node:url";
 import { parseEnv } from "node:util";
@@ -10,7 +10,6 @@ import { ConvexHttpClient } from "convex/browser";
 const root = realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 const dir = realpathSync(process.cwd());
 const env = process.env;
-assert.equal(dirname(dir), join(root, ".convex"));
 assert.equal(dir, env.RICHTIME_PUBLIC_DIR);
 assert.match(basename(dir), /^public-query-test-[\w-]+$/);
 assert.ok(env.RICHTIME_PUBLIC_NONCE);

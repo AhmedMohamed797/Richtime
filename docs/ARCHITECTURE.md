@@ -56,9 +56,13 @@ The administrator is provisioned outside the application from the owner's actual
 
 Issue short-lived, single-use app authorization only to the admin. Bind it to a server-generated asset ID, folder, asset type, signed preset, and restricted parameters with overwrite disabled. Enforce its expiry and consumption on the server. Cloudinary upload signatures have their own documented validity window, so app authorization expiry and provider signature expiry are separate. Confirm the exact expiry and upload limits in Phase 06.
 
+Phase 06.2 stores tickets and verified assets in `mediaAssets` and deletion work in `mediaDeletionRequests`. Public mutations call `requireAdmin`; missing Cloudinary configuration fails closed. A 10-minute application ticket has a consume-once `verifying` transition. Provider metadata is fetched through an authenticated Admin API request, compared with the server public ID/folder/cloud and limits, and only then persisted as `verified`. Attached assets reserve a bounded catalog reference before deletion can proceed.
+
 Verify the Cloudinary response signature and reconcile its signed public ID and version with the authorization. Verify ownership, file type, format, byte size, dimensions, and delivery reference using trusted Cloudinary metadata before persisting. The proposal is JPEG/PNG/WebP with a maximum of six images per product pending owner approval. Use compressed originals, bounded responsive transformations, lazy loading, explicit dimensions, and alt text. Draft images may be reachable through direct CDN URLs. Public Convex reads must omit unpublished product records and their image references.
 
 Update database references before deleting replaced assets. Track expired uploads and orphaned assets with bounded, retryable cleanup. Recheck references before deletion, including during concurrent updates. Keep the API secret server-side and restrict signing to the approved upload flow.
+
+The detailed media setup, capacity model, signed-upload lifecycle, owner setup and backup plan are maintained in [MEDIA.md](MEDIA.md). No media schema or upload endpoint is added in the planning phase.
 
 ## Deployment and cost
 
@@ -89,3 +93,22 @@ Each query reads the one serving state. In compact mode `cardReader.ts` uses ind
 `tests/performance/` is an opt-in Node harness, not application code or a catalog import feature. It copies the current Convex functions and test-only internal fixtures into a new anonymous local project. Before writing, it checks the project-local state, both ports, loopback origin, live deployment name, a run-specific identity challenge and an empty catalog. Public traffic uses a separate unauthenticated HTTP client. The normal development deployment, storefront and cloud do not participate. [PERFORMANCE.md](PERFORMANCE.md) distinguishes local execution counters, serialized payloads and modeled production usage.
 
 The checkpointed 04.5 prototype is an implementation reference only. The 04.5B benchmark takes baseline application bytes from the pinned local Git object and compact application bytes from the working source, not from a template overlay. The public/security smoke suites also provision their own local deployment; no fixture is registered in the main application. The owner completed local linking. Hosted deployment requires separate approval.
+
+## 06.3 reusable media delivery
+
+`src/lib/image-upload.ts` owns browser preparation and direct signed upload.
+It normalizes EXIF orientation through decoded canvas pixels, strips source
+metadata by re-encoding, validates type/size/dimensions and returns a bounded
+prepared `File`. `src/lib/cloudinary-delivery.ts` validates only versioned
+original HTTPS delivery URLs on the exact Cloudinary host and optional cloud
+name. `src/components/media/product-image.tsx` adds stable responsive layout,
+lazy/eager loading policy, async decoding, Arabic alt text and theme-compatible
+loading/error/fallback states. It does not read or mutate the compact Convex
+read model and is not a product card or full storefront integration.
+
+The delivery policy is one verified optimized original asset plus a bounded
+320 px thumbnail variant only if future measured card traffic justifies it.
+No eager transform, arbitrary width/DPR matrix or browser-supplied
+transformation is accepted. Preserve versioned `secureUrl` URLs and browser/CDN
+caches. Delivery validation is defense in depth; provider metadata and
+server-side authorization remain authoritative.

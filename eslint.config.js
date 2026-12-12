@@ -20,6 +20,7 @@ export default defineConfig([
       "convex/catalogDomain.ts",
       "convex/catalogMaintenance.ts",
       "convex/users.ts",
+      "convex/media.ts",
     ],
     rules: {
       "no-restricted-imports": [

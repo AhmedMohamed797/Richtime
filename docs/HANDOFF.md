@@ -189,3 +189,379 @@ Final validation on 2026-12-12:
 ## Approval gates
 
 **Next gate** is owner acceptance of 04.6 and explicit authorization for the completion commit and Phase 05. Dashboard edits/imports/restores bypass the writer; use [migration and recovery](DATABASE.md#migration-and-recovery), including external isolation for a full restore and restarting pagination windows. Search remains ranked, not strict AND; long Arabic tokens and broad-query limits remain. Confirm actual traffic, provider terms, quotas and image costs, keep billing disabled and require verified database/image restoration before launch.
+
+## Phase 06.1 planning checkpoint
+
+Phase 06.1 was executed as a planning and setup-design phase only. No external Cloudinary account was created, no asset was uploaded, no database schema changed, no upload endpoint was added and no billing or deployment action was taken.
+
+- Official Cloudinary Free-plan and billing sources confirm 25 pooled monthly credits, no credit card requirement and a rolling 30-day window for transformation/bandwidth usage. Storage is a live snapshot. Commercial use is permitted under the official Terms for an owned/operated business website, subject to acceptable use and current account limits.
+- The catalog audit preserves the existing authoritative `products` table, compact `productSummaries`/`publicationGrants` model and public visibility behavior. The existing six-image limit and primary-image rule remain unchanged.
+- The proposed capacity model includes original, derived and revision/backup storage and rolling bandwidth scenarios in [MEDIA.md](MEDIA.md).
+- The proposed signed browser upload is Convex-admin guarded, server parameter allowlisted, one-time, bounded and provider-response verified.
+- The owner must provide no credentials to an agent. Exact Cloudinary environment setup and required placeholders are recorded in [MEDIA.md](MEDIA.md) and `.env.example`.
+- Actual account-specific limits, separate development/production isolation and replacement credentials remain owner actions.
+- Conditional review corrected: the capacity model now separates stored assets, uploads, generated derivatives and traffic; one Free account is mandatory and extra accounts are prohibited for quota bypass under the AUP; provider signatures are documented as valid for one hour and are distinct from shorter consume-once application tickets.
+- Development fixtures use namespaces/public-ID prefixes inside the one account. This provides organization, not quota or security isolation.
+- Fixed application policies remain code constants. Deployment-specific variables are limited to cloud name, API key, API secret and upload folder.
+- Final validation on 2026-12-12: full Prettier format check, lint and strict typecheck passed; build passed; 78/78 domain tests, 37/37 public-local checks, 37 public checks plus 2/2 backend browser checks, and 26/26 E2E checks passed.
+- The E2E redirect was retested with the linked local Convex process at `http://127.0.0.1:3210` and passed. No standalone anonymous retry is considered a code failure; it requires a live or explicit unavailable-backend state.
+
+## Phase 06.2 secure upload implementation checkpoint
+
+Phase 06.2 is implemented on branch `feature/cloudinary` from checkpoint
+`30c1a01`. It does not create a completion commit. Existing modification
+`src/pages/admin-login-page.tsx` remains unmodified by Cloudinary changes.
+
+- Added `mediaAssets` and `mediaDeletionRequests` to the Convex schema and
+  generated API/data-model types.
+- Added a protected 10-minute upload authorization mutation with server public
+  IDs, fixed folder, `overwrite=false`, image-only endpoint, allowlisted formats,
+  10 pending tickets and 10 authorizations per 10-minute bucket limits.
+- Added consume-once `verifying` finalization, provider Admin API verification,
+  500 KiB/4096 px limits, format/resource/folder/public-ID/cloud/asset-ID/version
+  validation and secure delivery URL checks.
+- Added attached-reference reservations, reference-protected deletion requests,
+  abandoned/expired states, bounded reconciliation and three-retry deletion
+  requests. No bulk deletion primitive is exposed.
+- Added native browser image MIME/size/dimension validation, EXIF-aware
+  canvas decoding, WebP/PNG/JPEG output, metadata removal by re-encoding,
+  direct-upload progress/cancellation and bounded retries in application code.
+- Cloudinary environment availability was checked without printing values:
+  all four required variables exist in the linked environment.
+- No real Cloudinary upload, provider verification, deletion or billing/account
+  operation was performed.
+
+## Phase 06.2 validation checkpoint
+
+- `npm run lint` passed after the media lifecycle boundary was added to ESLint's
+  explicit Convex module allowlist.
+- `npm run typecheck` passed.
+- `npm run format:check` passed.
+- `npm run build` passed.
+- `npm run test:domain` passed 86/86, including signed parameter stability,
+  missing configuration, replay/expiry, invalid metadata, size/dimension and
+  attachment/deletion race guards.
+- `npm run test:backend` reached 37 public checks passed and 2/2 browser checks
+  passed; the runner then encountered an existing Windows `EBUSY` temporary
+  directory cleanup lock.
+- `npm run test:public-local` reached 37/37 assertions passed; the same Windows
+  `EBUSY` cleanup lock stopped the runner after assertions completed.
+- `npm run test:e2e` passed 26/26.
+- Final Git status preserves the existing
+  `src/pages/admin-login-page.tsx` modification and contains no staged files.
+
+## Phase 06.2 final review and live-smoke gate
+
+### Windows cleanup
+
+The root cause was a run-owned Convex executor process retaining fixture
+handles after `convex dev --once` returned. The original `rm` max-retries only
+waited briefly and did not dispose the executor. The runner now snapshots
+Windows Convex executor PIDs before each disposable run, disposes only newly
+created run-owned executors after the report, and uses bounded `fs.rm` retries
+plus a Windows-native fallback for the exact owned directory. It never stops
+the linked owner backend PID or deletes `.convex/local/default`.
+
+Verification:
+
+- `npm run test:backend`: exit 0, 37 public checks and 2/2 browser checks.
+- `npm run test:public-local`: exit 0, 37/37 checks.
+- no `public-query-test-*` directory remains under `.convex`.
+- the owner linked backend remains available at its original local port and
+  PID; only its existing `convex-local-backend.exe` process remains.
+
+### Media security findings
+
+Confirmed controls:
+
+- authorization and every lifecycle mutation/query requiring live
+  administrator authorization call `requireAdmin`;
+- public IDs and folder parameters are server-generated and allowlisted;
+- overwrite is disabled and only image resources/formats are accepted;
+- finalization is consume-once and independent from the one-hour provider
+  signature window;
+- metadata is re-fetched with provider Admin API credentials and validated
+  against public ID, folder, asset ID, version, format, size, dimensions and
+  secure URL;
+- attachment and deletion are serialized through Convex transactions and
+  reference counts;
+- deletion requires an existing owned, namespace-matched asset and is protected
+  against arbitrary public-ID deletion;
+- an early provider 404 does not remove the ticket record: it is marked failed
+  with retry state and can be reconciled to a late upload;
+- retries and deletion requests are bounded, and there is no bulk deletion.
+
+No additional security fix was required beyond idempotent attachment
+reservation, namespace matching before deletion, retry-at tracking and
+reconciliation attempt tracking.
+
+### Live smoke test
+
+The linked deployment resolves and all four Cloudinary environment variables
+are available without exposing values. No real Cloudinary upload, variant,
+deletion or catalog product was created. Billing status cannot be verified
+by the application and remains an owner-console gate.
+
+The live smoke was not run because `/admin` is only a placeholder and exposes
+no upload control. The owner must perform the authenticated browser smoke in
+the application. Exact procedure:
+
+1. Confirm the Cloudinary Console uses one Free account, billing is disabled
+   and no add-on is active.
+2. Open the protected `/admin` route and confirm the owner Google identity is
+   authenticated and remains the only administrator.
+3. Use the owner-approved smoke control or an authenticated application session
+   that calls only `media.authorizeUpload`, `prepareImage`,
+   `directUpload`, `mediaNode.finalizeUpload`,
+   `media.reserveAttachment`, `media.releaseAttachment` and
+   `media.requestDeletion`.
+4. Use one synthetic image below 50 KiB and the generated development public
+   ID only. Do not create a product or variants.
+5. Reconcile replay, delivery, reference protection and provider deletion. If
+   provider deletion or verification is ambiguous, stop and preserve tracking.
+
+## Phase 06.2 live-smoke UI checkpoint
+
+- Added a development-only lazy-loaded smoke panel inside the authenticated
+  protected `/admin` route. The production build contains no smoke-panel text.
+- The panel uses the existing `prepareImage`, `directUpload`,
+  `media.authorizeUpload`, `mediaNode.finalizeUpload`,
+  `media.reserveAttachment`, `media.releaseAttachment`, and
+  `media.requestDeletion` boundaries. It creates one local 32×32 synthetic
+  PNG and compresses it through the existing utility below 50 KiB.
+- Ambiguous direct uploads reconcile through the original ticket/public ID;
+  they never issue another upload authorization or public ID.
+- No backend public debug endpoint or privileged browser upload shortcut was
+  added. `requireAdmin` and Convex Auth remain mandatory.
+- Automated verification passed: lint, strict typecheck, production build,
+  and 87/87 domain tests. The production build was checked and contains no
+  smoke-panel text or module identifiers.
+- Live provider results, delivery confirmation and deletion are owner-interaction
+  gates and are intentionally not claimed.
+
+### Live 404 reconciliation follow-up
+
+- The first live finalization returned `MEDIA_PROVIDER_NOT_FOUND`; this was
+  recorded as an expected provider propagation ambiguity, not as a successful
+  upload.
+- `beginFinalization` now permits one bounded provider recheck for the same
+  owned ticket/public ID only when the previous finalization failed with
+  `MEDIA_PROVIDER_NOT_FOUND` or `MEDIA_PROVIDER_TIMEOUT`. Successful and
+  already-consumed tickets remain replay-protected.
+- The temporary panel relabels its reconciliation action and never calls
+  `authorizeUpload` or direct upload again during reconciliation.
+- Revalidated lint, strict typecheck, 87/87 domain tests and the production
+  build. Live Cloudinary success/deletion remains unconfirmed.
+
+### Second live provider 404
+
+- A second browser call to `mediaNode:finalizeUpload` returned
+  `MEDIA_PROVIDER_NOT_FOUND` for the same original public-ID reconciliation.
+- This is not treated as a successful upload or finalization. The original
+  smoke asset remains unresolved; no second upload or second public ID was
+  created.
+- Stop further reconciliation and deletion until the owner can verify Cloudinary
+  provider state manually. Do not request arbitrary public-ID cleanup or create
+  a replacement asset.
+
+## Phase 06.2 live 404 root cause
+
+- Convex inspection found the latest owner ticket and lifecycle record:
+  public ID `richtime/dev/k173v7egmpw78qkc2gq78hrneh8kyga4`, status `failed`,
+  owner-matched and in namespace `richtime/dev`.
+- Provider inspection was limited to `richtime/dev` and found the legacy asset
+  `richtime/dev/richtime/dev/k173v7egmpw78qkc2gq78hrneh8kyga4`, with
+  `asset_folder=richtime/dev`, no separate `folder` field, 32×32 WebP, and
+  delivery type `upload`.
+- The exact root cause was duplicated folder semantics: browser upload sent both
+  `folder=richtime/dev` and full `public_id=richtime/dev/<ticket>`, so
+  Cloudinary prepended the folder and stored the doubled public ID.
+- The lookup now checks the canonical public ID, then only the exact legacy
+  doubled public ID derived from the owned ticket. Path segments are encoded
+  for the Admin API. Verification accepts `asset_folder` and validates the
+  actual provider public ID, namespace, cloud, format, size, dimensions and URL.
+- Future direct uploads send only the ticket suffix as `public_id` while keeping
+  `folder=richtime/dev`.
+- Provider inventory also showed two older synthetic assets from earlier
+  attempts. No asset was deleted or reset, and no new upload ticket was created
+  during debugging.
+
+### Latest reconciliation finding
+
+- The latest ticket `k1708bpnk5ad0yqaft5bw2zrrx8kybmg` had no asset in the
+  Cloudinary development inventory; its canonical and legacy public-ID
+  lookups both returned 404.
+- The provider inventory confirms the earlier asset
+  `richtime/dev/richtime/dev/k173v7egmpw78qkc2gq78hrneh8kyga4` exists and
+  belongs to `asset_folder=richtime/dev`.
+- The lifecycle now persists the provider's actual public ID during
+  finalization/reconciliation, so later delivery and deletion use the real
+  legacy public ID instead of the canonical ticket value.
+- The temporary development panel adds an owner-operated button that
+  reconciles only this exact original asset. It does not generate a ticket,
+  perform direct upload, or change namespaces.
+
+### Wrong deletion-request recovery
+
+- One smoke panel request used the latest canonical ticket public ID rather than
+  the reconciled provider public ID. It created a pending deletion request for
+  `k1708bpnk5ad0yqaft5bw2zrrx8kybmg`, which has no Cloudinary asset.
+- No provider deletion processor run is recorded. The actual legacy asset
+  `k173v7egmpw78qkc2gq78hrneh8kyga4` remained present and verified.
+- The panel now deletes only `uploadResult.public_id`, and a protected cancel
+  mutation can invalidate the wrong pending request and return its unrelated
+  Convex ticket to failed without changing the legacy asset.
+
+### Expired legacy ticket reconciliation
+
+- The original legacy asset ticket later returned `MEDIA_TICKET_EXPIRED`.
+- Failed provider-not-found and provider-timeout reconciliation may now bypass
+  ticket expiry only when the live owner matches, the requested public ID
+  matches the stored ticket, and no other lifecycle state is eligible.
+- Ordinary pending-ticket expiry remains unchanged. Replay and mismatched
+  public-ID checks remain fail-closed.
+
+### Generic reconciliation removal
+
+- The smoke panel no longer exposes reconciliation against arbitrary/current
+  authorization state. The legacy `k173...` asset has one exact recheck control
+  bound to its verified provider public ID and namespace.
+- A verified asset may be provider-rechecked only by the owner for the exact
+  owned public ID, cloud, environment namespace and existing provider asset ID.
+- Final validation passed lint, strict typecheck, 92/92 domain tests,
+  production build and repository formatting.
+
+### Verified legacy asset expiry fix
+
+- The exact legacy asset recheck now also bypasses `authorizationExpiresAt`
+  when the record is already `verified` and still matches owner, public ID,
+  cloud, environment and provider asset ID.
+- A failed provider reconciliation bypass remains limited to exact
+  provider-not-found/timeout records. Ordinary pending expiry remains enforced.
+
+### Phase 06.2 live smoke final state
+
+- Owner-confirmed one disposable synthetic asset was reconciled and deleted.
+- Cloudinary exact lookup for
+  `richtime/dev/richtime/dev/k173v7egmpw78qkc2gq78hrneh8kyga4` returned
+  HTTP 404 after deletion.
+- Convex `mediaAssets.k173...` changed to `deleted`.
+- Convex deletion request `k575...` changed to `completed`.
+- Scheduled execution `kc22...` completed with `kind: success`.
+- An earlier scheduled execution `kc20...` failed with `UNAUTHENTICATED`
+  because the internal action incorrectly required a browser owner session.
+  The internal media actions were corrected and the later execution succeeded.
+- The temporary development-only smoke panel was removed after live
+  verification. The lifecycle audit records remain intact.
+- Final acceptance verification after cleanup: lint passed, strict typecheck
+  passed, repository formatting passed, production build passed, domain
+  92/92 passed, public-local 37/37 passed, backend smoke 37 public checks plus
+  2/2 browser checks passed, and E2E 26/26 passed in both development and
+  production preview.
+- No temporary smoke-panel code remains in source or production build output.
+- Regression coverage includes exact/legacy provider public-ID reconciliation,
+  exact lookup ownership and namespace guards, provider metadata verification,
+  failed-provider retry bounds and verified-asset recheck guards.
+- Internal reconciliation/deletion actions no longer call the browser-owner
+  authorization guard; scheduled execution remains internal and server-only.
+- No credentials, tokens, local database state or temporary smoke artifacts
+  are approved for staging; no billing activation or production deployment
+  occurred.
+
+### Remaining limitations
+
+- The complete catalog/dashboard media UI remains deferred to Phase 07.
+- Manual database and Cloudinary backup plus verified restoration remain
+  mandatory before production launch.
+- Provider account usage limits and exact per-account limits must be rechecked
+  in the Cloudinary Console before production.
+- Billing, deployment, push and Phase 06.3 remain intentionally not authorized.
+
+## Phase 06.3 implementation checkpoint
+
+Phase 06.3 is implemented on branch `feature/cloudinary` at stable base
+`d4d6deb7a9cf841bff2ab4b7653f6358eed277ce`; no completion commit or GitHub
+push is made. `src/pages/admin-login-page.tsx` was not modified and no
+temporary smoke UI remains.
+
+Changed implementation:
+
+- Improved `src/lib/image-upload.ts` for EXIF-oriented canvas decoding,
+  JPEG/PNG/WebP encoding, transparent PNG preservation, metadata re-encoding,
+  explicit 15 MiB/500 KiB/4,096 px limits and pre-aborted upload rejection.
+- Added `src/lib/cloudinary-delivery.ts` and reusable
+  `src/components/media/product-image.tsx` with stable aspect ratio,
+  lazy/eager policy, async decoding, Arabic alt text and loading/error
+  fallbacks. Existing product metadata and compact read models are unchanged.
+- Added synthetic browser compression coverage and 96 domain tests for media
+  security, delivery URL safety and component markup.
+
+Measured Edge fixture results after smallest-candidate selection were photograph
+130,826 B WebP, detailed texture 67,211 B PNG, text 14,270 B WebP,
+transparency 16,084 B WebP and portrait 6,688 B WebP. The detailed texture
+changed from the prior 336,628 B WebP-only result to 67,211 B PNG, 80.0%
+smaller. The five-sample mean is 45.9 KiB and median 15.7 KiB. These local
+synthetic measurements are non-representative, not real provider integration
+evidence or catalog averages.
+
+Delivery remains one optimized original asset by default. The only future
+variant candidate is one 320 px card thumbnail, and it remains disabled until
+card bandwidth benefit justifies it. No eager transformation, DPR matrix or
+arbitrary transformation string is added.
+
+Using the synthetic mean only as an example, original storage estimates are
+0.66/0.88/1.31 GiB for 15k/20k/30k assets. A 25% thumbnail cache estimate adds
+to 0.82/1.09/1.64 GiB. Uploads and derived first-request transformations remain
+separate rolling-30-day meters: 15/20/30 upload units and up to 15/20/30
+thumbnail transformation units. Bandwidth is separate. The owner manually checks
+70%, 80% and 90% Console thresholds.
+
+Validation: lint, strict typecheck, repository formatting and build passed.
+Domain 96/96 passed. Backend 37 public checks plus 2/2 browser checks passed.
+Public-local 37/37 passed. Development E2E passed 27/27 including the
+synthetic compression test. Production-preview E2E passed 26/26 with 1
+intentional compression-test skip because source-module measurement is dev-only.
+
+Remaining limitations:
+
+- No real catalog product, Cloudinary upload/deletion or account setting change
+  is added in 06.3.
+- Provider-backed backup and restore verification remains mandatory before
+  production.
+- Actual Cloudinary storage, traffic and transformation usage are not known
+  until the owner reviews Console usage.
+- Component integration into Admin/Storefront remains Phase 07 work.
+
+## Admin login page history finding
+
+The current Git working tree has no change in
+`src/pages/admin-login-page.tsx`. `git diff HEAD --` and `git status --short`
+contain no login-page entry. History identifies commit `270373b`
+(`feat: integrate Google admin login and protected routes`) as introducing the
+page, and the stable Cloudinary checkpoint `d4d6deb` contains the tracked page
+without a file diff. The reflog contains normal branch/checkout activity but no
+recorded reflog action that identifies a discarded or overwritten login-page
+working-tree edit. Git cannot establish whether an earlier transient edit
+existed outside Git, so it does not support a claim that repository history
+lost user work; no login-page restoration or overwrite was performed.
+
+## Phase 06 final acceptance
+
+Final validation passed on 2026-12-12:
+
+- lint, strict typecheck, formatting and build passed;
+- domain 96/96 passed;
+- backend smoke 37 public checks plus 2/2 browser checks passed;
+- public-local 37/37 passed;
+- development E2E 27/27 passed;
+- production-preview E2E 26/26 passed with one intentional skip of the
+  source-module synthetic compression test, which runs only in development.
+
+The detailed texture now selects 67,211 B PNG instead of 336,628 B WebP.
+The revised synthetic Edge mean is 45.9 KiB and the median is 15.7 KiB.
+URL validation rejects unexpected hosts, mismatched cloud names, ports,
+unsafe paths, non-image formats and known transformation segments.
+
+Provider-backed backup/restoration verification and owner review of real
+Cloudinary account usage remain production prerequisites. No provider data or
+setting was changed, and no actual Cloudinary asset operation occurred.

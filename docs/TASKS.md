@@ -65,7 +65,33 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 06 — Cloudinary
 
-- [ ] With owner approval, configure Cloudinary for all product, category, and banner images. Implement restricted signed uploads with short-lived, single-use authorization, server verification of asset metadata, bounded transformations, and safe orphan cleanup and retries. Gate: verify authorization and failure handling, including replay, expiry, invalid metadata, and retained references.
+- [x] 06.1 — Official Free-plan and commercial eligibility verification, existing catalog audit, capacity model, compression policy, signed-upload/lifecycle design, owner setup and environment documentation. Planning only; no account, upload, endpoint, schema or billing change. Conditional review completed and corrected on 2026-12-12: capacity now separates storage, uploads, derivatives and traffic; one-account AUP restrictions, one-hour provider signatures, namespace isolation limitations and deployment-variable minimization are documented.
+- [x] 06.1 final validation — full format check, lint, strict typecheck and build passed; domain 78/78, public-local 37/37, backend smoke 37 public checks plus 2/2 browser checks, and E2E 26/26 passed with local Convex running.
+- [ ] 06.2 — Implement secure upload and asset lifecycle primitives. The implementation added schema, signed allowlisted authorization, consume-once verification, reference reservations, bounded deletion/reconciliation and browser image utilities. Final validation and owner approval are pending; no real Cloudinary asset operation is performed.
+- [ ] 06.2 owner approval — Verified implementation and mocked tests are complete. Owner must review the bounded real-integration smoke procedure, authorize one disposable real upload/finalize/release/delete cycle, and confirm final schema/deployment behavior before a completion commit.
+- [ ] 06.2 live smoke — Implementation and mocked regressions are complete. The owner must confirm Free/billing status and use an authenticated browser/application session because `/admin` has no upload UI. One authorized disposable image cycle remains pending; no completion commit is created.
+- [x] 06.2 live smoke — Owner-confirmed synthetic upload reconciliation and deletion completed. Cloudinary exact lookup returned 404 and Convex deletion lifecycle reached completed/deleted.
+- [x] 06.2 live-smoke UI — Development-only protected panel was implemented and removed after owner-confirmed live verification. Automated checks passed.
+- [x] 06.2 live-smoke 404 fix — Confirmed folder/public-ID duplication and legacy doubled public-ID reconciliation. Final scheduled deletion execution succeeded.
+- [x] 06.2 final acceptance — Temporary smoke code is absent from production; provider lookup and exact/legacy reconciliation plus internal scheduled lifecycle authentication have domain regression coverage. Final validation passed on 2026-12-12: lint, strict typecheck, formatting, build, domain 92/92, backend smoke 37 public checks plus 2/2 browser checks, public-local 37/37, and E2E 26/26 in both development and production preview.
+
+- [ ] 06.3 — Owner review required. Image optimization, reusable
+      `ProductImage`, bounded delivery policy and backup documentation are
+      implemented. Synthetic Edge measurements and domain/E2E coverage pass.
+      Completion commit, real Cloudinary operations and Phase 07 integration remain
+      unauthorized until owner approval.
+
+- [x] 06.3 final acceptance — Replaced the detailed-texture WebP-only candidate
+      with smallest-candidate selection, correct separate upload/derived/bandwidth
+      capacity accounting, and retained production backup/restoration and account
+      usage prerequisites. Final validation passed and the approved local
+      completion checkpoint may be created.
+
+## Phase 06 final status
+
+- [x] Phase 06 complete locally. No real Cloudinary upload/deletion, account
+      setting, billing, deployment or GitHub push occurred. Production backup,
+      restoration verification and actual account usage review remain prerequisites.
 
 ## 07 — Admin dashboard
 

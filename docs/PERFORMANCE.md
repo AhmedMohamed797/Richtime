@@ -275,3 +275,39 @@ Related: 32,177 to 8,471 B (73.67% saved); favorites: 56,994 to 15,930 B (72.05%
 Under the same illustrative journey, uncached public bytes per visit fall from 192,001.15 to 63,197.25; fixed modeled monthly administration rises from 35,975,916 to 57,314,682 B. At 10,000 visits this is 1.8217 versus 0.6419 GiB/month without cache benefit. At 25,000 it is 4.5039 versus 1.5248 GiB: even compact exceeds the published team I/O allowance in that scenario. These are projections, not guaranteed traffic capacity.
 
 The successful run removed both databases and retained three ignored `.convex/catalog-045b-2c7dfbac-14da-4103-bd23-bd52dc9f0b10-*.json` reports. `npm run test:performance -- --resume 2c7dfbac-14da-4103-bd23-bd52dc9f0b10` independently revalidated counters and fingerprints without starting a backend. An earlier attempt (`652f38df-2d9a-4c9b-8ef4-701acda2583f`) produced only a baseline receipt: its integrated child exited nonzero without a captured diagnosis. Its bytes are **excluded** above. The runner now captures child diagnostics and requires the pinned cached binary rather than resolving the latest release for this paired benchmark. No application check was weakened to obtain a result.
+
+## 06.3 local media measurements
+
+All numbers below are Edge canvas measurements from local synthetic fixtures.
+They are not Cloudinary uploads, real provider requests or real catalog traffic.
+
+| Fixture                    |  Input bytes | Output bytes |        Change |
+| -------------------------- | -----------: | -----------: | ------------: |
+| Photograph 1800x1200       | 478,896 JPEG | 130,826 WebP | 72.7% smaller |
+| Detailed texture 2000x1000 |  175,617 PNG |   67,211 PNG | 61.7% smaller |
+| Text 1600x900              |   53,472 PNG |  14,270 WebP | 73.2% smaller |
+| Transparency 1000x1400     |   52,511 PNG |  16,084 WebP | 69.4% smaller |
+| Portrait 600x1800          |  46,128 JPEG |   6,688 WebP | 85.5% smaller |
+
+The old detailed-texture WebP-only result was 336,628 B. Candidate comparison
+now selects 67,211 B PNG, which is 80.0% smaller than that prior result and
+61.7% smaller than the synthetic PNG source. The five-sample mean is 45.9 KiB
+and the median is 15.7 KiB. These are non-representative local synthetic
+measurements, not real catalog averages. `ratio` is
+`(1-output/input)*100`.
+
+Capacity planning uses binary GiB:
+
+| Stored images | Measured mean originals | 25% derivative estimate |
+| ------------: | ----------------------: | ----------------------: |
+|        15,000 |                0.66 GiB |                0.82 GiB |
+|        20,000 |                0.88 GiB |                1.09 GiB |
+|        30,000 |                1.31 GiB |                1.64 GiB |
+
+Storage is a live snapshot and is separate from rolling 30-day processing.
+Upload processing for 15,000/20,000/30,000 uploads is 15/20/30 credit units.
+A first-request single thumbnail would be up to 15/20/30 separately metered
+transformation credit units for the same asset counts; repeated cached delivery
+does not repeat that transformation. Bandwidth is another rolling 30-day meter.
+Actual image requests and bandwidth must be read from Cloudinary Console usage;
+no background polling or provider API monitor is implemented.

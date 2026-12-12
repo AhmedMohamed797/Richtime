@@ -9,6 +9,10 @@ const app = defineApp({
     AUTH_GOOGLE_CLIENT_SECRET: v.string(),
     RICHTIME_ADMIN_GOOGLE_SUB: v.optional(v.string()),
     SITE_URL: v.optional(v.string()),
+    CLOUDINARY_CLOUD_NAME: v.optional(v.string()),
+    CLOUDINARY_API_KEY: v.optional(v.string()),
+    CLOUDINARY_API_SECRET: v.optional(v.string()),
+    CLOUDINARY_UPLOAD_FOLDER: v.optional(v.string()),
   },
 });
 

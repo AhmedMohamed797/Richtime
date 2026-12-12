@@ -80,4 +80,81 @@ export default defineSchema({
     digest: v.string(),
   }).index("by_product", ["productId"]),
   catalogReadState: readStateTable,
+  mediaAssets: defineTable({
+    ticketId: v.string(),
+    publicId: v.string(),
+    cloudName: v.string(),
+    environment: v.string(),
+    ownerUserId: v.id("users"),
+    assetType: v.union(
+      v.literal("product"),
+      v.literal("category"),
+      v.literal("banner"),
+    ),
+    purpose: v.union(v.literal("upload"), v.literal("replacement")),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("verifying"),
+      v.literal("uploaded"),
+      v.literal("verified"),
+      v.literal("attached"),
+      v.literal("failed"),
+      v.literal("expired"),
+      v.literal("deleting"),
+      v.literal("deleted"),
+    ),
+    folder: v.string(),
+    authorizationExpiresAt: v.number(),
+    signatureExpiresAt: v.number(),
+    signatureIssuedAt: v.number(),
+    consumedAt: v.optional(v.number()),
+    replacementOf: v.optional(v.string()),
+    targetId: v.optional(v.string()),
+    providerAssetId: v.optional(v.string()),
+    providerVersion: v.optional(v.number()),
+    format: v.optional(v.string()),
+    bytes: v.optional(v.number()),
+    width: v.optional(v.number()),
+    height: v.optional(v.number()),
+    secureUrl: v.optional(v.string()),
+    referenceCount: v.number(),
+    referenceType: v.optional(
+      v.union(
+        v.literal("product"),
+        v.literal("category"),
+        v.literal("settings"),
+      ),
+    ),
+    referenceId: v.optional(v.string()),
+    attemptCount: v.number(),
+    retryAt: v.optional(v.number()),
+    lastErrorCode: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_public_id", ["publicId"])
+    .index("by_ticket", ["ticketId"])
+    .index("by_owner_status", ["ownerUserId", "status", "createdAt"])
+    .index("by_status_cleanup", ["status", "authorizationExpiresAt"])
+    .index("by_status_retry", ["status", "retryAt", "createdAt"]),
+  mediaDeletionRequests: defineTable({
+    assetId: v.id("mediaAssets"),
+    publicId: v.string(),
+    cloudName: v.string(),
+    environment: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("running"),
+      v.literal("completed"),
+      v.literal("failed"),
+    ),
+    requestedBy: v.id("users"),
+    retryCount: v.number(),
+    retryAt: v.optional(v.number()),
+    lastErrorCode: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_asset", ["assetId"])
+    .index("by_status_retry", ["status", "retryAt", "createdAt"]),
 });

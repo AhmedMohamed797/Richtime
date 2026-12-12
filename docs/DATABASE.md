@@ -1,20 +1,24 @@
 # Convex database schema
 
-`convex/schema.ts` retains all three original application tables and indexes. Phase 04.5B adds two derived tables and one internal read-state table. Convex supplies document IDs and creation times. Application timestamps are epoch milliseconds.
+`convex/schema.ts` retains all three original application tables and indexes. Phase 04.5B adds two derived tables and one internal read-state table. Phase 06.2 adds media asset and deletion request tables. Convex supplies document IDs and creation times. Application timestamps are epoch milliseconds.
 
-| Table             | Required fields                                                                                                                                            | Optional fields                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| users             | googleId, emailVerified                                                                                                                                    | email, name, picture                                                                         |
-| categories        | name, slug, isActive, sortOrder, updatedAt                                                                                                                 | description, image, icon, syncCursor                                                         |
-| products          | categoryId (Id of categories), name, normalizedName, slug, description, price, stock, colors, images, isOffer, isActive, isPublished, createdAt, updatedAt | oldPrice, amazonUrl, jumiaUrl                                                                |
-| siteSettings      | key (literal `site`), updatedAt                                                                                                                            | bannerImage, bannerTitle, whatsappNumber, phone, email, socialLinks (label/url pairs)        |
-| productSummaries  | productId, categoryId, productCreationTime, normalizedName, isPublished, name, slug, price, available, isOffer                                             | oldPrice, thumbnailUrl, imageAlt, grantId                                                    |
-| publicationGrants | productId, summaryId, digest                                                                                                                               | none                                                                                         |
-| catalogReadState  | stage; checkpoint stages also require operation and counts                                                                                                 | cursor, offset, lastSourceTime, lastSummaryTime, firstIssue, firstWarning during maintenance |
+| Table                 | Required fields                                                                                                                                                                                                | Optional fields                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| users                 | googleId, emailVerified                                                                                                                                                                                        | email, name, picture                                                                                                                                               |
+| categories            | name, slug, isActive, sortOrder, updatedAt                                                                                                                                                                     | description, image, icon, syncCursor                                                                                                                               |
+| products              | categoryId (Id of categories), name, normalizedName, slug, description, price, stock, colors, images, isOffer, isActive, isPublished, createdAt, updatedAt                                                     | oldPrice, amazonUrl, jumiaUrl                                                                                                                                      |
+| siteSettings          | key (literal `site`), updatedAt                                                                                                                                                                                | bannerImage, bannerTitle, whatsappNumber, phone, email, socialLinks (label/url pairs)                                                                              |
+| productSummaries      | productId, categoryId, productCreationTime, normalizedName, isPublished, name, slug, price, available, isOffer                                                                                                 | oldPrice, thumbnailUrl, imageAlt, grantId                                                                                                                          |
+| publicationGrants     | productId, summaryId, digest                                                                                                                                                                                   | none                                                                                                                                                               |
+| catalogReadState      | stage; checkpoint stages also require operation and counts                                                                                                                                                     | cursor, offset, lastSourceTime, lastSummaryTime, firstIssue, firstWarning during maintenance                                                                       |
+| mediaAssets           | ticketId, publicId, cloudName, environment, ownerUserId, assetType, purpose, status, folder, authorizationExpiresAt, signatureExpiresAt, signatureIssuedAt, referenceCount, attemptCount, createdAt, updatedAt | consumedAt, replacementOf, targetId, providerAssetId, providerVersion, format, bytes, width, height, secureUrl, referenceType, referenceId, retryAt, lastErrorCode |
+| mediaDeletionRequests | assetId, publicId, cloudName, environment, status, requestedBy, retryCount, createdAt, updatedAt                                                                                                               | retryAt, lastErrorCode                                                                                                                                             |
 
 The shared category contract in `shared/categories.ts` defines supported icon identifiers and the six initial development seed candidates in order: perfumes, toys, stationery, gifts, mens-bags and womens-bags. The schema permits future category rows and validates optional icon identifiers independently of category slugs. Offers uses the product flag. Seed implementation is pending. Settings remain empty until configured.
 
 Product images, category images and banner images share embedded metadata: publicId, secureUrl, width, height, isPrimary, sortOrder, optional thumbnailUrl and optional alt. Store only verified Cloudinary references. Logo files stay local to the frontend. Price and oldPrice are integer Egyptian piastres. Stock is a single whole-product quantity.
+
+Phase 06.2 adds independent media lifecycle records for upload tickets and provider deletion. Embedded catalog image metadata remains the only public attachment shape. A ticket is not attachable until trusted provider verification records its asset ID, version, format, size, dimensions and secure URL.
 
 ## Domain limits and I/O planning
 
@@ -32,25 +36,31 @@ Search normalization preserves display names separately. NFC, Arabic vowel marks
 
 ## Index contract
 
-| Table             | Index                       | Equality prefix and purpose                                                                                     |
-| ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| users             | by_google_id                | Google stable `sub` claim lookup for account identity and administrator binding                                 |
-| categories        | by_slug                     | slug lookup and transactional uniqueness                                                                        |
-| categories        | by_active_sort              | isActive, sortOrder for ordered navigation                                                                      |
-| products          | by_slug                     | slug lookup and transactional uniqueness                                                                        |
-| products          | by_category                 | categoryId for reference checks and stable batch scans across every product state                               |
-| products          | by_published                | isPublished for global listings                                                                                 |
-| products          | by_category_published       | categoryId, isPublished for public category pages                                                               |
-| products          | by_offer_published          | isOffer, isPublished for public offers                                                                          |
-| products          | search_name                 | full-text normalizedName with isPublished and categoryId equality filters for global and category-scoped search |
-| siteSettings      | by_key                      | singleton lookup for literal site                                                                               |
-| productSummaries  | by_product                  | productId: stable binding, writer uniqueness and audit                                                          |
-| productSummaries  | by_published                | isPublished, productCreationTime, productId                                                                     |
-| productSummaries  | by_category_published       | categoryId, isPublished, productCreationTime, productId                                                         |
-| productSummaries  | by_offer_published          | isOffer, isPublished, productCreationTime, productId                                                            |
-| productSummaries  | search_name                 | normalizedName; original isPublished and categoryId equality filters                                            |
-| publicationGrants | by_product                  | productId: bounded unique authorization and reconciliation                                                      |
-| catalogReadState  | by_creation_time (built-in) | read at most two control rows; absence or ambiguity closes all catalog reads                                    |
+| Table                 | Index                       | Equality prefix and purpose                                                                                     |
+| --------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| users                 | by_google_id                | Google stable `sub` claim lookup for account identity and administrator binding                                 |
+| categories            | by_slug                     | slug lookup and transactional uniqueness                                                                        |
+| categories            | by_active_sort              | isActive, sortOrder for ordered navigation                                                                      |
+| products              | by_slug                     | slug lookup and transactional uniqueness                                                                        |
+| products              | by_category                 | categoryId for reference checks and stable batch scans across every product state                               |
+| products              | by_published                | isPublished for global listings                                                                                 |
+| products              | by_category_published       | categoryId, isPublished for public category pages                                                               |
+| products              | by_offer_published          | isOffer, isPublished for public offers                                                                          |
+| products              | search_name                 | full-text normalizedName with isPublished and categoryId equality filters for global and category-scoped search |
+| siteSettings          | by_key                      | singleton lookup for literal site                                                                               |
+| productSummaries      | by_product                  | productId: stable binding, writer uniqueness and audit                                                          |
+| productSummaries      | by_published                | isPublished, productCreationTime, productId                                                                     |
+| productSummaries      | by_category_published       | categoryId, isPublished, productCreationTime, productId                                                         |
+| productSummaries      | by_offer_published          | isOffer, isPublished, productCreationTime, productId                                                            |
+| productSummaries      | search_name                 | normalizedName; original isPublished and categoryId equality filters                                            |
+| publicationGrants     | by_product                  | productId: bounded unique authorization and reconciliation                                                      |
+| catalogReadState      | by_creation_time (built-in) | read at most two control rows; absence or ambiguity closes all catalog reads                                    |
+| mediaAssets           | by_public_id                | unique lookup of a server public ID; uniqueness is checked by application lookup before issue                   |
+| mediaAssets           | by_ticket                   | ticket ID lookup for consume-once finalization                                                                  |
+| mediaAssets           | by_owner_status             | bounded pending/rate-limit and lifecycle scans by owner                                                         |
+| mediaAssets           | by_status_cleanup           | bounded expiry and failed reconciliation scans                                                                  |
+| mediaDeletionRequests | by_asset                    | idempotent deletion request lookup by asset                                                                     |
+| mediaDeletionRequests | by_status_retry             | bounded pending retry scans                                                                                     |
 
 Convex appends _creationTime to ordinary indexes. Listings can order newest-first after their equality prefix. The separate category-only index keeps a synchronization cursor stable while workers update isPublished. Indexed reads and writes share one mutation transaction, including the referenced-category deletion check and singleton upsert.
 
