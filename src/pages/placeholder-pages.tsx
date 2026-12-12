@@ -1,9 +1,13 @@
 import { ArrowLeft, type LucideIcon } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link, useOutletContext, useParams } from "react-router";
 
-import { categories } from "@/app/catalog-sections";
+import { categoryIcon, type PublicCategories } from "@/app/catalog-sections";
 import { Container } from "@/components/shared/container";
-import { EmptyState, ErrorState } from "@/components/shared/content-states";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/shared/content-states";
 import { PageHeading } from "@/components/shared/page-heading";
 import { Button } from "@/components/ui/button";
 
@@ -26,15 +30,17 @@ export function PlaceholderPage({
 
 export function CategoryPage() {
   const { slug } = useParams();
+  const categories = useOutletContext<PublicCategories | undefined>();
+  if (!categories) return <LoadingState label="جارٍ تحميل القسم" />;
   const category = categories.find((item) => item.slug === slug);
 
   if (!category) return <NotFoundPage />;
 
   return (
     <PlaceholderPage
-      title={category.label}
+      title={category.name}
       description="ستظهر منتجات القسم ووصفه هنا بعد إضافة المحتوى."
-      icon={category.icon}
+      icon={categoryIcon(category.icon)}
     />
   );
 }

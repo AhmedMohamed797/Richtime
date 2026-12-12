@@ -113,7 +113,7 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       no longer eagerly import the complete admin shell. The build retains a
       494.52 kB initial chunk; route/bundle optimization remains appropriate
       for Phase 10 review.
-- [ ] 07.2 Category management implementation and verification after the
+- [x] 07.2 Category management implementation and verification after the
       `1a395bb96b8255d7f9c929e7a065b1a3335feefb` checkpoint. Protected Convex
       list/edit/delete/reorder/initialization operations and the Arabic RTL
       page are implemented; focused authorization, integrity and responsive
@@ -122,12 +122,25 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       37/37, development E2E 28/28 and production-preview 26 passed with 2
       intentional skips. These results predate recovery. The local recovery
       checkpoint passed typecheck, lint and domain tests (100/100).
-      Public category visibility remains unresolved.
+      See Fix 02 below for public category visibility.
       No linked database initialization was performed.
 - [x] 07.2 Fix 01 after `c572462` corrected admin category navigation and
       stale saved drafts. `npm run typecheck` and `npm run lint` passed.
       `npm run test:e2e -- tests/admin-category-refresh.spec.ts` passed
       1/1 using an isolated client. Owner confirmed 6/6 manual checks passed.
+- [x] 07.2 Fix 02 after `008b3e7` passed 8/8 owner checks. Public cards and
+      direct routes now share the visible list. `npm run typecheck` and
+      `npm run lint` passed. Targeted `npm run test:e2e` passed 1/1
+      (public category visibility, temporary Playwright config for localhost).
+      Targeted `npm run test:domain` passed 4/4 in public and catalog tests
+      covering public fields, blocked reactivation, reversal and deactivation.
+- [x] 07.2 final acceptance (2026-12-13). `npm run lint`, `npm run typecheck`,
+      `npm run format:check` and `npm run build` passed. `npm run test:domain`
+      passed 100/100, `npm run test:backend` passed 37/37 plus 2/2 browser,
+      and `npm run test:public-local` passed 37/37. `npm run test:e2e` passed
+      30/30 in development (existing localhost server) and 26 in production
+      preview with four intentional skips for the two regression fixtures,
+      synthetic compression and the admin layout preview.
 - [ ] Product CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
 
 ## 08 — Storefront

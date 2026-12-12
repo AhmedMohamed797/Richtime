@@ -1,10 +1,15 @@
 import { cn } from "cn";
 import { NavLink } from "react-router";
 
-import { catalogSections } from "@/app/catalog-sections";
+import { catalogSections, type PublicCategories } from "@/app/catalog-sections";
 import { Container } from "@/components/shared/container";
 
-export function CategoryNavigation() {
+export function CategoryNavigation({
+  categories,
+}: {
+  categories: PublicCategories;
+}) {
+  const sections = catalogSections(categories);
   return (
     <nav aria-label="الأقسام">
       <Container className="@container/categories space-y-3 pt-6 sm:space-y-4 sm:pt-8">
@@ -12,7 +17,7 @@ export function CategoryNavigation() {
           الأقسام
         </p>
         <ul className="category-grid">
-          {catalogSections.map(({ path, label, icon: Icon, featured }) => (
+          {sections.map(({ path, label, icon: Icon, featured }) => (
             <li key={path} className="min-w-0">
               <NavLink
                 to={path}

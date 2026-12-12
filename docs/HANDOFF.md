@@ -680,3 +680,32 @@ both issues and passed after the fixes with `tests/fixtures/admin-category-route
 and an in-memory Convex client. No linked data was changed. The owner
 confirmed all six manual acceptance checks passed. Public category
 visibility is the next approved fix.
+
+## Phase 07.2 Fix 02 (2026-12-13, after 008b3e7)
+
+The storefront used static seeds for both cards and direct routes.
+`src/components/layout/public-layout.tsx` now shares one reactive
+`categories.listPublic` result with `category-navigation.tsx` and
+`src/pages/placeholder-pages.tsx`. `src/app/catalog-sections.ts` preserves
+server order and prepends offers. Only the unconfigured backend preview
+uses initial seeds. Connected loading and empty results never use seeds.
+
+Typecheck and lint passed. `tests/public-category-visibility.spec.ts`
+failed before and passed after the fix using `tests/fixtures/public-category-provider.tsx`
+and the existing local Vite server. Four targeted publication checks passed.
+No backend changes or linked writes.
+
+## Phase 07.2 final acceptance (2026-12-13)
+
+The owner approved Fix 01 (6/6) and Fix 02 (8/8), including reactive
+admin updates, hide/show, hidden direct routes, ordering and virtual offers.
+The local completion checkpoint follows `008b3e7`. The six initialized
+categories were preserved. Backend tests used disposable local databases.
+
+Lint, typecheck, formatting and build passed. Domain passed 100/100,
+backend 37/37 plus 2/2 browser checks, and public-local 37/37. Development
+E2E passed 30/30 including both regressions. A temporary Playwright
+configuration used the existing localhost server and was removed.
+Production preview passed 26 with four intentional development-only skips
+(both source fixtures, synthetic compression and admin layout preview).
+No outstanding 07.2 blockers. Phase 07.3 awaits separate owner approval.
