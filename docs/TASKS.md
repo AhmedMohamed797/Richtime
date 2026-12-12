@@ -122,8 +122,12 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       37/37, development E2E 28/28 and production-preview 26 passed with 2
       intentional skips. These results predate recovery. The local recovery
       checkpoint passed typecheck, lint and domain tests (100/100).
-      Admin refresh and public category visibility remain unresolved.
+      Public category visibility remains unresolved.
       No linked database initialization was performed.
+- [x] 07.2 Fix 01 after `c572462` corrected admin category navigation and
+      stale saved drafts. `npm run typecheck` and `npm run lint` passed.
+      `npm run test:e2e -- tests/admin-category-refresh.spec.ts` passed
+      1/1 using an isolated client. Owner confirmed 6/6 manual checks passed.
 - [ ] Product CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
 
 ## 08 — Storefront

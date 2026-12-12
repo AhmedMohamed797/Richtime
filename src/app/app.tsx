@@ -87,7 +87,7 @@ export function App() {
               </Suspense>
             }
           >
-            {adminSectionRoutes()}
+            {adminSectionRoutes({ preview: true })}
           </Route>
         ) : null}
         <Route element={<PublicLayout />}>

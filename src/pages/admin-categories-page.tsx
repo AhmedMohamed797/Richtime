@@ -49,7 +49,7 @@ export function AdminCategoriesPage() {
   const save = useMutation(api.categories.saveAdmin);
   const remove = useMutation(api.categories.deleteAdmin);
   const reorder = useMutation(api.categories.reorderAdmin);
-  const [editing, setEditing] = useState<Record<string, Category>>({});
+  const [editing, setEditing] = useState<Record<string, Partial<Category>>>({});
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -93,8 +93,8 @@ export function AdminCategoriesPage() {
     }
     await run(
       `save:${category.id}`,
-      () =>
-        save({
+      async () => {
+        await save({
           id: category.id,
           data: {
             name: category.name.trim(),
@@ -103,7 +103,19 @@ export function AdminCategoriesPage() {
             isActive: category.isActive,
             sortOrder: category.sortOrder,
           },
-        }),
+        });
+        setEditing((current) => {
+          // Keep any edits made while the save was in flight.
+          if (
+            !current[category.id] ||
+            current[category.id] !== editing[category.id]
+          )
+            return current;
+          const next = { ...current };
+          delete next[category.id];
+          return next;
+        });
+      },
       "تم حفظ تغييرات القسم.",
     );
   }
@@ -207,11 +219,11 @@ export function AdminCategoriesPage() {
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {categories.map((category, index) => {
-            const draft = editing[category.id] ?? category;
+            const draft = { ...category, ...editing[category.id] };
             const update = (patch: Partial<Category>) =>
               setEditing((current) => ({
                 ...current,
-                [category.id]: { ...draft, ...patch },
+                [category.id]: { ...current[category.id], ...patch },
               }));
             return (
               <Card key={category.id} data-category-slug={category.slug}>

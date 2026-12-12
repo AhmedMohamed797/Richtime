@@ -666,3 +666,17 @@ Recovery verification passed `npm run typecheck`, `npm run lint` and
 Phase 07.2 remains open. The admin categories refresh bug and public
 category visibility bug remain unresolved. Further fixes await owner
 approval. Phase 07.3 is not authorized.
+
+## Phase 07.2 Fix 01 (2026-12-13, local checkpoint after c572462)
+
+Internal navigation showed a placeholder because the initial pathname
+selected the route element. After correcting routing, a saved draft still
+masked subscription updates. `src/app/admin-routes.tsx` and `src/app/app.tsx`
+now distinguish the preview explicitly. `src/pages/admin-categories-page.tsx`
+keeps only edited fields and clears saved drafts unless newer edits exist.
+
+Typecheck and lint passed. `tests/admin-category-refresh.spec.ts` reproduced
+both issues and passed after the fixes with `tests/fixtures/admin-category-router.tsx`
+and an in-memory Convex client. No linked data was changed. The owner
+confirmed all six manual acceptance checks passed. Public category
+visibility is the next approved fix.

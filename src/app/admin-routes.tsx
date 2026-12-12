@@ -31,7 +31,7 @@ function RouteLoading() {
   );
 }
 
-export function adminSectionRoutes() {
+export function adminSectionRoutes({ preview = false } = {}) {
   return [
     ...adminNavItems.map((item) =>
       item.index ? (
@@ -50,9 +50,7 @@ export function adminSectionRoutes() {
           path={item.routePath}
           element={
             <Suspense fallback={<RouteLoading />}>
-              {item.id === "categories" &&
-              typeof window !== "undefined" &&
-              window.location.pathname.startsWith("/admin/categories") ? (
+              {item.id === "categories" && !preview ? (
                 <AdminCategoriesPage />
               ) : (
                 <AdminSectionPage destination={item} />
