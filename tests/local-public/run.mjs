@@ -132,6 +132,30 @@ try {
       }),
       { flag: "wx", mode: 0o600 },
     );
+    for (const [name, value] of [
+      ["AUTH_GOOGLE_CLIENT_ID", "fixture-local-client-id"],
+      ["AUTH_GOOGLE_CLIENT_SECRET", "fixture-local-client-secret"],
+    ]) {
+      execFileSync(
+        process.execPath,
+        [
+          join(root, "node_modules/convex/bin/main.js"),
+          "env",
+          "set",
+          name,
+          value,
+        ],
+        {
+          cwd: dir,
+          env: {
+            ...process.env,
+            CONVEX_AGENT_MODE: "anonymous",
+            CONVEX_DEPLOYMENT: `local:${deploymentName}`,
+          },
+          stdio: "pipe",
+        },
+      );
+    }
   }
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
@@ -161,7 +185,7 @@ try {
         "--tail-logs",
         "disable",
         "--start",
-        "node ../../tests/local-public/driver.mjs > public-check.log 2>&1",
+        "node ../../tests/local-public/driver.mjs",
       ],
       { cwd: dir, env, stdio: "inherit" },
     );

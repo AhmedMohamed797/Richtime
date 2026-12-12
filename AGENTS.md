@@ -1,6 +1,13 @@
 # Richtime — Codex instructions
 
-Read this file and `docs/HANDOFF.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/DESIGN_SYSTEM.md`, and `docs/TASKS.md` before implementation. Update `docs/HANDOFF.md` after every implementation phase with the actual checkpoint, verified results, limitations and next approval gate. Never include credentials.
+Every coding agent must read this file and `docs/HANDOFF.md` before implementation, and consult `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/DESIGN_SYSTEM.md`, and `docs/TASKS.md` when relevant.
+
+- Do not assume a particular coding agent, AI model, IDE, provider, or tool-specific conversation context. Repository documentation, source code, and Git history are the persistent project context.
+- Inspect the current Git state before making changes. Preserve existing work, including uncommitted work and work left by previous agents. Do not rely on conversation history or overwrite tool-owned settings.
+- Do not duplicate project instructions across tool-specific files unnecessarily. Keep existing `.vscode`, `.kilo`, Copilot, Codex, or other user-owned AI tool settings unchanged.
+- Update `docs/HANDOFF.md` after every implementation phase with the actual checkpoint, changed files, verified results, unresolved issues, remaining owner actions, and next authorized phase. Keep handoff documentation concise.
+- Record completed tasks and actual command results in `docs/TASKS.md` only after verification.
+- Never include credentials, tokens, OAuth secrets, ID tokens, access tokens, or real identities in documentation or conversations.
 
 - Work on one approved phase at a time. Do not start the next phase without user approval. Report changed files, commands, test results, blockers and decisions; update TASKS.md only for verified work.
 - Use React, Vite, strict TypeScript, Convex, Convex Auth, Cloudinary, Tailwind CSS, shadcn/ui, React Router, React Hook Form, Zod, Motion and Lucide. Use Cloudflare Pages for the frontend and GitHub for source hosting. Verify current official documentation and compatible versions before installing. Do not silently replace the stack.

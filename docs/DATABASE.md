@@ -4,6 +4,7 @@
 
 | Table             | Required fields                                                                                                                                            | Optional fields                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| users             | googleId, emailVerified                                                                                                                                    | email, name, picture                                                                         |
 | categories        | name, slug, isActive, sortOrder, updatedAt                                                                                                                 | description, image, icon, syncCursor                                                         |
 | products          | categoryId (Id of categories), name, normalizedName, slug, description, price, stock, colors, images, isOffer, isActive, isPublished, createdAt, updatedAt | oldPrice, amazonUrl, jumiaUrl                                                                |
 | siteSettings      | key (literal `site`), updatedAt                                                                                                                            | bannerImage, bannerTitle, whatsappNumber, phone, email, socialLinks (label/url pairs)        |
@@ -33,6 +34,7 @@ Search normalization preserves display names separately. NFC, Arabic vowel marks
 
 | Table             | Index                       | Equality prefix and purpose                                                                                     |
 | ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| users             | by_google_id                | Google stable `sub` claim lookup for account identity and administrator binding                                 |
 | categories        | by_slug                     | slug lookup and transactional uniqueness                                                                        |
 | categories        | by_active_sort              | isActive, sortOrder for ordered navigation                                                                      |
 | products          | by_slug                     | slug lookup and transactional uniqueness                                                                        |

@@ -3,6 +3,13 @@ import { v } from "convex/values";
 import { categoryFields, productFields, settingsFields } from "./fields";
 import { readStateTable } from "./readState";
 export default defineSchema({
+  users: defineTable({
+    googleId: v.string(),
+    email: v.optional(v.string()),
+    emailVerified: v.boolean(),
+    name: v.optional(v.string()),
+    picture: v.optional(v.string()),
+  }).index("by_google_id", ["googleId"]),
   categories: defineTable({
     ...categoryFields,
     slug: v.string(),
