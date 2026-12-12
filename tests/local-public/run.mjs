@@ -15,7 +15,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, URL } from "node:url";
-import { removeFixture } from "./cleanup.mjs";
+import { removeFixture, snapshotConvexExecutors } from "./cleanup.mjs";
 
 const args = process.argv.slice(2);
 assert.ok(!args.length || (args.length === 1 && args[0] === "--backend-smoke"));
@@ -35,6 +35,7 @@ assert.ok(
   "Legacy shared anonymous state prevents isolation",
 );
 const dir = mkdtempSync(join(parent, "public-query-test-"));
+let beforeExecutors = snapshotConvexExecutors();
 try {
   const inputs = [
     "convex",
@@ -185,7 +186,7 @@ try {
         "--tail-logs",
         "disable",
         "--start",
-        "node ../../tests/local-public/driver.mjs",
+        `node "${join(root, "tests", "local-public", "driver.mjs")}"`,
       ],
       { cwd: dir, env, stdio: "inherit" },
     );
@@ -203,5 +204,5 @@ try {
   );
   process.stdout.write(JSON.stringify(report) + "\n");
 } finally {
-  await removeFixture(dir, parent, "public-query-test-");
+  await removeFixture(dir, parent, "public-query-test-", beforeExecutors);
 }

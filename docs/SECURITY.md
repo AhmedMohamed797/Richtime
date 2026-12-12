@@ -151,7 +151,16 @@ identity values to an agent or chat.
   reproducible in the automated suite.
 - No Cloudflare deployment or production deployment is authorized in this
   phase.
-- No Cloudinary integration or catalog administrative dashboard exists yet.
+- Cloudinary upload authorization and asset lifecycle primitives exist. The
+  complete catalog dashboard, dashboard media UI and production deployment
+  remain deferred.
+- Phase 06.2 cleanup and lifecycle review is complete. The owner-confirmed
+  live development smoke preserved the audit records, reached provider lookup
+  404 and completed Convex deletion. Internal scheduled lifecycle actions now
+  authenticate as internal actions rather than browser owner sessions.
+- Early Cloudinary 404 responses remain tracked and reconcile late uploads.
+  Arbitrary public-ID deletion is denied unless the asset is owned and belongs
+  to the configured namespace.
 
 ## XSS and browser security prerequisites
 

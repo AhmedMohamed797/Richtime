@@ -78,6 +78,11 @@ A provider revision or backup copy can add roughly one original-sized copy. For 
 
 The thumbnail count means distinct new derivatives, not repeated requests. Cached repeats do not create additional transformation credits. No eager thumbnail generation is enabled by default.
 
+For exactly 5,000 stored images, one thumbnail derivative for each image
+creates 5 derivative transformation credits (5,000 / 1,000), plus upload
+credits for uploads in the 30-day period. It does not create 5,000 derivative
+credits or upload credits for an existing asset that is not re-uploaded.
+
 A full thumbnail/card/detail strategy would generate up to 45/60/90 credits for 15,000/20,000/30,000 assets if all three derivatives are newly requested. It is not recommended.
 
 ### Traffic, product views and image requests
@@ -143,7 +148,7 @@ No advanced effects, text/image overlays, remote URLs or arbitrary dimensions sh
 
 ## Secure signed browser upload architecture
 
-Phase 06.2 will implement only after owner approval. The design:
+Phase 06.2 implements the following server and client primitives:
 
 1. The SPA calls a Convex protected action/mutation, not a public or anonymous endpoint.
 2. The handler calls `requireAdmin` and derives authorization from the live server session and verified subject.
@@ -208,6 +213,57 @@ Lifecycle:
 4. `failed/expired`: no attachment; eligible for bounded retry or cleanup after reference checks.
 5. `deleting/deleted`: provider cleanup state; repeat operations remain idempotent.
 
+Phase 06.2 API contracts:
+
+- `media.authorizeUpload` is a protected mutation. It returns the
+  server-generated public ID, cloud name, API key, timestamp, signature,
+  folder, endpoint and application expiry. It never returns the API secret.
+- `media.finalizeUpload` is a protected action. It consumes the ticket,
+  re-fetches provider metadata and returns only the Convex asset ID and
+  verified status after all metadata checks pass.
+- `media.reserveAttachment`, `releaseAttachment`, `requestDeletion` and
+  `abandonUpload` are protected lifecycle mutations.
+- `mediaNode.reconcileFailedAssets` and `processDeletionRequests` are bounded
+  internal actions. They use at most 10 rows, 5-second provider timeouts and
+  retry caps.
+
+Real integration smoke test, owner review only:
+
+1. Confirm no billing/add-on/usage-limit change and remain in the owner's account.
+2. Upload one disposable image in `richtime/dev` through `/admin`; verify it
+   appears as verified and its public ID starts in the configured folder.
+3. Finalize once, replay the same ticket and confirm a consumed-ticket rejection.
+4. Wait past a separate 10-minute ticket expiry or start one and abandon it;
+   confirm no catalog attachment and bounded cleanup.
+5. Reserve an attachment, attempt deletion and confirm reference protection.
+6. Release the reservation and perform one deletion request; verify provider
+   state and Convex tombstone.
+7. Remove the disposable asset and provider result. Do not run a bulk deletion.
+
+Final review on 2026-12-12:
+
+- Windows disposable-fixture cleanup is fixed and both local public suites exit 0.
+- All required Cloudinary environment names are present. Values and secrets
+  were not printed or stored in documentation.
+- The live smoke remains unexecuted because there is no upload control in the
+  current protected `/admin` placeholder. Real provider work requires owner
+  browser authentication and an explicit follow-up owner gate.
+- No real Cloudinary asset, variant or catalog product exists from this phase.
+
+## Live smoke root-cause correction
+
+The live FormData previously combined a server public ID containing
+`richtime/dev/...` with a separate `folder=richtime/dev`, producing a doubled
+folder public ID. It is corrected by sending the folder separately and only the
+ticket suffix as `public_id`.
+
+The provider Admin API lookup accepts segmented public-ID paths and reconciles
+an exact legacy doubled public ID only when it is derived from the owned failed
+ticket and namespace. `asset_folder` is the authoritative folder metadata in
+Admin API responses; `folder` may be null. The canonical and legacy public IDs
+must still match, and cloud, resource, format, size, dimensions and secure URL
+checks remain mandatory.
+
 Scheduled cleanup must be bounded, account-scoped, and reference-aware. It must not scan unbounded Convex tables or delete assets solely from uncorrelated Cloudinary timeouts.
 
 ## Owner account setup
@@ -254,6 +310,23 @@ Before production launch:
 5. Verify IDs, widths/heights/formats, public URLs, primary/sort order and public publication of a representative 1% sample plus critical records.
 6. Reconcile missing/extra assets and document any gap.
 7. Sign a manual acceptance only after restoration proof is complete.
+
+## Live smoke completion
+
+The owner-confirmed development smoke cycle completed on 2026-12-12:
+
+- one 32×32 synthetic WebP asset was reconciled by exact provider public ID;
+- the provider Admin API returned HTTP 404 after deletion;
+- Convex media lifecycle reached `deleted`;
+- the deletion request reached `completed`;
+- a scheduled deletion execution reached `kind: success`;
+- the earlier internal-lifecycle authentication failure was fixed; internal
+  reconciliation/deletion actions no longer require a browser owner session;
+- the temporary development panel was removed;
+- no new upload or unrelated provider asset was deleted.
+
+The live audit retains the lifecycle records but not credentials or signed
+upload parameters.
 
 ## Security constraints
 
