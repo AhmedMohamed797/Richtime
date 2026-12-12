@@ -6,7 +6,7 @@ Arabic RTL product catalog with a single-admin dashboard, external Amazon/Jumia 
 
 The local Convex backend implements public catalog, Arabic search and favorites lookup queries. The storefront still uses its Phase 03 shell and Arabic route placeholders; connecting those queries to the UI is pending. Navigation exposes six real categories and a virtual offers section. The planning estimate is 5,000 manually entered products averaging three Cloudinary images (about 15,000 images). See the [roadmap](docs/TASKS.md) for validation evidence.
 
-Phase 04.5B integrates compact public cards in the application. `products` still owns all business data and serves product details. A new installation serves no catalog data until its internal consistency audit passes and an operator activates it. The integration was exercised on disposable local backends, **not** applied to the existing development catalog. No account linking, hosted deployment, Auth or Cloudinary configuration is included.
+Phase 04.5B integrates compact public cards in the application. `products` still owns all business data and serves product details. A new installation serves no catalog data until its internal consistency audit passes and an operator activates it. Phase 04.6 verified the linked local deployment for `rich-time/richtime` and activated compact reads on an empty catalog. Phase 05 awaits approval.
 
 ## Stack
 
@@ -14,7 +14,7 @@ The frontend uses React 19.3.1, Vite 8.4.2, strict TypeScript 6.0.3, Tailwind CS
 
 The shadcn registry components use `cn` 0.5.2, `class-variance-authority` 0.7.1, and `tw-animate-css` 1.4.0. Browser tests use Playwright 1.65.2. Exact resolved versions are in `package-lock.json`.
 
-The local backend uses Convex 1.51.2. The later-phase stack includes Convex Auth, Cloudinary, React Hook Form, Zod, Motion, Cloudflare Pages, and GitHub. Commercial Free-plan eligibility is unconfirmed. The owner accepts local development pending support confirmation. Cloudinary will serve product, category, and banner images. Cloudflare Pages will host the frontend.
+The local backend uses Convex 1.51.2. The later-phase stack includes Convex Auth, Cloudinary, React Hook Form, Zod, Motion, Cloudflare Pages, and GitHub. Cloudinary will serve product, category, and banner images. Cloudflare Pages will host the frontend.
 
 ## Start here
 
@@ -65,13 +65,13 @@ Install Playwright Chromium with `npx playwright install chromium`, or set `PLAY
 
 ## Operating budget
 
-The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Recheck provider terms and usage limits before production deployment. Free plans may change or hit limits.
+The development budget is EGP 10,000. The operating target is zero mandatory monthly subscriptions, excluding domain registration and renewal. Recheck provider terms and usage limits before production deployment. On 2026-12-12 Convex support confirmed that Richtime can launch commercially on Free. The owner chose Free. No mandatory monthly fee, credit card or automatic overage charges apply. Hard caps can cause writes and function calls to fail if usage stays over the limits. Monitor [resource limits](https://docs.convex.dev/production/state/limits). Upgrades and billing require explicit owner approval. Verify manual backup and restoration of the database and Cloudinary images before launch.
 
 ## Local Convex development
 
 **Fresh, intentionally anonymous checkout only:** after `npm ci`, set `$env:CONVEX_AGENT_MODE = "anonymous"` in PowerShell, then run `npm run dev:backend`. In a second terminal run `npm run dev:frontend`. The CLI writes `VITE_CONVEX_URL` in ignored `.env.local`; restart Vite after configuration. Without a client URL the standalone frontend still works. The CLI can download a backend binary on first use.
 
-**Existing development catalog:** do not start `dev:backend` to link or inspect it. The script does not force anonymous mode or pin the target; it pushes on startup. Follow the [owner-only account-linking instructions](docs/HANDOFF.md#owner-account-linking). Leave anonymous mode unset after linking and wait for the [local schema approval gate](docs/HANDOFF.md#local-schema-gate).
+**Existing development catalog:** reuse the linked backend at `http://127.0.0.1:3210`. Keep anonymous mode unset. Verify the saved local selector and live instance before maintenance. Run only `npm run dev:frontend` when the backend is already running. See the [local checkpoint](docs/HANDOFF.md#phase-046-verification).
 
 Commit the official files under `convex/_generated/` with schema changes. Keep `.convex/` (local database and deployment state) and actual environment files private. `convex dev` watches and applies local backend changes: do not start it on a catalog you intend to preserve unchanged. The constant connectivity check, `health.ping`, remains available during maintenance. `npm run test:backend` starts its **own** backend, Vite fixture and browser smoke test; no running development server is required. Both browser suites support `PLAYWRIGHT_CHANNEL`.
 
