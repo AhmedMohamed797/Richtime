@@ -16,7 +16,11 @@ export default defineConfig([
   },
   {
     files: ["convex/**/*.{ts,js}"],
-    ignores: ["convex/catalogDomain.ts", "convex/catalogMaintenance.ts"],
+    ignores: [
+      "convex/catalogDomain.ts",
+      "convex/catalogMaintenance.ts",
+      "convex/users.ts",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",

@@ -79,6 +79,56 @@ Commit the official files under `convex/_generated/` with schema changes. Keep `
 
 Run `npm run test:domain` for isolated Vitest and convex-test coverage and `npm run test:backend` to check React connectivity and anonymous denial of the internal functions. A card cannot grant itself publication: a valid permit, its exact summary and a settled active category must agree. Use the [migration and recovery runbook](docs/DATABASE.md#migration-and-recovery) for a new catalog, consistency check, interrupted rebuild or source rollback. Never edit/import catalog rows directly while serving.
 
+## Authentication foundation
+
+Phase 05.1 uses Convex Auth v2.1.0, not the legacy v1 API. Google OAuth is the preferred and currently mounted provider. Exactly one administrator is bound to the Google OIDC `sub` claim returned by the validated ID token. Authorization fails closed if configuration is absent and the callback rejects unauthorized identities before creating a `users` row.
+
+Set these values only through the Convex deployment environment, never in `VITE_*` variables:
+
+```sh
+npx convex env set AUTH_GOOGLE_CLIENT_ID "<google-oauth-client-id>"
+npx convex env set AUTH_GOOGLE_CLIENT_SECRET "<google-oauth-client-secret>"
+npx convex env set RICHTIME_ADMIN_GOOGLE_SUB "<owner-google-sub>"
+npx convex env set SITE_URL "http://localhost:5173"
+```
+
+Create a Google OAuth 2.0 Web application. Add the exact callback from `npx convex env get CONVEX_SITE_URL` plus `/oauth/google/callback`. For the currently linked local deployment, the recorded callback is `http://127.0.0.1:3211/oauth/google/callback`; re-run the environment command after reconnecting because the local port or deployment host can change. Configure the redirect origin to the Vite frontend origin. Restrict sign-in to Google accounts with verified identities in application code and keep OAuth secrets server-side. Do not use the Convex dashboard account as the administrator identity.
+
+Google account bootstrap and recovery:
+
+1. In Google Cloud Console, create a project and a **Web application** OAuth 2.0 client. Configure the OAuth consent screen, set the app name/support details, and add the intended owner Google account as a test user while the app is in Testing. Keep the client secret private.
+2. Obtain `CONVEX_SITE_URL` with `npx convex env get CONVEX_SITE_URL`. Add the exact deployment callback `<CONVEX_SITE_URL>/oauth/google/callback` as an Authorized redirect URI. For the current linked local deployment it is `http://127.0.0.1:3211/oauth/google/callback`. For each cloud, tunnel or new local deployment, repeat this step with that deployment's exact URL.
+3. Set only these deployment values with `npx convex env set`; never place secrets in `VITE_*` variables or documentation:
+   ```sh
+   npx convex env set AUTH_GOOGLE_CLIENT_ID "<Google OAuth web client ID>"
+   npx convex env set AUTH_GOOGLE_CLIENT_SECRET "<Google OAuth web client secret>"
+   npx convex env set SITE_URL "http://localhost:5173"
+   ```
+4. Securely obtain `sub` from the owner's verified Google OIDC account. Use Google's official OAuth 2.0/OIDC flow or OAuth 2.0 Playground, save the ID token only in a local temporary file, and verify it locally with `scripts/verify-google-oidc.mjs`. The script verifies the RS256 signature against Google's official JWKS, issuer, audience, expiration, verified-email claim and non-empty subject. It prints only `sub` and never prints the ID token.
+   ```sh
+   node scripts/verify-google-oidc.mjs --audience "<Google-Web-Client-ID>" --token-file "<local-id-token-file>"
+   ```
+   Keep the token and the verification file on the owner's machine. Delete the temporary token file after copying the returned subject.
+5. Set exactly one owner subject only after confirming that the returned value belongs to the owner:
+   ```sh
+   npx convex env set RICHTIME_ADMIN_GOOGLE_SUB "<owner-verified-sub>"
+   ```
+6. Sign-in through the future approved UI only; `createUserGoogle` verifies `email_verified === true` and matches `sub` before creating the only application user. There is no public bootstrap, claim-exposure endpoint or arbitrary-account promotion path.
+7. To recover, restore the original `sub` and rotate OAuth credentials if compromised. Remove stale sessions only after owner review. Never infer the subject from the Convex dashboard account or an email address.
+
+Phase 05.2 implements `/admin/login` and `/admin`; these routes use the real Google OAuth flow but require the owner-provided credentials and verified subject. No public administrative write endpoint exists. Google callback success and provider restrictions still require real credentials supplied and approved by the owner.
+
+## Authorization and session security
+
+Richtime uses Convex Auth v2.1.0 with Google OIDC and one server-authorized
+administrator. The public catalog remains anonymous, no public maintenance
+operation or user-record endpoint is exposed, and the protected `/admin` route
+uses `requireAdmin` on the server. Convex Auth defaults provide 60-second
+access tokens and 30-day session limits. Browser sessions use namespaced
+`localStorage`; logout revokes the server session. Administrator replacement,
+OAuth-secret compromise recovery and handover procedures are documented in
+[SECURITY.md](SECURITY.md).
+
 ## Public API verification
 
 Run `npm run test:public-local` for the actual Arabic search engine, cursor continuation and invalid arguments. The runner creates a disposable anonymous project under `.convex/` on unused loopback ports, verifies its identity and empty tables before seeding, activates the real model, and removes the test directory. See the [public contracts](docs/DATABASE.md#public-read-contracts) before integrating the storefront.

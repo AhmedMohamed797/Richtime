@@ -8,11 +8,15 @@ import {
   NotFoundPage,
   PlaceholderPage,
 } from "@/pages/placeholder-pages";
+import { AdminLoginPage } from "@/pages/admin-login-page";
+import { AdminPage } from "@/pages/admin-page";
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="admin/login" element={<AdminLoginPage />} />
+        <Route path="admin" element={<AdminPage />} />
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />

@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as authz from "../authz.js";
 import type * as cardReader from "../cardReader.js";
 import type * as catalog from "../catalog.js";
 import type * as catalogDomain from "../catalogDomain.js";
@@ -20,6 +22,7 @@ import type * as publicRead from "../publicRead.js";
 import type * as readState from "../readState.js";
 import type * as settings from "../settings.js";
 import type * as summaryProjection from "../summaryProjection.js";
+import type * as users from "../users.js";
 import type * as validation from "../validation.js";
 
 import type {
@@ -29,6 +32,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  authz: typeof authz;
   cardReader: typeof cardReader;
   catalog: typeof catalog;
   catalogDomain: typeof catalogDomain;
@@ -41,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   readState: typeof readState;
   settings: typeof settings;
   summaryProjection: typeof summaryProjection;
+  users: typeof users;
   validation: typeof validation;
 }>;
 
@@ -70,4 +76,7 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
+};

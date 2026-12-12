@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { cpSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import process from "node:process";
@@ -41,7 +41,18 @@ admin.setAdminAuth(config.adminKey);
 const { internal } = await import(
   pathToFileURL(join(dir, "convex/_generated/api.js")).href
 );
-const call = (ref) => admin.function(ref, undefined, {});
+const call = async (ref) => {
+  try {
+    return await admin.function(ref, undefined, {});
+  } catch (error) {
+    process.stderr.write(
+      `Disposable admin function call failed\n${
+        error instanceof Error ? (error.stack ?? error.message) : String(error)
+      }\n`,
+    );
+    throw error;
+  }
+};
 assert.equal(
   await call(internal.fixtureIdentity.verify),
   env.RICHTIME_PUBLIC_NONCE,
@@ -70,7 +81,7 @@ if (env.RICHTIME_PUBLIC_WEB) {
       ([k]) => !/^(?:CONVEX_|VITE_CONVEX_|RICHTIME_PUBLIC_NONCE$)/i.test(k),
     ),
   );
-  execFileSync(
+  const smokeRun = spawnSync(
     process.execPath,
     [
       join(root, "node_modules/playwright/cli.js"),
@@ -80,10 +91,25 @@ if (env.RICHTIME_PUBLIC_WEB) {
     ],
     {
       cwd: dir,
-      stdio: "inherit",
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
       env: { ...childEnv, VITE_CONVEX_URL: origin },
     },
   );
+  if (smokeRun.stdout) process.stdout.write(smokeRun.stdout);
+  if (smokeRun.stderr) process.stderr.write(smokeRun.stderr);
+  if (smokeRun.status !== 0) {
+    writeFileSync(
+      join(dir, "public-check.log"),
+      `${smokeRun.stdout ?? ""}${smokeRun.stderr ?? ""}`,
+      { encoding: "utf8", flag: "wx" },
+    );
+  }
+  if (smokeRun.status !== 0) {
+    throw new Error(
+      `Isolated backend Playwright smoke exited with code ${smokeRun.status}`,
+    );
+  }
   const { stats } = JSON.parse(readFileSync(join(dir, "smoke.json"), "utf8"));
   browser = {
     passed: stats.expected,
