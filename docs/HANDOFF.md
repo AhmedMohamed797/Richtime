@@ -82,6 +82,23 @@ Officially verified for installed `@convex-dev/auth` v2.1.0: Google setup mounts
 
 Actual validation: lint passed; strict typecheck passed; formatting passed; build passed; domain 72/72; public-local 37/37; backend smoke 2/2 with 37 public checks; E2E 24/24. A stale Vite process initially held port 5173 and was stopped by its exact PID before E2E passed. No Cloudinary integration, login page, hosted deployment, billing change or Phase 05.2 work was added. No Phase 05.1 completion commit was created.
 
+## Phase 05.2 implementation checkpoint
+
+Phase 05.1 is checkpointed locally at `330d9df` (`feat: establish secure single-admin authentication foundation`). Phase 05.2 adds Convex Auth React integration and `/admin/login` plus `/admin`. The login page uses the official Google OAuth method, theme-aware logos, RTL Cairo layout and accessible loading/errors. The protected route waits for auth/query loading, redirects anonymous visitors, denies unauthorized identities and missing configuration, and exposes only a placeholder to the authorized administrator. Logout uses the official Convex Auth action.
+
+The server-side `requireAdmin` guard remains authoritative. `users.getAdminStatus` returns only fixed status values and does not expose subject or email. No public identity-debug endpoint or public admin write exists. The public catalog remains independent of authentication.
+
+## Phase 05.2 validation
+
+Verified locally on 2026-12-12:
+
+- The linked callback host is `http://127.0.0.1:3211`; the OAuth callback URI is `http://127.0.0.1:3211/oauth/google/callback`. `RICHTIME_ADMIN_GOOGLE_SUB` is currently missing, so the application returns fail-closed status and does not provision an administrator.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build` and `npm run test:domain` passed. Domain authentication coverage passed 73/73.
+- `npm run test:public-local` passed 37/37 public catalog checks. `npm run test:backend` passed 37 public checks and 2/2 browser smoke checks.
+- `npm run test:e2e` passed 26/26 Playwright checks after the admin redirect fix, covering Arabic RTL, both themes, responsive widths, anonymous `/admin` redirect, public catalog access, loading-safe route structure and keyboard focus.
+- A rebuilt production preview reran `npm run test:e2e` with `RICHTIME_PREVIEW=1`; 26/26 checks passed.
+- Authentication callbacks, unauthorized real accounts and logout were not exercised with a real Google account. These remain owner-interaction gates.
+
 ## Approval gates
 
 **Next gate** is owner acceptance of 04.6 and explicit authorization for the completion commit and Phase 05. Dashboard edits/imports/restores bypass the writer; use [migration and recovery](DATABASE.md#migration-and-recovery), including external isolation for a full restore and restarting pagination windows. Search remains ranked, not strict AND; long Arabic tokens and broad-query limits remain. Confirm actual traffic, provider terms, quotas and image costs, keep billing disabled and require verified database/image restoration before launch.

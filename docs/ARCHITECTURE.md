@@ -22,7 +22,10 @@ The Vite entry point is `src/main.tsx`. `src/app/` owns the Declarative React Ro
 | `/favorites`        | Favorites placeholder.                                                                            |
 | `*`                 | Arabic not-found screen with a home link. Unknown category slugs use the same screen.             |
 
-Planned admin paths are `/admin/login`, `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, and `/admin/settings`. The storefront SPA displays a client-side 404 view on unknown paths. Verify deep links and SPA fallback again on Cloudflare Pages before release.
+| `/admin/login` | Arabic RTL Google sign-in card, loading states and safe Arabic errors. |
+| `/admin` | Loading-safe protected placeholder; anonymous visitors redirect to `/admin/login`, unauthorized identities are denied and only the server-authorized administrator proceeds. |
+
+Planned dashboard paths in later phases are `/admin/products`, `/admin/products/new`, `/admin/products/:id/edit`, `/admin/categories`, and `/admin/settings`. The storefront SPA displays a client-side 404 view on unknown paths. Verify deep links and SPA fallback again on Cloudflare Pages before release.
 
 ## Direction and appearance
 

@@ -49,7 +49,7 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 - [ ] 05.1 — Authentication foundation implementation: Convex Auth v2.1.0, Google OIDC preferred method, stable-`sub` allowlist, fail-closed missing configuration, reusable `requireAdmin`, unauthorized pre-insert denial and public catalog preservation. Owner still must provide the Google OAuth application and actual administrator `sub`. Gate: owner acceptance and security tests.
 - [ ] 05.1 review fixes: agent-agnostic instructions, `convex/auth.config.ts`, backend runner failure capture and Google/OIDC configuration verification. Verified lint, typecheck, formatting, build, domain 72/72, public-local 37/37, backend 2/2 plus 37 public checks, and E2E 24/24 on 2026-12-12. Backend failure root cause: missing Playwright Chromium executable. Public/anonymous connectivity and anonymous write denials passed. Missing credentials remain an owner gate; no login page or 05.2 work started.
-- [ ] 05.2 — Login/logout UI and protected admin operations are deferred until this foundation is approved.
+- [ ] 05.2 — Admin identity bootstrap procedure, `/admin/login`, protected `/admin` placeholder and logout UI. Implementation and local simulated validation are complete; owner approval is required before the completion checkpoint and no real Google sign-in result is claimed.
 
 ## 06 — Cloudinary
 

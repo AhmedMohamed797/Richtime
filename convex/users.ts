@@ -2,7 +2,34 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { env, internalMutation, query } from "./_generated/server";
-import { rejectUnauthorizedAdmin } from "./authz";
+import { rejectUnauthorizedAdmin, requireAdmin } from "./authz";
+
+export const getAdminStatus = query({
+  args: {},
+  returns: v.union(
+    v.object({ status: v.literal("ADMIN") }),
+    v.object({ status: v.literal("ANONYMOUS") }),
+    v.object({ status: v.literal("ADMIN_NOT_CONFIGURED") }),
+    v.object({ status: v.literal("UNAUTHORIZED_ADMIN") }),
+  ),
+  handler: async (ctx) => {
+    try {
+      await requireAdmin(ctx);
+      return { status: "ADMIN" as const };
+    } catch (error) {
+      if (error instanceof ConvexError) {
+        const data = error.data as { code?: unknown } | undefined;
+        if (data?.code === "ADMIN_NOT_CONFIGURED") {
+          return { status: "ADMIN_NOT_CONFIGURED" as const };
+        }
+        if (data?.code === "UNAUTHORIZED_ADMIN") {
+          return { status: "UNAUTHORIZED_ADMIN" as const };
+        }
+      }
+      return { status: "ANONYMOUS" as const };
+    }
+  },
+});
 
 export const createUserGoogle = internalMutation({
   args: {

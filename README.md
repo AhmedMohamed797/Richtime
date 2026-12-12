@@ -104,15 +104,19 @@ Google account bootstrap and recovery:
    npx convex env set AUTH_GOOGLE_CLIENT_SECRET "<Google OAuth web client secret>"
    npx convex env set SITE_URL "http://localhost:5173"
    ```
-4. Securely obtain `sub` from the owner's verified Google OIDC account. Use Google's official OAuth 2.0/OIDC flow or OAuth 2.0 Playground, inspect the verified ID-token claims locally, and copy only the `sub` value. Do not send a client secret, ID token, access token or OAuth code to an AI conversation or this repository.
-5. Set exactly one owner subject:
+4. Securely obtain `sub` from the owner's verified Google OIDC account. Use Google's official OAuth 2.0/OIDC flow or OAuth 2.0 Playground, save the ID token only in a local temporary file, and verify it locally with `scripts/verify-google-oidc.mjs`. The script verifies the RS256 signature against Google's official JWKS, issuer, audience, expiration, verified-email claim and non-empty subject. It prints only `sub` and never prints the ID token.
+   ```sh
+   node scripts/verify-google-oidc.mjs --audience "<Google-Web-Client-ID>" --token-file "<local-id-token-file>"
+   ```
+   Keep the token and the verification file on the owner's machine. Delete the temporary token file after copying the returned subject.
+5. Set exactly one owner subject only after confirming that the returned value belongs to the owner:
    ```sh
    npx convex env set RICHTIME_ADMIN_GOOGLE_SUB "<owner-verified-sub>"
    ```
 6. Sign-in through the future approved UI only; `createUserGoogle` verifies `email_verified === true` and matches `sub` before creating the only application user. There is no public bootstrap, claim-exposure endpoint or arbitrary-account promotion path.
 7. To recover, restore the original `sub` and rotate OAuth credentials if compromised. Remove stale sessions only after owner review. Never infer the subject from the Convex dashboard account or an email address.
 
-No login page or public administrative write endpoint is implemented in this phase. Google callback success and provider restrictions still require real credentials supplied and approved by the owner.
+Phase 05.2 implements `/admin/login` and `/admin`; these routes use the real Google OAuth flow but require the owner-provided credentials and verified subject. No public administrative write endpoint exists. Google callback success and provider restrictions still require real credentials supplied and approved by the owner.
 
 ## Public API verification
 

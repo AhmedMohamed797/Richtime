@@ -8,6 +8,36 @@ test("formats piastres as exact Egyptian pounds in Arabic", () => {
   expect(formatEgp(Number.MAX_SAFE_INTEGER)).toContain("٩٠٬٠٧١٬٩٩٢٬٥٤٧٬٤٠٩٫٩١");
 });
 
+test("renders the Arabic admin login and redirects anonymous protection safely", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(
+    page.getByRole("heading", { name: "دخول الإدارة", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "المتابعة عبر Google" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "العودة إلى المتجر" }),
+  ).toHaveAttribute("href", "/");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(":focus")).toBeVisible();
+});
+
+test("keeps public catalog routes accessible without authentication", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "الأقسام" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("navigates the storefront by keyboard and marks the current section", async ({
   page,
 }) => {

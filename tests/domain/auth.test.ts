@@ -50,6 +50,13 @@ describe("Google administrator authorization", () => {
     await expect(t.query(api.users.getCurrentUser, {})).resolves.toBeNull();
   });
 
+  it("returns fail-closed administrator status for an anonymous query", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.query(api.users.getAdminStatus, {})).resolves.toEqual({
+      status: "ADMIN_NOT_CONFIGURED",
+    });
+  });
+
   it("rejects Google user creation when administrator configuration is missing", async () => {
     const t = convexTest(schema, modules);
     await expect(
