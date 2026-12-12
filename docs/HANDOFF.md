@@ -189,3 +189,19 @@ Final validation on 2026-12-12:
 ## Approval gates
 
 **Next gate** is owner acceptance of 04.6 and explicit authorization for the completion commit and Phase 05. Dashboard edits/imports/restores bypass the writer; use [migration and recovery](DATABASE.md#migration-and-recovery), including external isolation for a full restore and restarting pagination windows. Search remains ranked, not strict AND; long Arabic tokens and broad-query limits remain. Confirm actual traffic, provider terms, quotas and image costs, keep billing disabled and require verified database/image restoration before launch.
+
+## Phase 06.1 planning checkpoint
+
+Phase 06.1 was executed as a planning and setup-design phase only. No external Cloudinary account was created, no asset was uploaded, no database schema changed, no upload endpoint was added and no billing or deployment action was taken.
+
+- Official Cloudinary Free-plan and billing sources confirm 25 pooled monthly credits, no credit card requirement and a rolling 30-day window for transformation/bandwidth usage. Storage is a live snapshot. Commercial use is permitted under the official Terms for an owned/operated business website, subject to acceptable use and current account limits.
+- The catalog audit preserves the existing authoritative `products` table, compact `productSummaries`/`publicationGrants` model and public visibility behavior. The existing six-image limit and primary-image rule remain unchanged.
+- The proposed capacity model includes original, derived and revision/backup storage and rolling bandwidth scenarios in [MEDIA.md](MEDIA.md).
+- The proposed signed browser upload is Convex-admin guarded, server parameter allowlisted, one-time, bounded and provider-response verified.
+- The owner must provide no credentials to an agent. Exact Cloudinary environment setup and required placeholders are recorded in [MEDIA.md](MEDIA.md) and `.env.example`.
+- Actual account-specific limits, separate development/production isolation and replacement credentials remain owner actions.
+- Conditional review corrected: the capacity model now separates stored assets, uploads, generated derivatives and traffic; one Free account is mandatory and extra accounts are prohibited for quota bypass under the AUP; provider signatures are documented as valid for one hour and are distinct from shorter consume-once application tickets.
+- Development fixtures use namespaces/public-ID prefixes inside the one account. This provides organization, not quota or security isolation.
+- Fixed application policies remain code constants. Deployment-specific variables are limited to cloud name, API key, API secret and upload folder.
+- Final validation on 2026-12-12: full Prettier format check, lint and strict typecheck passed; build passed; 78/78 domain tests, 37/37 public-local checks, 37 public checks plus 2/2 backend browser checks, and 26/26 E2E checks passed.
+- The E2E redirect was retested with the linked local Convex process at `http://127.0.0.1:3210` and passed. No standalone anonymous retry is considered a code failure; it requires a live or explicit unavailable-backend state.

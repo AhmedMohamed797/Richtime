@@ -16,6 +16,8 @@ The shared category contract in `shared/categories.ts` defines supported icon id
 
 Product images, category images and banner images share embedded metadata: publicId, secureUrl, width, height, isPrimary, sortOrder, optional thumbnailUrl and optional alt. Store only verified Cloudinary references. Logo files stay local to the frontend. Price and oldPrice are integer Egyptian piastres. Stock is a single whole-product quantity.
 
+Phase 06.1 does not add media tables or fields. The future upload flow must reuse this embedded metadata and the compact thumbnail projection. A proposed pending-upload lifecycle and separate verification fields are documented in [MEDIA.md](MEDIA.md); they require a separately approved implementation phase because premature schema addition would duplicate Cloudinary state outside the existing catalog transaction.
+
 ## Domain limits and I/O planning
 
 Product and category display names are trimmed to 2–150 Unicode code points. Descriptions are limited to 5,000. Active products require a nonblank description and exactly one primary gallery image. Inactive drafts may have zero images. Stock and piastre prices are nonnegative safe integers; oldPrice must exceed price. Zero stock preserves eligibility. isOffer is independent of category membership.

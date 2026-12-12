@@ -60,6 +60,8 @@ Verify the Cloudinary response signature and reconcile its signed public ID and 
 
 Update database references before deleting replaced assets. Track expired uploads and orphaned assets with bounded, retryable cleanup. Recheck references before deletion, including during concurrent updates. Keep the API secret server-side and restrict signing to the approved upload flow.
 
+The detailed media setup, capacity model, signed-upload lifecycle, owner setup and backup plan are maintained in [MEDIA.md](MEDIA.md). No media schema or upload endpoint is added in the planning phase.
+
 ## Deployment and cost
 
 Use GitHub for source hosting and Cloudflare Pages with build command `npm run build` and output `dist`. Use separate development and production Convex deployments where shared free quotas permit. The public Convex URL is client configuration. Auth secrets and Cloudinary credentials stay server-side. Test SPA fallback, domain, and TLS before release.

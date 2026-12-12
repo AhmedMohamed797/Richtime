@@ -65,6 +65,8 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 06 — Cloudinary
 
+- [x] 06.1 — Official Free-plan and commercial eligibility verification, existing catalog audit, capacity model, compression policy, signed-upload/lifecycle design, owner setup and environment documentation. Planning only; no account, upload, endpoint, schema or billing change. Conditional review completed and corrected on 2026-12-12: capacity now separates storage, uploads, derivatives and traffic; one-account AUP restrictions, one-hour provider signatures, namespace isolation limitations and deployment-variable minimization are documented.
+- [x] 06.1 final validation — full format check, lint, strict typecheck and build passed; domain 78/78, public-local 37/37, backend smoke 37 public checks plus 2/2 browser checks, and E2E 26/26 passed with local Convex running.
 - [ ] With owner approval, configure Cloudinary for all product, category, and banner images. Implement restricted signed uploads with short-lived, single-use authorization, server verification of asset metadata, bounded transformations, and safe orphan cleanup and retries. Gate: verify authorization and failure handling, including replay, expiry, invalid metadata, and retained references.
 
 ## 07 — Admin dashboard
