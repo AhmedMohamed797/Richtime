@@ -93,3 +93,22 @@ Each query reads the one serving state. In compact mode `cardReader.ts` uses ind
 `tests/performance/` is an opt-in Node harness, not application code or a catalog import feature. It copies the current Convex functions and test-only internal fixtures into a new anonymous local project. Before writing, it checks the project-local state, both ports, loopback origin, live deployment name, a run-specific identity challenge and an empty catalog. Public traffic uses a separate unauthenticated HTTP client. The normal development deployment, storefront and cloud do not participate. [PERFORMANCE.md](PERFORMANCE.md) distinguishes local execution counters, serialized payloads and modeled production usage.
 
 The checkpointed 04.5 prototype is an implementation reference only. The 04.5B benchmark takes baseline application bytes from the pinned local Git object and compact application bytes from the working source, not from a template overlay. The public/security smoke suites also provision their own local deployment; no fixture is registered in the main application. The owner completed local linking. Hosted deployment requires separate approval.
+
+## 06.3 reusable media delivery
+
+`src/lib/image-upload.ts` owns browser preparation and direct signed upload.
+It normalizes EXIF orientation through decoded canvas pixels, strips source
+metadata by re-encoding, validates type/size/dimensions and returns a bounded
+prepared `File`. `src/lib/cloudinary-delivery.ts` validates only versioned
+original HTTPS delivery URLs on the exact Cloudinary host and optional cloud
+name. `src/components/media/product-image.tsx` adds stable responsive layout,
+lazy/eager loading policy, async decoding, Arabic alt text and theme-compatible
+loading/error/fallback states. It does not read or mutate the compact Convex
+read model and is not a product card or full storefront integration.
+
+The delivery policy is one verified optimized original asset plus a bounded
+320 px thumbnail variant only if future measured card traffic justifies it.
+No eager transform, arbitrary width/DPR matrix or browser-supplied
+transformation is accepted. Preserve versioned `secureUrl` URLs and browser/CDN
+caches. Delivery validation is defense in depth; provider metadata and
+server-side authorization remain authoritative.

@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { ProductImage } from "../../src/components/media/product-image";
+import { isValidatedCloudinaryDeliveryUrl } from "../../src/lib/cloudinary-delivery";
 import { sha1Hex, signCloudinaryUpload } from "../../convex/mediaCrypto";
 import { cloudinaryUploadPublicId } from "../../src/lib/image-upload";
 import {
@@ -42,6 +46,133 @@ describe("Cloudinary media security", () => {
         "richtime/dev/richtime/dev/k173v7egmpw78qkc2gq78hrneh8kyga4",
       ),
     ).toBe("richtime/dev/richtime/dev/k173v7egmpw78qkc2gq78hrneh8kyga4");
+  });
+
+  describe("Cloudinary delivery URLs", () => {
+    const valid =
+      "https://res.cloudinary.com/richtime-test/image/upload/v123456789/richtime/dev/product.webp";
+
+    it("accepts only bounded HTTPS original delivery URLs", () => {
+      expect(isValidatedCloudinaryDeliveryUrl(valid, "richtime-test")).toBe(
+        true,
+      );
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "http://res.cloudinary.com/richtime-test/image/upload/v1/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://example.com/richtime-test/image/upload/v1/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://res.cloudinary.com/richtime-test/image/upload/w_320/v1/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://res.cloudinary.com/richtime-test/image/upload/v1/w_320/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://res.cloudinary.com/wrong-cloud/image/upload/v1/richtime/dev/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://res.cloudinary.com:8443/richtime-test/image/upload/v1/richtime/dev/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://res.cloudinary.com/richtime-test/image/private/v1/richtime/dev/product.webp",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          "https://res.cloudinary.com/richtime-test/image/upload/v1/richtime/dev/product.txt",
+          "richtime-test",
+        ),
+      ).toBe(false);
+      expect(
+        isValidatedCloudinaryDeliveryUrl(
+          `${valid}?download=1`,
+          "richtime-test",
+        ),
+      ).toBe(false);
+    });
+  });
+
+  describe("ProductImage", () => {
+    const valid =
+      "https://res.cloudinary.com/richtime-test/image/upload/v123456789/richtime/dev/product.webp";
+
+    it("renders stable dimensions, lazy loading and Arabic alt text", () => {
+      const markup = renderToStaticMarkup(
+        createElement(ProductImage, {
+          src: valid,
+          alt: "عبوة عطر زجاجية",
+          width: 800,
+          height: 600,
+          cloudName: "richtime-test",
+        }),
+      );
+      expect(markup).toContain('alt="عبوة عطر زجاجية"');
+      expect(markup).toContain('loading="lazy"');
+      expect(markup).toContain('decoding="async"');
+      expect(markup).toContain('width="800"');
+      expect(markup).toContain('height="600"');
+      expect(markup).toContain("aspect-ratio:800/600");
+    });
+
+    it("uses eager loading only for priority images", () => {
+      const markup = renderToStaticMarkup(
+        createElement(ProductImage, {
+          src: valid,
+          alt: "صورة رئيسية",
+          width: 1600,
+          height: 900,
+          priority: true,
+          cloudName: "richtime-test",
+        }),
+      );
+      expect(markup).toContain('loading="eager"');
+      expect(markup).toContain('fetchPriority="high"');
+    });
+
+    it("renders a safe theme-compatible fallback for missing or invalid URLs", () => {
+      const missing = renderToStaticMarkup(
+        createElement(ProductImage, {
+          src: null,
+          alt: "",
+          width: 400,
+          height: 400,
+          fallbackLabel: "لا توجد صورة للمنتج",
+        }),
+      );
+      expect(missing).toContain('aria-label="لا توجد صورة للمنتج"');
+      expect(missing).toContain("bg-muted");
+
+      const invalid = renderToStaticMarkup(
+        createElement(ProductImage, {
+          src: "https://example.com/product.png",
+          alt: "",
+          width: 400,
+          height: 400,
+        }),
+      );
+      expect(invalid).toContain('aria-label="الصورة غير متاحة"');
+    });
   });
 
   it("keeps folder in asset_folder and sends only the ticket suffix as public_id", () => {

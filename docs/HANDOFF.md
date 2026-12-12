@@ -476,3 +476,92 @@ the application. Exact procedure:
 - Provider account usage limits and exact per-account limits must be rechecked
   in the Cloudinary Console before production.
 - Billing, deployment, push and Phase 06.3 remain intentionally not authorized.
+
+## Phase 06.3 implementation checkpoint
+
+Phase 06.3 is implemented on branch `feature/cloudinary` at stable base
+`d4d6deb7a9cf841bff2ab4b7653f6358eed277ce`; no completion commit or GitHub
+push is made. `src/pages/admin-login-page.tsx` was not modified and no
+temporary smoke UI remains.
+
+Changed implementation:
+
+- Improved `src/lib/image-upload.ts` for EXIF-oriented canvas decoding,
+  JPEG/PNG/WebP encoding, transparent PNG preservation, metadata re-encoding,
+  explicit 15 MiB/500 KiB/4,096 px limits and pre-aborted upload rejection.
+- Added `src/lib/cloudinary-delivery.ts` and reusable
+  `src/components/media/product-image.tsx` with stable aspect ratio,
+  lazy/eager policy, async decoding, Arabic alt text and loading/error
+  fallbacks. Existing product metadata and compact read models are unchanged.
+- Added synthetic browser compression coverage and 96 domain tests for media
+  security, delivery URL safety and component markup.
+
+Measured Edge fixture results after smallest-candidate selection were photograph
+130,826 B WebP, detailed texture 67,211 B PNG, text 14,270 B WebP,
+transparency 16,084 B WebP and portrait 6,688 B WebP. The detailed texture
+changed from the prior 336,628 B WebP-only result to 67,211 B PNG, 80.0%
+smaller. The five-sample mean is 45.9 KiB and median 15.7 KiB. These local
+synthetic measurements are non-representative, not real provider integration
+evidence or catalog averages.
+
+Delivery remains one optimized original asset by default. The only future
+variant candidate is one 320 px card thumbnail, and it remains disabled until
+card bandwidth benefit justifies it. No eager transformation, DPR matrix or
+arbitrary transformation string is added.
+
+Using the synthetic mean only as an example, original storage estimates are
+0.66/0.88/1.31 GiB for 15k/20k/30k assets. A 25% thumbnail cache estimate adds
+to 0.82/1.09/1.64 GiB. Uploads and derived first-request transformations remain
+separate rolling-30-day meters: 15/20/30 upload units and up to 15/20/30
+thumbnail transformation units. Bandwidth is separate. The owner manually checks
+70%, 80% and 90% Console thresholds.
+
+Validation: lint, strict typecheck, repository formatting and build passed.
+Domain 96/96 passed. Backend 37 public checks plus 2/2 browser checks passed.
+Public-local 37/37 passed. Development E2E passed 27/27 including the
+synthetic compression test. Production-preview E2E passed 26/26 with 1
+intentional compression-test skip because source-module measurement is dev-only.
+
+Remaining limitations:
+
+- No real catalog product, Cloudinary upload/deletion or account setting change
+  is added in 06.3.
+- Provider-backed backup and restore verification remains mandatory before
+  production.
+- Actual Cloudinary storage, traffic and transformation usage are not known
+  until the owner reviews Console usage.
+- Component integration into Admin/Storefront remains Phase 07 work.
+
+## Admin login page history finding
+
+The current Git working tree has no change in
+`src/pages/admin-login-page.tsx`. `git diff HEAD --` and `git status --short`
+contain no login-page entry. History identifies commit `270373b`
+(`feat: integrate Google admin login and protected routes`) as introducing the
+page, and the stable Cloudinary checkpoint `d4d6deb` contains the tracked page
+without a file diff. The reflog contains normal branch/checkout activity but no
+recorded reflog action that identifies a discarded or overwritten login-page
+working-tree edit. Git cannot establish whether an earlier transient edit
+existed outside Git, so it does not support a claim that repository history
+lost user work; no login-page restoration or overwrite was performed.
+
+## Phase 06 final acceptance
+
+Final validation passed on 2026-12-12:
+
+- lint, strict typecheck, formatting and build passed;
+- domain 96/96 passed;
+- backend smoke 37 public checks plus 2/2 browser checks passed;
+- public-local 37/37 passed;
+- development E2E 27/27 passed;
+- production-preview E2E 26/26 passed with one intentional skip of the
+  source-module synthetic compression test, which runs only in development.
+
+The detailed texture now selects 67,211 B PNG instead of 336,628 B WebP.
+The revised synthetic Edge mean is 45.9 KiB and the median is 15.7 KiB.
+URL validation rejects unexpected hosts, mismatched cloud names, ports,
+unsafe paths, non-image formats and known transformation segments.
+
+Provider-backed backup/restoration verification and owner review of real
+Cloudinary account usage remain production prerequisites. No provider data or
+setting was changed, and no actual Cloudinary asset operation occurred.

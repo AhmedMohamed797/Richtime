@@ -2,6 +2,8 @@ export const IMAGE_MAX_SOURCE_BYTES = 15 * 1024 * 1024;
 export const IMAGE_MAX_OUTPUT_BYTES = 500 * 1024;
 export const IMAGE_MAX_DIMENSION = 4096;
 export const IMAGE_TARGET_DIMENSION = 1600;
+export const IMAGE_PREFERRED_OUTPUT_BYTES = 250 * 1024;
+export const IMAGE_COMPRESSION_QUALITY = 0.86;
 
 export type PreparedImage = {
   file: File;
@@ -18,7 +20,9 @@ function hasTransparentPixels(
 ) {
   if (width * height > 4_000_000) return true;
   const data = context.getImageData(0, 0, width, height).data;
-  for (let i = 3; i < data.length; i += 64) if (data[i] < 255) return true;
+  for (let i = 3; i < data.length; i += 16) {
+    if (data[i] < 255) return true;
+  }
   return false;
 }
 
@@ -27,9 +31,12 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     throw new Error("نوع الصورة غير مدعوم");
   if (file.size <= 0 || file.size > IMAGE_MAX_SOURCE_BYTES)
     throw new Error("حجم الصورة غير صالح");
-  const bitmap = await createImageBitmap(file, {
-    imageOrientation: "from-image",
-  });
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (error) {
+    throw new Error("تعذر قراءة الصورة أو أن الملف تالف", { cause: error });
+  }
   try {
     if (
       !bitmap.width ||
@@ -51,20 +58,44 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     if (!context) throw new Error("تعذر معالجة الصورة");
     context.drawImage(bitmap, 0, 0, width, height);
     const transparent = hasTransparentPixels(context, width, height);
-    const format: PreparedImage["format"] = transparent
-      ? "image/png"
-      : file.type === "image/jpeg"
-        ? "image/jpeg"
-        : "image/webp";
-    const quality = format === "image/png" ? undefined : 0.86;
-    let blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (result) =>
-          result ? resolve(result) : reject(new Error("تعذر ضغط الصورة")),
-        format,
-        quality,
-      );
-    });
+    const encodeCanvas = (
+      target: HTMLCanvasElement,
+      format: PreparedImage["format"],
+    ) =>
+      new Promise<Blob>((resolve, reject) => {
+        target.toBlob(
+          (result) =>
+            result ? resolve(result) : reject(new Error("تعذر ضغط الصورة")),
+          format,
+          format === "image/png" ? undefined : IMAGE_COMPRESSION_QUALITY,
+        );
+      });
+
+    const candidateFormats: PreparedImage["format"][] = transparent
+      ? ["image/png", "image/webp"]
+      : ["image/webp", "image/jpeg", "image/png"];
+    const candidates: Array<{ blob: Blob; format: PreparedImage["format"] }> =
+      [];
+    for (const candidateFormat of candidateFormats) {
+      try {
+        const candidate = await encodeCanvas(canvas, candidateFormat);
+        if (
+          candidate.size > 0 &&
+          candidate.type === candidateFormat &&
+          candidate.size <= IMAGE_MAX_OUTPUT_BYTES
+        ) {
+          candidates.push({ blob: candidate, format: candidateFormat });
+        }
+      } catch {
+        // Try the remaining formats. Browsers may omit WebP or canvas encoding.
+      }
+    }
+    if (candidates.length === 0)
+      throw new Error("تعذر ضغط الصورة باستخدام متصفح غير متوافق");
+    candidates.sort((left, right) => left.blob.size - right.blob.size);
+    const selected = candidates[0];
+    let blob = selected.blob;
+    const format = selected.format;
     if (blob.size > IMAGE_MAX_OUTPUT_BYTES) {
       const smaller = document.createElement("canvas");
       const ratio = Math.sqrt(IMAGE_MAX_OUTPUT_BYTES / blob.size);
@@ -78,7 +109,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
           (result) =>
             result ? resolve(result) : reject(new Error("تعذر ضغط الصورة")),
           format,
-          quality,
+          format === "image/png" ? undefined : IMAGE_COMPRESSION_QUALITY,
         );
       });
     }
@@ -139,6 +170,8 @@ export function directUpload(
     signal?: AbortSignal;
   } = {},
 ) {
+  if (options.signal?.aborted)
+    return Promise.reject(new DOMException("تم إلغاء الرفع", "AbortError"));
   const controller = new AbortController();
   const abort = () => controller.abort();
   options.signal?.addEventListener("abort", abort, { once: true });

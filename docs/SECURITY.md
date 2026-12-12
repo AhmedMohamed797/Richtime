@@ -182,3 +182,21 @@ is insufficient for the current threat model; values should be treated as
 plain text unless a narrowly designed rich-text feature is explicitly
 approved. CSP, escape-by-default rendering and server-side URL validation are
 required production prerequisites.
+
+## 06.3 image delivery boundary
+
+The browser compression utility accepts only JPEG, PNG and WebP inputs, checks
+size and decoded dimensions and re-encodes pixels. It is not authoritative:
+the server verifies Cloudinary resource metadata, formats, bytes, dimensions,
+folder, public ID, version and secure URL before attachment.
+
+`ProductImage` accepts only HTTPS `res.cloudinary.com` original delivery URLs
+for the configured cloud and rejects queries, fragments, mismatched hosts,
+HTTP URLs and transformation segments. It never executes HTML or treats the
+alt string as markup. Missing or invalid assets use an accessible icon fallback.
+
+Signed upload parameters remain server-derived and short-lived. The component
+does not expose API secrets, receive signed upload parameters or supply
+arbitrary public IDs. A future thumbnail variant must come from a fixed
+allowlist; no arbitrary Cloudinary transformation string is accepted from
+product records or the browser.

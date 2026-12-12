@@ -75,6 +75,24 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 - [x] 06.2 live-smoke 404 fix — Confirmed folder/public-ID duplication and legacy doubled public-ID reconciliation. Final scheduled deletion execution succeeded.
 - [x] 06.2 final acceptance — Temporary smoke code is absent from production; provider lookup and exact/legacy reconciliation plus internal scheduled lifecycle authentication have domain regression coverage. Final validation passed on 2026-12-12: lint, strict typecheck, formatting, build, domain 92/92, backend smoke 37 public checks plus 2/2 browser checks, public-local 37/37, and E2E 26/26 in both development and production preview.
 
+- [ ] 06.3 — Owner review required. Image optimization, reusable
+      `ProductImage`, bounded delivery policy and backup documentation are
+      implemented. Synthetic Edge measurements and domain/E2E coverage pass.
+      Completion commit, real Cloudinary operations and Phase 07 integration remain
+      unauthorized until owner approval.
+
+- [x] 06.3 final acceptance — Replaced the detailed-texture WebP-only candidate
+      with smallest-candidate selection, correct separate upload/derived/bandwidth
+      capacity accounting, and retained production backup/restoration and account
+      usage prerequisites. Final validation passed and the approved local
+      completion checkpoint may be created.
+
+## Phase 06 final status
+
+- [x] Phase 06 complete locally. No real Cloudinary upload/deletion, account
+      setting, billing, deployment or GitHub push occurred. Production backup,
+      restoration verification and actual account usage review remain prerequisites.
+
 ## 07 — Admin dashboard
 
 - [ ] Product/category CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.

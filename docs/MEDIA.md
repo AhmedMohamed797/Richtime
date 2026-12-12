@@ -342,3 +342,107 @@ upload parameters.
 - Bound all upload, delete and cleanup operations and apply rate limits.
 - Recheck references before deletion.
 - Preserve the existing compact summary/projection publication integrity and public query behavior.
+
+## Phase 06.3 measured image policy
+
+The browser pipeline uses native Canvas and `createImageBitmap`, with
+`imageOrientation: from-image`; it re-encodes JPEG/PNG/WebP inputs to remove
+EXIF/GPS metadata. The initial long edge is 1,600 px, source bytes are capped at
+15 MiB, output bytes at 500 KiB and decoded dimensions at 4,096 px. Meaningful
+alpha remains PNG. Opaque JPEG input remains JPEG, while opaque PNG/WebP uses
+WebP at quality 0.86. A browser that returns a non-matching canvas encoding
+falls back to PNG for transparency or JPEG for opaque pixels. PNG/WebP/JPEG
+encoding and decode failures are explicit Arabic errors; pre-aborted uploads
+reject with `AbortError`.
+
+The 06.3 browser fixtures were synthetic and not uploaded. WebP/JPEG/PNG
+outputs from Edge:
+
+| Fixture                    |           Input |          Output |         Ratio |
+| -------------------------- | --------------: | --------------: | ------------: |
+| Photograph 1800x1200       | JPEG, 478,896 B | JPEG, 201,547 B | 57.9% smaller |
+| Detailed texture 2000x1000 |  PNG, 175,617 B |   PNG, 67,211 B | 61.7% smaller |
+| Text 1600x900              |   PNG, 53,472 B |  WebP, 14,270 B | 73.2% smaller |
+| Transparency 1000x1400     |   PNG, 52,511 B |   PNG, 52,511 B |          0.0% |
+| Portrait 600x1800          |  JPEG, 46,128 B |  JPEG, 12,415 B | 73.1% smaller |
+
+The old detailed-texture WebP candidate was 336,628 B. The smallest compliant
+candidate is now 67,211 B PNG, 80.0% smaller than the old result and 61.7%
+smaller than its PNG source. This controlled check did not reduce dimensions or
+quality silently. The five-sample mean is approximately 45.9 KiB and the
+median is approximately 15.7 KiB. These synthetic Edge measurements are
+non-representative examples, not real catalog averages.
+
+## ProductImage delivery component
+
+`src/components/media/product-image.tsx` exposes `ProductImage` with
+`src`, Arabic `alt`, `width`, `height`, optional `sizes`, `priority`,
+`className`, `fallbackLabel` and `cloudName`. It uses a fixed
+`aspect-ratio`, explicit dimensions, `loading=lazy` by default,
+`loading=eager` only with `priority`, `decoding=async`, a design-system
+Skeleton and a light/dark muted fallback. Invalid/missing URLs show an
+accessible fallback rather than rendering an external or transformed URL.
+
+Delivery URLs must use HTTPS on `res.cloudinary.com`, an exact cloud name
+when supplied, `/image/upload/v<version>/...`, and no query, fragment or
+arbitrary transformation segment. The existing `secureUrl` and
+`thumbnailUrl` metadata shape remains unchanged.
+
+## Capacity update
+
+Using only the synthetic 45.9 KiB mean as a non-representative planning example:
+
+| Images | Original storage | 25% cached derivative estimate |
+| -----: | ---------------: | -----------------------------: |
+| 15,000 |         0.66 GiB |                       0.82 GiB |
+| 20,000 |         0.88 GiB |                       1.09 GiB |
+| 30,000 |         1.31 GiB |                       1.64 GiB |
+
+These values must not be used as a real catalog average. Use the existing
+250 KiB/500 KiB scenarios for risk buffers. The meters remain separate:
+
+- **Stored assets:** a live snapshot of originals and cached derivatives;
+  stored asset counts do not reset monthly.
+- **Upload processing:** 15/20/30 credits are planning units for 15k/20k/30k
+  uploads occurring in one rolling 30-day period, separate from live storage.
+- **Derived transformations:** a bounded 320 px thumbnail can create up to
+  15/20/30 distinct first-request transformation credits for 15k/20k/30k
+  assets, but repeated cached delivery creates no additional unit. No eager
+  derivative or responsive-DPR matrix is enabled.
+- **Bandwidth:** image requests remain a separate rolling 30-day meter and
+  cannot be inferred from assets or uploads. Browser/CDN caching reduces it
+  but is not a capacity guarantee.
+
+At 70%, 80% and 90% of the 25-credit pool, the owner manually records storage,
+rolling 30-day bandwidth, transformations and upload processing in the
+Cloudinary Console. Threshold counts are approximately 17.5, 20.0 and 22.5
+credits. A credit can be exhausted by one of the pooled meters before the
+others; conversion of 30-day usage remains provider-accounting data, not an
+application estimate.
+
+## Manual backup and recovery
+
+Do not run real backup, restore or deletion in 06.3.
+
+1. Export the original Cloudinary asset files and provider metadata in an
+   owner-controlled encrypted archive. Record cloud name, public ID, asset ID,
+   version, folder, format, bytes, dimensions and secure URL.
+2. Export a Convex database backup and a manifest joining every media asset to
+   product/category/settings reference, primary/sort state and publication state.
+3. Verify archive counts, checksums and a 1% representative sample plus every
+   critical primary image. Keep a missing/extra reconciliation report.
+4. Restore the database first in a disposable environment, then restore assets
+   with a documented public-ID remap if provider identifiers changed.
+5. Reconcile Cloudinary/provider IDs and Convex `mediaAssets` by exact owned
+   namespace. Update only bounded reference manifests; keep unpublished records
+   out of public reads until integrity is verified.
+6. Verify each primary image, product sort order and detail/card URL, and compare
+   published record counts before changing publication.
+7. Missing assets remain explicit fallbacks; never fabricate URLs or silently
+   publish a product with an invalid primary image.
+
+A provider-backed restoration rehearsal, checksum verification and owner
+acceptance remain production prerequisites. No lightweight utility is added
+because account export and authenticated provider reconciliation remain
+owner-operated; local synthetic fixtures validate the 06.3 component and URL
+guards only.
