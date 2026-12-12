@@ -95,6 +95,24 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 07 — Admin dashboard
 
+- [x] 07.1 — Admin layout and navigation resumed and formatted on
+      `feature/admin-dashboard` after the stable
+      `60f7e847c165e479fef86f05bd9c4f9920304556` checkpoint. The reusable
+      protected admin shell, RTL sidebar/drawer, theme-aware logo, theme
+      switcher, logout, storefront link, required nested routes, active
+      navigation and honest dashboard pending states are implemented. Added
+      development E2E route/layout coverage. Verified lint, typecheck,
+      formatting and build; domain 96/96, backend 37 public checks plus 2/2
+      browser checks, public-local 37/37, development E2E 28/28 and
+      production-preview E2E 26 passed with 2 intentional skips. Working
+      changes remain uncommitted and await owner approval. No 07.2 CRUD or
+      settings implementation was started.
+- [x] 07.1 approved local checkpoint created for
+      `feat: implement responsive admin dashboard layout and navigation`.
+      Administration route modules were lazy-loaded; public storefront routes
+      no longer eagerly import the complete admin shell. The build retains a
+      494.52 kB initial chunk; route/bundle optimization remains appropriate
+      for Phase 10 review.
 - [ ] Product/category CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
 
 ## 08 — Storefront

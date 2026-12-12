@@ -565,3 +565,63 @@ unsafe paths, non-image formats and known transformation segments.
 Provider-backed backup/restoration verification and owner review of real
 Cloudinary account usage remain production prerequisites. No provider data or
 setting was changed, and no actual Cloudinary asset operation occurred.
+
+## Phase 07.1 resume and verification
+
+The `feature/admin-dashboard` working tree resumed from checkpoint
+`60f7e847c165e479fef86f05bd9c4f9920304556`. The existing implementation
+already provided the reusable RTL admin shell, protected nested route outlet,
+desktop sidebar with persisted collapse state, Radix mobile drawer, theme
+switcher, logout, storefront link, theme-aware logos and honest pending
+dashboard/section states. The required `/admin` and six nested section routes
+were present.
+
+Resumed implementation completed the remaining repository-quality gaps:
+
+- formatted the Phase 07.1 admin layout and dashboard files;
+- added development E2E coverage for the mobile drawer, desktop sidebar,
+  collapse persistence, active navigation, required route headings and
+  direct layout routes;
+- preserved the development-only `/dev/admin-layout` preview and removed no
+  authentication or authorization behavior.
+
+Actual validation on 2026-12-12:
+
+- `npm run lint`: passed;
+- `npm run typecheck`: passed;
+- `npm run format:check`: passed;
+- `npm run build`: passed with the existing 500 KB main-bundle warning;
+- `npm run test:domain`: 96/96 passed;
+- `npm run test:backend`: 37 public checks passed plus 2/2 browser checks;
+- `npm run test:public-local`: 37/37 passed;
+- development `npm run test:e2e`: 28/28 passed;
+- production-preview E2E: 26 passed and 2 intentionally skipped (the
+  development-only admin layout preview and source-module compression test).
+
+Git state remains non-committed on `feature/admin-dashboard`: modified
+`src/app/app.tsx`, `src/components/shared/brand-logo.tsx`,
+`src/pages/admin-page.tsx`, and `tests/frontend-foundation.spec.ts`; untracked
+`src/app/admin-routes.tsx`, `src/components/admin/`, `src/pages/admin-dashboard-page.tsx`,
+and `src/pages/dev-admin-layout.tsx`. No staged changes. No database reset,
+real Cloudinary operation, deployment, GitHub push or completion commit was
+performed.
+
+Phase 07.1 readiness: complete for owner review. It is a layout/navigation
+phase only; product/category CRUD and other Phase 07.2 work remain unauthorized
+and unimplemented.
+
+## Phase 07.1 local checkpoint
+
+Owner-approved Phase 07.1 was closed after its existing working changes were
+reviewed and formatted. The close verification build produced a 494.52 kB initial JavaScript chunk;
+the prior 515.58 kB warning was removed by route-level lazy loading. Phase 10
+should still inspect route chunks and product/storefront dependencies for
+long-term bundle optimization without changing behavior.
+
+Administrative route protection remains server-verified: anonymous callers
+redirect to `/admin/login`, missing configuration and unauthorized identities
+receive fail-closed statuses, and protected Convex operations continue to call
+`requireAdmin`. The production admin shell and dashboard modules are lazy-loaded
+in the SPA, so public storefront routes do not import them eagerly. The
+development-only `/dev/admin-layout` and source-module compression tests remain
+the two intentional production-preview skips.

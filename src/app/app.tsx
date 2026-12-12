@@ -1,6 +1,8 @@
 import { Heart, Package, Search, Tag } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 
+import { adminSectionRoutes } from "@/app/admin-routes";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { HomePage } from "@/pages/home-page";
 import {
@@ -8,15 +10,86 @@ import {
   NotFoundPage,
   PlaceholderPage,
 } from "@/pages/placeholder-pages";
-import { AdminLoginPage } from "@/pages/admin-login-page";
-import { AdminPage } from "@/pages/admin-page";
+const AdminLoginPage = lazy(() =>
+  import("@/pages/admin-login-page").then((m) => ({
+    default: m.AdminLoginPage,
+  })),
+);
+const AdminPageModule = lazy(() =>
+  import("@/pages/admin-page").then((m) => ({ default: m.AdminPage })),
+);
+const ProtectedAdminShell = lazy(() =>
+  import("@/pages/admin-page").then((m) => ({
+    default: m.ProtectedAdminShell,
+  })),
+);
+
+const DevAdminLayout = import.meta.env.DEV
+  ? lazy(() =>
+      import("@/pages/dev-admin-layout").then((module) => ({
+        default: module.DevAdminLayout,
+      })),
+    )
+  : null;
+
+function AdminLoading() {
+  return (
+    <main className="grid min-h-dvh place-items-center px-4">
+      <p role="status" aria-live="polite">
+        جارٍ تحميل واجهة الإدارة...
+      </p>
+    </main>
+  );
+}
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="admin/login" element={<AdminLoginPage />} />
-        <Route path="admin" element={<AdminPage />} />
+        <Route
+          path="admin/login"
+          element={
+            <Suspense fallback={<AdminLoading />}>
+              <AdminLoginPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="admin"
+          element={
+            <Suspense fallback={<AdminLoading />}>
+              <AdminPageModule />
+            </Suspense>
+          }
+        >
+          <Route
+            element={
+              <Suspense fallback={<AdminLoading />}>
+                <ProtectedAdminShell />
+              </Suspense>
+            }
+          >
+            {adminSectionRoutes()}
+          </Route>
+        </Route>
+        {DevAdminLayout ? (
+          <Route
+            path="dev/admin-layout"
+            element={
+              <Suspense
+                fallback={
+                  <main className="grid min-h-dvh place-items-center px-4">
+                    <p role="status">جارٍ تحميل معاينة التخطيط...</p>
+                  </main>
+                }
+              >
+                <DevAdminLayout />
+              </Suspense>
+            }
+          >
+            {adminSectionRoutes()}
+          </Route>
+        ) : null}
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />

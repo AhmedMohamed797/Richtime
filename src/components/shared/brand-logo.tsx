@@ -1,11 +1,15 @@
+import { cn } from "cn";
 import { Link } from "react-router";
 
-export function BrandLogo() {
+export function BrandLogo({ className }: { className?: string }) {
   return (
     <Link
       to="/"
       aria-label="Richtime، الصفحة الرئيسية"
-      className="inline-flex w-auto justify-self-start aspect-3/2 h-12 max-w-full sm:h-14 lg:h-16 bg-transparent"
+      className={cn(
+        "inline-flex aspect-3/2 h-12 w-auto max-w-full justify-self-start bg-transparent sm:h-14 lg:h-16",
+        className,
+      )}
     >
       <img
         src="/images/logo-light.png"
