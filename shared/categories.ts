@@ -19,3 +19,8 @@ export const initialCategories = [
   name: string;
   icon: (typeof categoryIconIds)[number];
 }[];
+
+export function missingApprovedCategorySeeds(existingSlugs: Iterable<string>) {
+  const existing = new Set(existingSlugs);
+  return initialCategories.filter((category) => !existing.has(category.slug));
+}

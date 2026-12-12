@@ -12,6 +12,7 @@ export type DomainErrorCode =
   | "INVALID_EMAIL"
   | "INVALID_INTEGER"
   | "INVALID_NAME"
+  | "INVALID_ORDER"
   | "INVALID_PHONE"
   | "INVALID_SLUG"
   | "INVALID_URL"

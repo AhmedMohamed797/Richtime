@@ -113,7 +113,18 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       no longer eagerly import the complete admin shell. The build retains a
       494.52 kB initial chunk; route/bundle optimization remains appropriate
       for Phase 10 review.
-- [ ] Product/category CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
+- [ ] 07.2 Category management implementation and verification after the
+      `1a395bb96b8255d7f9c929e7a065b1a3335feefb` checkpoint. Protected Convex
+      list/edit/delete/reorder/initialization operations and the Arabic RTL
+      page are implemented; focused authorization, integrity and responsive
+      tests and complete validation passed. Domain 100/100, lint/typecheck/
+      formatting/build passed, backend 37/37 plus 2/2 browser, public-local
+      37/37, development E2E 28/28 and production-preview 26 passed with 2
+      intentional skips. These results predate recovery. The local recovery
+      checkpoint passed typecheck, lint and domain tests (100/100).
+      Admin refresh and public category visibility remain unresolved.
+      No linked database initialization was performed.
+- [ ] Product CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
 
 ## 08 — Storefront
 

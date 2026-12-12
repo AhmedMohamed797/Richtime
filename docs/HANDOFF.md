@@ -625,3 +625,44 @@ receive fail-closed statuses, and protected Convex operations continue to call
 in the SPA, so public storefront routes do not import them eagerly. The
 development-only `/dev/admin-layout` and source-module compression tests remain
 the two intentional production-preview skips.
+
+## Phase 07.2 category management work
+
+Implementation started only after the `1a395bb96b8255d7f9c929e7a065b1a3335feefb`
+Phase 07.1 checkpoint. `/admin/categories` uses protected Convex data and the
+existing category transactional writers. It does not create or delete products
+and does not insert the virtual `offers` category.
+
+The implementation includes protected list, save, delete, reorder and explicit
+idempotent initialization operations. Initialization is owner-triggered and
+creates only the six approved slugs. Deletion retains
+`CATEGORY_REFERENCED` protection. Visibility uses the existing bounded category
+synchronization and compact summary/permit writers.
+
+No linked-development category rows were initialized. No database reset,
+production data change, real product, Cloudinary operation, deployment or
+GitHub push occurred in 07.2.
+
+Before recovery, lint, strict typecheck, formatting and build passed.
+The domain suite passed 100/100. Backend smoke passed 37 public checks and
+2/2 browser checks; public-local passed 37/37. Development Playwright passed
+28/28. Production-preview Playwright passed 26 and intentionally skipped 2
+development-only checks.
+
+Owner initialization procedure: sign in as the provisioned administrator,
+open `/admin/categories`, and explicitly confirm «تهيئة الأقسام المعتمدة».
+The mutation is idempotent and creates only perfumes, toys, stationery, gifts,
+mens-bags and womens-bags. Do not use this procedure as a database reset and
+do not initialize against production without a separate owner-approved
+deployment and backup/restore check.
+
+## Phase 07.2 local recovery checkpoint (2026-12-13)
+
+The checkpoint after `1a395bb` preserves the protected category operations,
+shared seeds, admin page and navigation, domain tests and documentation.
+Recovery verification passed `npm run typecheck`, `npm run lint` and
+`npm run test:domain` (100/100). No additional tests ran at commit time.
+
+Phase 07.2 remains open. The admin categories refresh bug and public
+category visibility bug remain unresolved. Further fixes await owner
+approval. Phase 07.3 is not authorized.

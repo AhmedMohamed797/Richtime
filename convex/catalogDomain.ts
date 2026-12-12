@@ -3,12 +3,14 @@ import { v, type ObjectType, type PropertyValidators } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
+  mutation,
   type DatabaseReader,
   type DatabaseWriter,
   type MutationCtx,
 } from "./_generated/server";
 import { assertCatalogWritable } from "./readState";
 import { synchronize } from "./summaryProjection";
+import { requireAdmin } from "./authz";
 
 function catalogWrites(db: DatabaseWriter) {
   return {
@@ -55,7 +57,7 @@ function catalogWrites(db: DatabaseWriter) {
   };
 }
 
-type CatalogCtx = {
+export type CatalogCtx = {
   db: Pick<DatabaseReader, "get" | "query">;
   scheduler: MutationCtx["scheduler"];
   write: ReturnType<typeof catalogWrites>;
@@ -69,6 +71,30 @@ export function catalogMutation<A extends PropertyValidators, R>(def: {
   return internalMutation({
     args: v.object(def.args),
     handler: async (ctx, args) => {
+      await assertCatalogWritable(ctx.db);
+      return def.handler(
+        {
+          db: {
+            get: ctx.db.get.bind(ctx.db),
+            query: ctx.db.query.bind(ctx.db),
+          },
+          scheduler: ctx.scheduler,
+          write: catalogWrites(ctx.db),
+        },
+        args,
+      );
+    },
+  });
+}
+
+export function protectedCatalogMutation<A extends PropertyValidators, R>(def: {
+  args: A;
+  handler: (ctx: CatalogCtx, args: ObjectType<A>) => R;
+}) {
+  return mutation({
+    args: v.object(def.args),
+    handler: async (ctx, args) => {
+      await requireAdmin(ctx);
       await assertCatalogWritable(ctx.db);
       return def.handler(
         {

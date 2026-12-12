@@ -17,6 +17,11 @@ const AdminSectionPage = lazy(() =>
     default: m.AdminSectionPage,
   })),
 );
+const AdminCategoriesPage = lazy(() =>
+  import("@/pages/admin-categories-page").then((m) => ({
+    default: m.AdminCategoriesPage,
+  })),
+);
 
 function RouteLoading() {
   return (
@@ -45,7 +50,13 @@ export function adminSectionRoutes() {
           path={item.routePath}
           element={
             <Suspense fallback={<RouteLoading />}>
-              <AdminSectionPage destination={item} />
+              {item.id === "categories" &&
+              typeof window !== "undefined" &&
+              window.location.pathname.startsWith("/admin/categories") ? (
+                <AdminCategoriesPage />
+              ) : (
+                <AdminSectionPage destination={item} />
+              )}
             </Suspense>
           }
         />

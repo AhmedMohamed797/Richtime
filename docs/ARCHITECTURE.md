@@ -82,6 +82,14 @@ Verify typecheck, lint, formatting, production build, business rules, authorizat
 
 `convex/catalog.ts` owns the six internal operations: `saveProduct`, `deleteProduct`, `saveCategory`, `deleteCategory`, `saveSettings`, and scheduled `syncCategory`. Each registers through `catalogMutation` in `catalogDomain.ts`. Its handler receives `get`/`query`, the scheduler and explicit domain writes, not a raw writer. The boundary checks maintenance state inside the transaction. A product change and its summary/permit update commit together, including deletion and category-worker updates. A failed mutation commits neither. The input fields and business validation remain in `fields.ts` and `validation.ts`. ESLint restricts raw mutation registration outside the domain and maintenance modules. There is no public administrative mutation or authenticated admin UI.
 
+Phase 07.2 adds protected category operations in `convex/categories.ts`
+through `protectedCatalogMutation`. They reuse `saveCategoryDomain` and
+`deleteCategoryDomain` plus the existing catalog writers, so publication,
+summary and permit integrity remain in one transaction. `/admin/categories`
+is a lazy-loaded Arabic RTL admin page and uses only real Convex queries and
+mutations. It provides visible/hidden controls, bounded reorder controls,
+permitted text/icon edits and referenced-category deletion confirmation.
+
 `summaryProjection.ts` derives one stable row per product and a revocable SHA-256 projection binding for eligible products. Private-only edits need no derived rewrite. The category worker still uses its original stable product index, durable `syncCursor` and 16-product budget. Readers check the current category, not a copied category flag. `catalogMaintenance.ts` is a separate internal operator boundary for bounded rebuild, audit, cutover and rollback. These boundaries are application code, not database triggers: privileged Dashboard operations, imports, restores or future unreviewed writers can bypass them. See the [recovery procedure](DATABASE.md#migration-and-recovery).
 
 ## Public reads
