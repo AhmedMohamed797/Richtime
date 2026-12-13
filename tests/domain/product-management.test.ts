@@ -226,6 +226,83 @@ it("lists compact admin products with filters, search and cursor pagination", as
   });
 });
 
+it("paginates 5,000 isolated products without duplicate or missing sparse matches", async () => {
+  const { t, admin, data } = await fixture();
+  for (let batch = 0; batch < 10; batch++) {
+    await t.run(async ({ db }) => {
+      for (let offset = 0; offset < 500; offset++) {
+        const index = batch * 500 + offset;
+        await db.insert("products", {
+          ...data,
+          name: `منتج أداء ${index}`,
+          normalizedName: `منتج اداء ${index}`,
+          description: "Synthetic performance fixture",
+          stock: index % 10 === 0 ? 0 : (index % 7) + 1,
+          isOffer: index % 5 === 0,
+          isActive: true,
+          isPublished: index % 4 !== 0,
+          slug: `performance-${index}`,
+          images: [
+            {
+              publicId: `fixture/performance-${index}`,
+              secureUrl:
+                "https://res.cloudinary.com/richtime-test/image/upload/v1/fixture/performance.webp",
+              width: 10,
+              height: 10,
+              sortOrder: 0,
+              isPrimary: true,
+            },
+          ],
+          createdAt: 1_700_000_000_000 + index,
+          updatedAt: 1_700_000_000_000 + index,
+        });
+      }
+    });
+  }
+
+  const ids = new Set<string>();
+  let cursor: string | null = null;
+  let pages = 0;
+  while (true) {
+    const page = (await admin.query(products.listAdmin, {
+      paginationOpts: { cursor, numItems: 20 },
+      stock: "out_of_stock",
+      publication: "published",
+      offers: "offers",
+      sort: "oldest",
+    })) as {
+      page: Array<{
+        id: string;
+        stock: number;
+        isPublished: boolean;
+        isOffer: boolean;
+      }>;
+      isDone: boolean;
+      continueCursor: string;
+    };
+    pages++;
+    expect(page.page.length).toBeLessThanOrEqual(20);
+    for (const row of page.page) {
+      expect(ids.has(row.id)).toBe(false);
+      ids.add(row.id);
+      expect(row.stock).toBe(0);
+      expect(row.isPublished).toBe(true);
+      expect(row.isOffer).toBe(true);
+    }
+    if (page.isDone) break;
+    cursor = page.continueCursor;
+  }
+  expect(ids.size).toBe(250);
+  expect(pages).toBeGreaterThanOrEqual(1);
+
+  const searchPage = await admin.query(products.listAdmin, {
+    paginationOpts: { cursor: null, numItems: 20 },
+    search: "أداء",
+    publication: "published",
+  });
+  expect(searchPage.page.length).toBeLessThanOrEqual(20);
+});
+
 it("enforces slug, reference and field rules atomically", async () => {
   const { t, admin, data, snapshot } = await fixture();
   await admin.mutation(products.createAdmin, { data });
@@ -573,6 +650,11 @@ it("restricts both publication transitions and rejects stale revisions", async (
     gallery: [a.item],
   });
   const draft = await version(id);
+  const draftPage = await admin.query(products.listAdmin, {
+    paginationOpts: { cursor: null, numItems: 20 },
+    publication: "unpublished",
+  });
+  expect(draftPage.page.map((row) => row.id)).toContain(id);
   for (const operation of [products.publishAdmin, products.unpublishAdmin]) {
     await expect(t.mutation(operation, draft)).rejects.toThrow(
       "UNAUTHENTICATED",
@@ -582,11 +664,27 @@ it("restricts both publication transitions and rejects stale revisions", async (
     );
   }
   await admin.mutation(products.publishAdmin, draft);
+  expect(
+    (
+      await admin.query(products.listAdmin, {
+        paginationOpts: { cursor: null, numItems: 20 },
+        publication: "published",
+      })
+    ).page.map((row) => row.id),
+  ).toContain(id);
   await expect(admin.mutation(products.unpublishAdmin, draft)).rejects.toThrow(
     "STALE_PRODUCT",
   );
   const live = await version(id);
   await admin.mutation(products.unpublishAdmin, live);
+  expect(
+    (
+      await admin.query(products.listAdmin, {
+        paginationOpts: { cursor: null, numItems: 20 },
+        publication: "unpublished",
+      })
+    ).page.map((row) => row.id),
+  ).toContain(id);
   await expect(admin.mutation(products.publishAdmin, live)).rejects.toThrow(
     "STALE_PRODUCT",
   );

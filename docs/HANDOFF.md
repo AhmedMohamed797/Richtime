@@ -2,6 +2,31 @@
 
 ## Current checkpoint
 
+Phase 07.5 accepted locally on 2026-12-13 on `feature/admin-dashboard`.
+Owner visual acceptance passed 8/8. The 07.5C integration verification used
+isolated fixtures; no live database, Cloudinary or network mutation was
+performed.
+
+- Targeted product-management tests passed 19/19, including lifecycle updates
+  and a 5,000-product fixture. Sparse publication/offers/stock results were
+  paged without duplicate or missing matches across all returned pages.
+- Authorization rejects anonymous and other identities; listing DTO remains
+  compact and bounded to 20 rows per requested page.
+- Final validation passed: format, lint, strict typecheck, domain 122/122,
+  backend 37/37 plus 2/2 browser, public-local 37/37, development E2E 43/43,
+  and production preview 26 passed with 17 intentional development-only skips.
+- Build passed with the existing 558.39 kB main-chunk warning tracked for
+  Phase 10.
+- Live catalog load was not part of visual acceptance, and no Phase 07.6 work
+  was started.
+
+Owner visual acceptance should use external Chrome at
+`http://localhost:5173/admin/products`, mobile and desktop, light/dark themes.
+Use only existing approved test data; do not create, edit, publish or delete
+records during this visual pass.
+
+## Previous checkpoint
+
 Phase 07.5B implemented locally on 2026-12-13, uncommitted on
 `feature/admin-dashboard`. It replaces the placeholder product section with an
 Arabic RTL listing backed by `products:listAdmin`, with debounced search,
