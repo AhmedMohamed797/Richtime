@@ -73,6 +73,39 @@ const client = {
     },
   ) {
     const name = getFunctionName(fn);
+    if (name === "media:keepProductUploads") {
+      document.body.dataset.renewed = JSON.stringify(args);
+      return;
+    }
+    if (
+      [
+        "products:publishAdmin",
+        "products:unpublishAdmin",
+        "products:deleteAdmin",
+      ].includes(name)
+    ) {
+      if (
+        !product ||
+        args.id !== product.id ||
+        args.expectedUpdatedAt !== product.updatedAt
+      )
+        throw { data: { code: "STALE_PRODUCT" } };
+      if (document.body.dataset.reject === name)
+        throw { data: { code: "MEDIA_ASSET_NOT_ATTACHABLE" } };
+      document.body.dataset.operation = name;
+      const active = name === "products:publishAdmin";
+      product =
+        name === "products:deleteAdmin"
+          ? null
+          : {
+              ...product,
+              isActive: active,
+              isPublished: active,
+              updatedAt: ++saves,
+            };
+      listeners.forEach((notify) => notify());
+      return;
+    }
     if (name === "media:authorizeUpload") {
       const ticketId = "image-" + ++tickets;
       document.body.dataset.ticket = JSON.stringify(args);
@@ -118,8 +151,8 @@ const client = {
         width: 24,
         height: 24,
       })),
-      isActive: false,
-      isPublished: false,
+      isActive: product?.isActive ?? false,
+      isPublished: product?.isPublished ?? false,
     };
     listeners.forEach((notify) => notify());
     return product.id;

@@ -618,6 +618,31 @@ async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
 
 const PRODUCT_UPLOAD_GRACE_MS = 24 * 60 * 60 * 1000;
 
+// Refresh only the editor's unattached, verified images. Never extend signing
+// or authorization deadlines, change references or revive a deletion request.
+export const keepProductUploads = mutation({
+  args: { assetIds: v.array(v.id("mediaAssets")) },
+  handler: async (ctx, { assetIds }) => {
+    const { userId } = await requireAdmin(ctx);
+    if (assetIds.length > 6) throw new ConvexError({ code: "IMAGE_LIMIT" });
+    const now = Date.now();
+    for (const id of new Set(assetIds)) {
+      const asset = await ctx.db.get("mediaAssets", id);
+      if (
+        !asset ||
+        asset.ownerUserId !== userId ||
+        !canAttachMediaAsset(asset.status, asset.referenceCount) ||
+        asset.referenceType !== undefined ||
+        asset.referenceId !== undefined
+      )
+        throw new ConvexError({ code: "MEDIA_ASSET_NOT_ATTACHABLE" });
+      verifiedImage(asset, userId);
+      if (now - asset.updatedAt >= 60 * 60 * 1000)
+        await ctx.db.patch(id, { updatedAt: now });
+    }
+  },
+});
+
 // Only the exact server-issued upload path is eligible, never a client URL.
 // The deletion worker rechecks references and namespace before provider I/O.
 export const cleanupProductUpload = internalMutation({
@@ -634,11 +659,21 @@ export const cleanupProductUpload = internalMutation({
       asset.referenceType !== undefined ||
       asset.referenceId !== undefined ||
       !["pending", "expired", "failed", "verified"].includes(asset.status) ||
-      now < asset.createdAt + PRODUCT_UPLOAD_GRACE_MS ||
       now <= asset.signatureExpiresAt ||
       now <= asset.authorizationExpiresAt
     )
       return;
+    const lastUse =
+      asset.status === "verified"
+        ? Math.max(asset.createdAt, asset.updatedAt)
+        : asset.createdAt;
+    const due = lastUse + PRODUCT_UPLOAD_GRACE_MS;
+    if (now < due) {
+      await ctx.scheduler.runAt(due, internal.media.cleanupProductUpload, {
+        assetId,
+      });
+      return;
+    }
     const config = requireCloudinaryConfig();
     if (
       asset.cloudName !== config.cloudName ||

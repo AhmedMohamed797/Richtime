@@ -57,7 +57,8 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
         </CardTitle>
         <p className="leading-relaxed text-muted-foreground">
           اختر صور JPG أو PNG أو WebP حتى ١٥ ميجابايت للصورة. يبدأ الضغط والرفع
-          تلقائيًا. احفظ المنتج خلال ٢٤ ساعة للاحتفاظ بالصور الجديدة.
+          تلقائيًا. تُنظّف الصور غير المحفوظة بعد ٢٤ ساعة من آخر تحقق أو تجديد
+          للحماية أثناء فتح المحرّر.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">

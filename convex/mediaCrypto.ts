@@ -74,11 +74,14 @@ export function signCloudinaryUpload(
   folder: string,
   publicId: string,
 ) {
+  const prefix = `${folder}/`;
+  if (!publicId.startsWith(prefix)) throw new Error("MEDIA_PUBLIC_ID_MISMATCH");
+  const uploadPublicId = publicId.slice(prefix.length);
   const params: Record<string, string | number | boolean> = {
     allowed_formats: "jpg,png,webp,jpeg",
     folder,
     overwrite: false,
-    public_id: publicId,
+    public_id: uploadPublicId,
     timestamp,
   };
   const sorted = Object.keys(params)

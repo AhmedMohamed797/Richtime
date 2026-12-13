@@ -681,3 +681,59 @@ it("cleans only expired unreferenced product tickets and preserves active reserv
     referenceCount: 1,
   });
 });
+
+it("extends the 24-hour orphan grace for active editors without extending upload permission", async () => {
+  const { admin, other, t } = await mediaFixture();
+  const ticket = await admin.mutation(api.media.authorizeUpload, {
+    assetType: "product",
+    purpose: "upload",
+  });
+  const assetId = ticket.ticketId;
+  await t.run(({ db }) =>
+    db.patch(assetId, {
+      status: "verified",
+      width: 20,
+      height: 30,
+      bytes: 1200,
+      format: "webp",
+      providerVersion: 1,
+      providerAssetId: "fixture",
+      secureUrl:
+        "https://res.cloudinary.com/fixture/image/upload/v1/" +
+        ticket.publicId +
+        ".webp",
+    }),
+  );
+  const start = Date.now();
+  const hour = 3600000;
+  vi.setSystemTime(start + 23 * hour);
+  const keep = api.media.keepProductUploads;
+  const args = { assetIds: [assetId] };
+  await expect(t.mutation(keep, args)).rejects.toThrow("UNAUTHENTICATED");
+  await expect(other.mutation(keep, args)).rejects.toThrow(
+    "UNAUTHORIZED_ADMIN",
+  );
+  await expect(
+    admin.mutation(keep, { assetIds: Array(7).fill(assetId) }),
+  ).rejects.toThrow("IMAGE_LIMIT");
+  await admin.mutation(keep, args);
+  vi.setSystemTime(start + 24 * hour);
+  await t.mutation(internal.media.cleanupProductUpload, { assetId });
+  expect(await t.query(internal.media.listDeletionRequests, {})).toHaveLength(
+    0,
+  );
+  expect(await t.run(({ db }) => db.get(assetId))).toMatchObject({
+    authorizationExpiresAt: ticket.authorizationExpiresAt,
+    signatureExpiresAt: ticket.signatureExpiresAt,
+    referenceCount: 0,
+    status: "verified",
+  });
+  vi.setSystemTime(start + 47 * hour);
+  await t.mutation(internal.media.cleanupProductUpload, { assetId });
+  expect(await t.query(internal.media.listDeletionRequests, {})).toHaveLength(
+    1,
+  );
+  await expect(admin.mutation(keep, args)).rejects.toThrow(
+    "MEDIA_ASSET_NOT_ATTACHABLE",
+  );
+});

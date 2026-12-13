@@ -96,6 +96,20 @@ export function formIssue(error: unknown): FormIssue {
   const { code, field } = result.data?.data ?? {};
   if (code === "SLUG_TAKEN")
     return { field: "slug", message: "الرابط مستخدم بالفعل. اختر رابطًا آخر." };
+  if (code === "NOT_FOUND" && field === "productSummary")
+    return {
+      field: "root",
+      message: "ملخص المنتج غير موجود. راجع اتساق الكتالوج قبل النشر.",
+    };
+  if (
+    code === "UNAUTHORIZED_ADMIN" ||
+    code === "UNAUTHENTICATED" ||
+    code === "ADMIN_NOT_CONFIGURED"
+  )
+    return {
+      field: "root",
+      message: "تعذّر تأكيد صلاحية الإدارة. تحقّق من تسجيل الدخول.",
+    };
   if (code?.startsWith("MEDIA_") || code === "PRODUCT_HAS_MEDIA")
     return {
       field: "root",
@@ -121,7 +135,7 @@ export function formIssue(error: unknown): FormIssue {
   }
   return {
     field: "root",
-    message: "تعذّر حفظ المنتج. راجع البيانات والصلاحيات وحاول مرة أخرى.",
+    message: "تعذّر تنفيذ العملية. راجع البيانات والصلاحيات وحاول مرة أخرى.",
   };
 }
 

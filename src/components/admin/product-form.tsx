@@ -4,6 +4,11 @@ import { useBeforeUnload, useBlocker, useLocation } from "react-router";
 import { Box, Banknote, ExternalLink, Save } from "lucide-react";
 import { useAdminChrome } from "./admin-chrome";
 import { ProductGallery } from "./product-gallery";
+import {
+  actionCopy,
+  ProductPublication,
+  type ProductAction,
+} from "./product-publication";
 import { useProductGallery, type Gallery } from "./use-product-gallery";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,6 +62,7 @@ export function ProductForm({
   product,
   categories,
   onSave,
+  onAction,
   saved,
 }: {
   product?: AdminProduct;
@@ -65,7 +71,8 @@ export function ProductForm({
     args: ReturnType<typeof productArgs> & { gallery?: Gallery },
     revision?: number,
   ) => Promise<void>;
-  saved: boolean;
+  saved: string;
+  onAction: (action: ProductAction, revision: number) => Promise<void>;
 }) {
   const [base, setBase] = useState(product);
   const {
@@ -87,9 +94,28 @@ export function ProductForm({
   const price = toPiastres(priceText);
   const oldPrice = toPiastres(previousText);
   const pending = useRef(false);
+  const [acting, setActing] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const busy = acting || isSubmitting;
+  const locked = product?.gallery === null;
   const { confirmLogout } = useAdminChrome();
   const location = useLocation();
   const changed = base?.updatedAt !== product?.updatedAt;
+  async function run(action: ProductAction) {
+    if (!base || pending.current || changed || isDirty || busy) return;
+    if (!window.confirm(base.data.name + "\n" + actionCopy[action].confirm))
+      return;
+    pending.current = true;
+    setActing(true);
+    setActionError("");
+    try {
+      await onAction(action, base.updatedAt);
+    } catch (error) {
+      pending.current = false;
+      setActing(false);
+      setActionError(formIssue(error).message);
+    }
+  }
   const confirmLeave = () =>
     !isDirty ||
     window.confirm("ستفقد التغييرات غير المحفوظة. هل تريد المتابعة؟");
@@ -115,11 +141,20 @@ export function ProductForm({
     "aria-describedby": name + "-help",
   });
   async function submit(values: Fields) {
-    if (pending.current || changed || editor.blocked) return;
+    if (pending.current || changed || editor.blocked || locked) return;
     pending.current = true;
     clearErrors();
     try {
       const args = productArgs(values, categories, !!base?.isActive);
+      if (
+        product?.isPublished &&
+        !window.confirm(
+          "ستظهر التعديلات للزوار فورًا، وستُزال الصور المستبدلة أو المحذوفة. هل تريد حفظ التغييرات؟",
+        )
+      ) {
+        pending.current = false;
+        return;
+      }
       await onSave(
         editor.gallery ? { ...args, gallery: editor.gallery } : args,
         base?.updatedAt,
@@ -136,7 +171,7 @@ export function ProductForm({
     <form
       dir="rtl"
       noValidate
-      aria-busy={isSubmitting}
+      aria-busy={busy}
       onSubmit={(event) => {
         event.preventDefault();
         if (!pending.current && !changed) void handleSubmit(submit)(event);
@@ -148,20 +183,38 @@ export function ProductForm({
           {base ? "تعديل المنتج" : "منتج جديد"}
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {base?.isPublished
+          {product?.isPublished
             ? "التغييرات المحفوظة تظهر للزوار مباشرة."
             : base
               ? "لن يغيّر الحفظ حالة نشر المنتج."
               : "سيُحفظ المنتج كمسودة غير منشورة."}
         </p>
-        {!isDirty && (saved || location.state?.created) && (
-          <p role="status" className="font-bold text-success">
-            {saved ? "تم حفظ التغييرات." : "تم حفظ المسودة."}
-          </p>
-        )}
+        {!isDirty &&
+          !changed &&
+          !acting &&
+          !actionError &&
+          (saved || location.state?.created) && (
+            <p role="status" className="font-bold text-success">
+              {saved || "تم حفظ المسودة."}
+            </p>
+          )}
       </header>
+      <ProductPublication
+        product={product}
+        categories={categories}
+        dirty={isDirty}
+        changed={changed}
+        busy={busy}
+        run={run}
+      />
+      {acting && <p role="status">جارٍ تنفيذ العملية…</p>}
+      {actionError && !isDirty && (
+        <p role="alert" className="text-destructive">
+          {actionError}
+        </p>
+      )}
       <fieldset
-        disabled={isSubmitting}
+        disabled={busy || locked}
         className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]"
       >
         <Card>
@@ -351,7 +404,7 @@ export function ProductForm({
         </div>
         <ProductGallery editor={editor} />
       </fieldset>
-      {changed && !isSubmitting && (
+      {changed && !busy && (
         <p role="alert">
           تغيّرت البيانات. حمّل أحدث نسخة قبل الحفظ لتجنب استبدال تعديلات أخرى.
         </p>
@@ -366,7 +419,7 @@ export function ProductForm({
           type="submit"
           className="min-h-11 px-5 font-bold"
           disabled={
-            isSubmitting || changed || editor.blocked || (!!base && !isDirty)
+            busy || locked || changed || editor.blocked || (!!base && !isDirty)
           }
         >
           <Save aria-hidden="true" />
@@ -376,7 +429,7 @@ export function ProductForm({
           type="button"
           variant="outline"
           className="min-h-11"
-          disabled={isSubmitting || (!isDirty && !changed)}
+          disabled={busy || (!isDirty && !changed)}
           onClick={() => {
             if (confirmLeave()) {
               setBase(product);

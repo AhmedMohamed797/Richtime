@@ -57,7 +57,7 @@ export const listAdmin = query({
       icon: categoryFields.icon,
       isActive: v.boolean(),
       sortOrder: v.number(),
-      syncCursor: v.optional(v.string()),
+      syncCursor: v.optional(v.union(v.string(), v.null())),
     }),
   ),
   handler: async (ctx) => {
@@ -78,7 +78,7 @@ export const listAdmin = query({
         icon: row.icon,
         isActive: row.isActive,
         sortOrder: row.sortOrder,
-        ...(row.syncCursor && { syncCursor: row.syncCursor }),
+        syncCursor: row.syncCursor,
       }));
   },
 });

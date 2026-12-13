@@ -184,3 +184,92 @@ test("keeps gallery-only changes unsaved and discards them without a product wri
     page.getByRole("button", { name: "حفظ التغييرات" }),
   ).toBeDisabled();
 });
+
+test("guards publishing, live edits, withdrawal and deletion with two images", async ({
+  page,
+}) => {
+  const file = await openForm(page);
+  await page.route("**/fixture-upload/*", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.route("https://res.cloudinary.com/**", (route) =>
+    route.fulfill({ body: file.buffer, contentType: "image/png" }),
+  );
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const accept = () => page.once("dialog", (dialog) => dialog.accept());
+  const cancel = () => page.once("dialog", (dialog) => dialog.dismiss());
+  await button("حفظ المسودة").click();
+  await expect(button("نشر المنتج")).toBeDisabled();
+  await expect(page.getByText("أضف وصفًا للمنتج.")).toBeVisible();
+  await page.locator("#description").fill("وصف تجريبي");
+  await page.getByLabel("اختيار صور المنتج").setInputFiles([file, file]);
+  await expect(page.getByText(/تم التحقق ·/)).toHaveCount(2);
+  await button("تقديم الصورة 2").click();
+  await expect(button("نشر المنتج")).toBeDisabled();
+  await expect(button("حذف المنتج")).toBeDisabled();
+  await button("حفظ التغييرات").click();
+  await expect(button("نشر المنتج")).toBeEnabled();
+  cancel();
+  await button("نشر المنتج").click();
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-operation",
+    "products:publishAdmin",
+  );
+  await page.evaluate(() => {
+    document.body.dataset.reject = "products:publishAdmin";
+  });
+  accept();
+  await button("نشر المنتج").click();
+  await expect(page.getByRole("alert")).toContainText("الصور");
+  await page.evaluate(() => {
+    delete document.body.dataset.reject;
+  });
+  accept();
+  await button("نشر المنتج").click();
+  await expect(page.getByText("منشور", { exact: true })).toBeVisible();
+  await page.locator("#price").fill("50.25");
+  await expect(button("إلغاء النشر")).toBeDisabled();
+  cancel();
+  await button("حفظ التغييرات").click();
+  await expect(page.locator("#price")).toHaveValue("50.25");
+  accept();
+  await button("حفظ التغييرات").click();
+  await expect(page.getByText("تم حفظ التغييرات.")).toBeVisible();
+  await expect(page.locator("form img").first()).toHaveAttribute(
+    "src",
+    /image-2.png/,
+  );
+  accept();
+  await button("إلغاء النشر").click();
+  await expect(page.getByText("تم إلغاء النشر.")).toBeVisible();
+  await expect(page.locator("form img")).toHaveCount(2);
+  accept();
+  await button("نشر المنتج").click();
+  await expect(button("إلغاء النشر")).toBeVisible();
+  cancel();
+  await button("حذف المنتج").click();
+  await expect(page.getByText("منشور", { exact: true })).toBeVisible();
+  accept();
+  await button("حذف المنتج").click();
+  await expect(page.getByText("تم حذف المنتج.")).toBeVisible();
+  await expect(page.locator("form")).toHaveCount(0);
+});
+
+test("refreshes only temporary images while editing", async ({ page }) => {
+  const file = await openForm(page);
+  await page.route("**/fixture-upload/*", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.getByLabel("اختيار صور المنتج").setInputFiles(file);
+  await expect(page.getByText(/تم التحقق ·/)).toHaveCount(1);
+  await page.evaluate(() => {
+    const future = Date.now() + 7_200_000;
+    Date.now = () => future;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-renewed",
+    JSON.stringify({ assetIds: ["image-1"] }),
+  );
+});

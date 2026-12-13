@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAction, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -48,6 +48,37 @@ export function useProductGallery(product?: AdminProduct) {
   const finalize = useAction(api.mediaNode.finalizeUpload);
   const [slots, setSlots] = useState(() => initial(product));
   const [notice, setNotice] = useState("");
+  const keep = useMutation(api.media.keepProductUploads);
+  const [protectionFailed, setProtectionFailed] = useState(false);
+  const temporary = slots.flatMap((row) =>
+    row.local && row.assetId ? [row.assetId] : [],
+  );
+  const hasTemporary = temporary.length > 0;
+  const refreshProtection = useEffectEvent(async () => {
+    if (!temporary.length) return;
+    try {
+      await keep({ assetIds: temporary });
+      setProtectionFailed(false);
+    } catch {
+      setProtectionFailed(true);
+    }
+  });
+  useEffect(() => {
+    if (!hasTemporary) return;
+    const hour = 60 * 60 * 1000;
+    let lastRefresh = Date.now();
+    const refresh = () => {
+      if (Date.now() - lastRefresh < hour) return;
+      lastRefresh = Date.now();
+      void refreshProtection();
+    };
+    const timer = window.setInterval(refresh, hour);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [hasTemporary]);
   const controllers = useRef(new Set<AbortController>());
   const queue = useRef(Promise.resolve());
   useEffect(() => {
@@ -231,7 +262,11 @@ export function useProductGallery(product?: AdminProduct) {
     primary,
     describe,
     reset,
-    notice,
+    notice:
+      notice ||
+      (hasTemporary && protectionFailed
+        ? "تعذّر تجديد حماية الصور المؤقتة. احفظ المنتج قريبًا أو أعد رفع الصور المنتهية."
+        : ""),
     dirty,
     blocked,
     needsPrimary,

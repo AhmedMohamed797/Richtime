@@ -2,6 +2,48 @@
 
 ## Current checkpoint
 
+Phase 07.4 is ready for local checkpoint on `feature/admin-dashboard`.
+Approved 07.4B checkpoint `4a1e420c493e9847c7e6227cff5af1c03c5bb23e`.
+Phase 07.4C owner-operated verification passed 13/13 on 2026-12-13.
+
+The live retry confirmed Cloudinary `401 Invalid Signature`. Convex now signs
+the exact `public_id` suffix sent in browser FormData, while the full public ID
+remains unchanged for tickets, verification, references and deletion. The media
+regression failed before the fix and passed after it (19/19). No credentials,
+configuration or live catalog state changed during the fix.
+
+- Live evidence: uploads, draft persistence, editing, reorder, publish, live
+  edit, unpublish and deletion passed; cleanup returned zero references,
+  completed deletion requests and exact Cloudinary `404` for both originals.
+- Availability is stock-based (`stock > 0`) and independent of optional purchase
+  links. The admin message is consistent and requires no wording change.
+- Final validation after the signature fix: formatting, lint and strict
+  typecheck passed; domain 120/120; backend 37/37 plus 2/2 browser; public-local
+  37/37; development E2E 41/41; production preview 26 passed with 15 intentional
+  development-only skips. Build passed with the tracked 558.19 kB main-chunk
+  warning for Phase 10. The live 13/13 smoke was owner-approved and both exact
+  Cloudinary originals were confirmed absent.
+
+- `src/components/admin/{product-publication,product-form,product-gallery}.tsx`,
+  `src/pages/admin-product-page.tsx` and `src/lib/product-form.ts` add saved
+  status, eligibility, confirmations, protected revision checks and safe
+  withdrawal even with inconsistent attachments. Dirty forms block actions.
+- `convex/categories.ts` preserves a null synchronization cursor.
+  `convex/media.ts` and `src/components/admin/use-product-gallery.ts` renew
+  temporary verified uploads hourly while the editor runs. Cleanup rechecks
+  the 24-hour window after verification or renewal. Suspended or offline
+  editors may miss renewals. Attached and verifying assets remain protected.
+- Tests changed in `tests/{admin-product-gallery.spec.ts,domain/product-management.test.ts,fixtures/admin-product-router.tsx}`.
+  Added two synthetic PNGs under `tests/fixtures/owner-product/`, PRODUCT_SMOKE,
+  TASKS and this handoff. Domain 119/119, backend 37/37 plus 2/2 browser,
+  public-local 37/37, development 41/41, preview 26 passed with 15 intentional
+  development-only skips. Typecheck, lint, formatting and build passed. Main chunk
+  warning 558.19 kB. Performance comparison passed on resume after Windows
+  fixture cleanup recovery. See TASKS. No billing, push or hosted deployment.
+  Completion commit and Phase 07.5 await owner approval.
+
+## Phase 07.4B verification
+
 Phase 07.4B verified locally on 2026-12-13, uncommitted on
 `feature/admin-dashboard`. Approved 07.4A local checkpoint
 `2bdda2f316e29cba292ab8fe8ff08e574dbb49ae`.

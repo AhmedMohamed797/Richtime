@@ -191,7 +191,32 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       (admin-product-gallery, admin-product-form, image-compression),
       including 360 px dark and 1440 px light. Temporary Playwright config
       removed. Provider responses were simulated and scheduled jobs frozen.
-- [ ] Product listing, publication controls, banner/contact settings.
+- [x] 07.4C Publication controls, live-edit confirmation, deletion, eligibility
+      and active editor protection (2026-12-13, base `4a1e420`). Automated
+      verification passed `npm run typecheck`, `npm run lint`, `npm run build`
+      (558.19 kB main chunk warning), `npm run test:domain` 119/119,
+      `npm run test:backend` 37/37 plus 2/2 browser, `npm run test:public-local`
+      37/37 and `npm run test:e2e` 41/41 development on a temporary Vite port,
+      26 passed and 15 development-only skips in production preview.
+      `npm run test:performance` completed both workloads but failed Windows
+      cleanup with EBUSY. Preserved the raw integrated result, checked every
+      non-generated application input and both fingerprints, stopped the
+      run's orphan executor, removed its fixture and reconstructed the report
+      envelope. `npm run test:performance -- --resume 94e2ce55-0deb-4fce-adc3-a2c97ca08d21`
+      passed the paired comparison. No workload or assertion was changed.
+      `npm run format:check` and `git diff --check` passed.
+- [x] Owner accepted [07.4C live verification](PRODUCT_SMOKE.md): 13/13
+      checks passed. Both synthetic assets were deleted automatically; exact
+      Cloudinary lookups returned 404 and no dangling references remain.
+- [x] Cloudinary signing mismatch fixed and covered by a red/green media
+      regression (19/19). Full public ID preservation is unchanged. No live
+      upload or database mutation was performed during the fix.
+- [x] Final validation passed after the fix: format, lint and strict typecheck;
+      domain 120/120; backend 37/37 plus 2/2 browser; public-local 37/37;
+      development E2E 41/41; production preview 26 passed with 15 intentional
+      development-only skips. Build passed; the 558.19 kB main-chunk warning
+      remains tracked for Phase 10.
+- [ ] Product listing and banner/contact settings.
 
 ## 08 — Storefront
 
@@ -203,6 +228,9 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 10 — Testing/optimization
 
+- [ ] Address the existing main-bundle warning (558.19 kB at the 07.4C
+      checkpoint) through route or dependency optimization after the storefront
+      is complete; preserve behavior and verify every bundle gate.
 - [ ] Unit/integration/security tests; responsive, RTL, accessibility, performance, quota estimates; remove fixtures. Gate: lint/typecheck/tests/build pass; limitations documented.
 
 ## 11 — Production deployment
