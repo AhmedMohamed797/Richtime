@@ -268,7 +268,7 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       was removed and no live data or provider state changed. No live mutation,
       Cloudinary operation, schema change, commit, push or deployment. 07.7 not
       started.
-- [x] 07.7A Website settings backend (2026-12-14, base `ff372cc`). Added the
+- [x] 07.7A Website settings backend approved at `a628703`. Added the
       missing protected `settings.getAdmin` (read of the single `site` row) and
       `settings.saveAdmin` (write through `protectedCatalogMutation`, so
       `requireAdmin` and the catalog-writable gate apply). `saveSettingsDomain`
@@ -283,6 +283,20 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       duplicate guard. `npm run typecheck` and `npm run lint` passed. No UI,
       schema change, live mutation, Cloudinary, full regression, commit or
       deployment. 07.7B not started.
+- [x] 07.7B Website settings UI (2026-12-14, base `a628703`). Arabic RTL form at
+      `/admin/settings` for banner title/alt, phone, WhatsApp, email and dynamic
+      social links, reusing server validators client-side and
+      `settings.saveAdmin` with `expectedUpdatedAt` optimistic concurrency
+      (`STALE_SETTINGS` + reload). Banner uploads reuse the approved media
+      lifecycle (authorize `banner`, direct upload, finalize, reserve as
+      settings/site); the server binds `bannerAssetId` to verified metadata and
+      clears on `null`, with reservation release on abandon/replace and
+      replaced-asset release only after save. Unsaved changes are guarded and
+      submissions are single-flight. Verified `npm run typecheck`, `npm run
+lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
+      at 360 px dark and 1440 px light (temporary config removed). No live
+      mutation, real Cloudinary call, schema change, full regression, commit or
+      deployment. 07.7C not started.
 - [ ] Product listing and banner/contact settings (UI).
 
 ## 08 — Storefront

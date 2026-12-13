@@ -2,28 +2,48 @@
 
 ## Current checkpoint
 
-Phase 07.7A implemented locally on 2026-12-14 on `feature/admin-dashboard`,
-uncommitted. Approved 07.6 checkpoint `ff372cc`.
+Phase 07.7B implemented locally on 2026-12-14 on `feature/admin-dashboard`,
+uncommitted. Approved 07.7A checkpoint `a628703`.
 
-- `convex/settings.ts` adds `settings.getAdmin` (protected read of the single
-  `site` row, including `id` and `updatedAt`) and `settings.saveAdmin` written
-  through `protectedCatalogMutation`, so it enforces `requireAdmin` and the
-  catalog-writable gate before delegating. `settings.getPublic` is unchanged.
-- `convex/catalog.ts` extracts `saveSettingsDomain` from the internal
-  `saveSettings` mutation; both paths run identical logic: duplicate-singleton
-  guard, optional trimming of banner title/email, `phone()` validation for
-  phone and WhatsApp, at most 20 social links and `validateImage` for the banner
-  image. `settingsEmail` and `normalizeSocialLink` were extracted unchanged into
-  `convex/validation.ts`. No schema, UI, environment or Vite change; the public
-  DTO still exposes only banner, contact and social fields.
-- `tests/domain/settings.test.ts` (4/4) covers anonymous/other/missing-config
-  rejection, empty defaults, normalization, public/private separation, clearing
-  optional values, invalid email/phone/WhatsApp/HTTPS links/banner title and
-  image, the 20-link limit, and the duplicate-singleton guard, all on isolated
-  fixtures. Verified `npm run typecheck`, `npm run lint` and targeted
-  `npm run test:domain -- tests/domain/settings.test.ts`. No live mutation,
-  Cloudinary call, full regression, commit, push or deployment. Phase 07.7B was
-  not started.
+- `src/pages/admin-settings-page.tsx` is the Arabic RTL settings form wired at
+  `/admin/settings` (lazy route, nav description updated). It loads
+  `settings.getAdmin`, edits banner title/alt, phone, WhatsApp, email and a
+  dynamic social-link list (add/edit/remove, max 20), and saves through
+  `settings.saveAdmin` with the loaded `expectedUpdatedAt`. Blank optional
+  fields clear their values. Submission is single-flight, server codes map to
+  Arabic messages, stale saves offer a reload of the latest row, and a
+  data-router blocker plus beforeunload guard unsaved changes.
+- Banner upload reuses the approved media lifecycle: `prepareImage`,
+  `media.authorizeUpload` with `assetType: "banner"`, `directUpload`,
+  `mediaNode.finalizeUpload`, then `media.reserveAttachment` with
+  `referenceType: "settings"`, `referenceId: "site"`. `settings.saveAdmin` now
+  accepts `bannerAssetId`/`bannerAlt` and builds the banner image server-side
+  from the verified asset (owner, type and attachability checked with
+  `canAttachMediaAsset`); `bannerAssetId: null` clears it. Unsaved reservations
+  are released on abandon, replacement or retry; replaced saved assets are
+  released only after a successful save. `protectedCatalogMutation` now also
+  passes the admin user ID to handlers; `STALE_SETTINGS` was added to the domain
+  error codes. `getAdmin` returns `bannerAssetId` for owned banners.
+- `src/lib/settings-form.ts` reuses the server validators (`optionalText`,
+  `phone`, `settingsEmail`, `normalizeSocialLink`) client-side so invalid input
+  never reaches the mutation. Domain coverage grew to 5/5 (stale guard, verified
+  banner binding, foreign-asset rejection, banner clearing). Focused Playwright
+  `tests/admin-settings.spec.ts` (360 px dark, 1440 px light) passed 2/2 for
+  prefill, link add/remove, invalid-email blocking, clearing WhatsApp,
+  single-flight save, stale recovery, banner upload/reserve/release payloads,
+  unsaved-navigation blocking and no horizontal overflow, using a temporary
+  config that reused the existing local Vite server and was removed afterwards.
+- Verified `npm run typecheck`, `npm run lint`, targeted domain settings tests
+  (5/5) and the targeted Playwright spec (2/2). No live mutation, real
+  Cloudinary call, schema change, full regression, commit, push or deployment.
+  Phase 07.7C was not started.
+
+## 07.7A checkpoint
+
+Phase 07.7A approved and checkpointed at `a628703`
+(`feat: implement protected website settings management`). It added protected
+`settings.getAdmin`/`saveAdmin` over the shared `saveSettingsDomain` with
+focused domain tests (4/4 targeted at the time).
 
 ## 07.6 acceptance
 

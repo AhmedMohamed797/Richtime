@@ -24,6 +24,7 @@ export type DomainErrorCode =
   | "PRODUCT_HAS_MEDIA"
   | "RESERVED_SLUG"
   | "SLUG_TAKEN"
+  | "STALE_SETTINGS"
   | "TEXT_LENGTH";
 
 export function fail(code: DomainErrorCode, field: string): never {

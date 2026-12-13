@@ -102,6 +102,7 @@ export function protectedCatalogMutation<A extends PropertyValidators, R>(def: {
     ctx: CatalogCtx,
     args: ObjectType<A>,
     media: ReturnType<typeof productMedia>,
+    adminId: Id<"users">,
   ) => R;
 }) {
   return mutation({
@@ -120,6 +121,7 @@ export function protectedCatalogMutation<A extends PropertyValidators, R>(def: {
         },
         args,
         productMedia(ctx, admin.userId),
+        admin.userId,
       );
     },
   });

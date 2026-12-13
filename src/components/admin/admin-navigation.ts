@@ -93,8 +93,7 @@ export const adminNavItems: AdminDestination[] = [
     end: true,
     label: "الإعدادات",
     title: "الإعدادات",
-    description:
-      "إعدادات المتجر غير متاحة بعد. لا يُحفظ أي تغيير من هذه الصفحة.",
+    description: "عناوين التواصل والبنر والروابط الاجتماعية الظاهرة في الموقع.",
     icon: Settings,
   },
 ];

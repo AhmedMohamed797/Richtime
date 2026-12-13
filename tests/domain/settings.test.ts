@@ -38,6 +38,7 @@ async function fixture() {
     t,
     admin: t.withIdentity({ subject: "owner" }),
     other: t.withIdentity({ subject: "other" }),
+    ownerId,
   };
 }
 
@@ -83,7 +84,7 @@ it("normalizes, separates public fields and clears optional values", async () =>
       ],
     },
   });
-  expect(typeof id).toBe("string");
+  expect(typeof id.id).toBe("string");
   expect(await admin.query(settings.getAdmin, {})).toMatchObject({
     bannerTitle: "عروض اليوم",
     phone: "+20 100 123 4567",
@@ -115,9 +116,9 @@ it("normalizes, separates public fields and clears optional values", async () =>
   ]);
 
   const second = await admin.mutation(settings.saveAdmin, { data: {} });
-  expect(second).toBe(id);
+  expect(second.id).toBe(id.id);
   const cleared = await admin.query(settings.getAdmin, {});
-  expect(cleared).toMatchObject({ id });
+  expect(cleared).toMatchObject({ id: id.id });
   expect(cleared?.bannerTitle).toBeUndefined();
   expect(cleared?.bannerImage).toBeUndefined();
   expect(cleared?.phone).toBeUndefined();
@@ -185,4 +186,112 @@ it("fails closed on a duplicate singleton settings row", async () => {
   await expect(
     admin.mutation(settings.saveAdmin, { data: {} }),
   ).rejects.toThrow("DUPLICATE_SETTINGS");
+});
+
+it("guards stale revisions and binds verified banner assets only", async () => {
+  const { t, admin, ownerId } = await fixture();
+  const assetId = await t.run(({ db }) =>
+    db.insert("mediaAssets", {
+      ownerUserId: ownerId,
+      ticketId: "banner-1",
+      publicId: "fixture/banner-1",
+      secureUrl:
+        "https://res.cloudinary.com/fixture/image/upload/v1/banner-1.webp",
+      cloudName: "fixture",
+      environment: "fixture",
+      folder: "fixture",
+      assetType: "banner",
+      purpose: "upload",
+      status: "verified",
+      referenceCount: 0,
+      authorizationExpiresAt: 1,
+      signatureExpiresAt: 1,
+      signatureIssuedAt: 0,
+      providerAssetId: "provider-banner-1",
+      providerVersion: 1,
+      width: 1600,
+      height: 500,
+      bytes: 90000,
+      format: "webp",
+      attemptCount: 0,
+      createdAt: 0,
+      updatedAt: 0,
+    }),
+  );
+  const saved = await admin.mutation(settings.saveAdmin, {
+    data: { bannerTitle: "بنر" },
+    expectedUpdatedAt: null,
+    bannerAssetId: assetId,
+    bannerAlt: "  غلاف المتجر  ",
+  });
+  const row = await admin.query(settings.getAdmin, {});
+  expect(row).toMatchObject({
+    id: saved.id,
+    updatedAt: saved.updatedAt,
+    bannerAssetId: assetId,
+    bannerImage: {
+      publicId: "fixture/banner-1",
+      secureUrl:
+        "https://res.cloudinary.com/fixture/image/upload/v1/banner-1.webp",
+      width: 1600,
+      height: 500,
+      alt: "غلاف المتجر",
+    },
+  });
+  await expect(
+    admin.mutation(settings.saveAdmin, {
+      data: { bannerTitle: "أحدث" },
+      expectedUpdatedAt: 0,
+    }),
+  ).rejects.toThrow("STALE_SETTINGS");
+  expect((await admin.query(settings.getAdmin, {}))?.bannerTitle).toBe("بنر");
+
+  const otherId = await t.run(({ db }) =>
+    db.insert("users", { googleId: "synthetic-foreign", emailVerified: true }),
+  );
+  const foreignId = await t.run(({ db }) =>
+    db.insert("mediaAssets", {
+      ownerUserId: otherId,
+      ticketId: "banner-2",
+      publicId: "fixture/banner-2",
+      secureUrl:
+        "https://res.cloudinary.com/fixture/image/upload/v1/banner-2.webp",
+      cloudName: "fixture",
+      environment: "fixture",
+      folder: "fixture",
+      assetType: "banner",
+      purpose: "upload",
+      status: "verified",
+      referenceCount: 0,
+      authorizationExpiresAt: 1,
+      signatureExpiresAt: 1,
+      signatureIssuedAt: 0,
+      providerAssetId: "provider-banner-2",
+      providerVersion: 1,
+      width: 1600,
+      height: 500,
+      bytes: 90000,
+      format: "webp",
+      attemptCount: 0,
+      createdAt: 0,
+      updatedAt: 0,
+    }),
+  );
+  const current = await admin.query(settings.getAdmin, {});
+  await expect(
+    admin.mutation(settings.saveAdmin, {
+      data: {},
+      expectedUpdatedAt: current?.updatedAt,
+      bannerAssetId: foreignId,
+    }),
+  ).rejects.toThrow("MEDIA_ASSET_NOT_ATTACHABLE");
+
+  await admin.mutation(settings.saveAdmin, {
+    data: {},
+    expectedUpdatedAt: current?.updatedAt,
+    bannerAssetId: null,
+  });
+  expect(
+    (await admin.query(settings.getAdmin, {}))?.bannerImage,
+  ).toBeUndefined();
 });

@@ -49,6 +49,45 @@ let listing: AdminProduct = {
   isPublished: true,
 };
 const listeners = new Set<() => void>();
+// Single settings row for the settings page fixture.
+let settingsRow: {
+  id: string;
+  bannerTitle?: string;
+  bannerImage?: {
+    publicId: string;
+    secureUrl: string;
+    width: number;
+    height: number;
+    alt?: string;
+    isPrimary: boolean;
+    sortOrder: number;
+  };
+  bannerAssetId?: string;
+  phone?: string;
+  whatsappNumber?: string;
+  email?: string;
+  socialLinks?: Array<{ label: string; url: string }>;
+  updatedAt: number;
+} = {
+  id: "settings-1",
+  bannerTitle: "بنر تجريبي",
+  bannerImage: {
+    publicId: "fixture/banner-old",
+    secureUrl:
+      "https://res.cloudinary.com/fixture/image/upload/v1/banner-old.png",
+    width: 1200,
+    height: 400,
+    alt: "بنر المتجر",
+    isPrimary: true,
+    sortOrder: 0,
+  },
+  bannerAssetId: "banner-old-asset",
+  phone: "+20 100 000 0000",
+  whatsappNumber: "01000000000",
+  email: "shop@richtime.example",
+  socialLinks: [{ label: "فيسبوك", url: "https://facebook.com/richtime" }],
+  updatedAt: 7,
+};
 let saves = 0;
 let tickets = 0;
 window.addEventListener("fixture:change", () => {
@@ -82,12 +121,14 @@ const client = {
       ![
         "products:getAdmin",
         "products:listAdmin",
+        "settings:getAdmin",
         "categories:listAdmin",
       ].includes(fn)
     )
       throw Error("Unexpected query");
     return {
       localQueryResult: () => {
+        if (fn === "settings:getAdmin") return settingsRow;
         if (fn === "products:getAdmin")
           return args?.id === listing.id ? listing : product;
         if (fn === "categories:listAdmin") return categories;
@@ -160,12 +201,77 @@ const client = {
       isOffer?: boolean;
       amazonUrl?: string | null;
       jumiaUrl?: string | null;
+      bannerAssetId?: string | null;
+      bannerAlt?: string;
+      referenceType?: string;
+      referenceId?: string;
     },
   ) {
     const name = getFunctionName(fn);
     if (name === "media:keepProductUploads") {
       document.body.dataset.renewed = JSON.stringify(args);
       return;
+    }
+    if (name === "media:reserveAttachment") {
+      document.body.dataset.reserved = String(args.assetId);
+      return { assetId: args.assetId, duplicate: false };
+    }
+    if (name === "media:releaseAttachment") {
+      document.body.dataset.released = String(args.assetId);
+      return;
+    }
+    if (name === "settings:saveAdmin") {
+      const expected = args.expectedUpdatedAt ?? null;
+      if (document.body.dataset.staleSettings === "1") {
+        document.body.dataset.staleSettings = "";
+        settingsRow = { ...settingsRow, updatedAt: settingsRow.updatedAt + 1 };
+        listeners.forEach((notify) => notify());
+        throw { data: { code: "STALE_SETTINGS" } };
+      }
+      if (expected !== settingsRow.updatedAt)
+        throw { data: { code: "STALE_SETTINGS" } };
+      document.body.dataset.settings = JSON.stringify(args);
+      document.body.dataset.settingsCalls = String(
+        Number(document.body.dataset.settingsCalls ?? 0) + 1,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const data = (args as { data?: Record<string, unknown> }).data ?? {};
+      const bannerImage =
+        args.bannerAssetId === null
+          ? undefined
+          : typeof args.bannerAssetId === "string"
+            ? {
+                publicId: "fixture/" + args.bannerAssetId,
+                secureUrl:
+                  "https://res.cloudinary.com/fixture/image/upload/v1/" +
+                  args.bannerAssetId +
+                  ".png",
+                width: 1600,
+                height: 500,
+                alt: args.bannerAlt || undefined,
+                isPrimary: true,
+                sortOrder: 0,
+              }
+            : (data.bannerImage as typeof settingsRow.bannerImage);
+      settingsRow = {
+        ...settingsRow,
+        bannerTitle: data.bannerTitle as string | undefined,
+        bannerImage,
+        bannerAssetId:
+          args.bannerAssetId === null
+            ? undefined
+            : typeof args.bannerAssetId === "string"
+              ? args.bannerAssetId
+              : settingsRow.bannerAssetId,
+        phone: data.phone as string | undefined,
+        whatsappNumber: data.whatsappNumber as string | undefined,
+        email: data.email as string | undefined,
+        socialLinks: data.socialLinks as
+          Array<{ label: string; url: string }> | undefined,
+        updatedAt: settingsRow.updatedAt + 1,
+      };
+      listeners.forEach((notify) => notify());
+      return { id: settingsRow.id, updatedAt: settingsRow.updatedAt };
     }
     if (name === "products:updateCommerceAdmin") {
       if (

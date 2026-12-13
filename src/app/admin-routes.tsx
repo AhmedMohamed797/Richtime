@@ -28,6 +28,11 @@ const AdminProductsPage = lazy(() =>
     default: m.AdminProductsPage,
   })),
 );
+const AdminSettingsPage = lazy(() =>
+  import("@/pages/admin-settings-page").then((m) => ({
+    default: m.AdminSettingsPage,
+  })),
+);
 
 function RouteLoading() {
   return (
@@ -60,6 +65,8 @@ export function adminSectionRoutes({ preview = false } = {}) {
                 <AdminCategoriesPage />
               ) : item.id === "products" && !preview ? (
                 <AdminProductsPage />
+              ) : item.id === "settings" && !preview ? (
+                <AdminSettingsPage />
               ) : item.id === "new-product" && !preview ? (
                 <AdminProductPage />
               ) : (
