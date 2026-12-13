@@ -66,6 +66,11 @@ it("checks the provisioned administrator for every operation", async () => {
   const id = await admin.mutation(products.createAdmin, { data });
   for (const client of [t, other]) {
     const error = client === t ? "UNAUTHENTICATED" : "UNAUTHORIZED_ADMIN";
+    await expect(
+      client.query(products.listAdmin, {
+        paginationOpts: { cursor: null, numItems: 20 },
+      }),
+    ).rejects.toThrow(error);
     await expect(client.query(products.getAdmin, { id })).rejects.toThrow(
       error,
     );
@@ -131,6 +136,94 @@ it("keeps drafts private and synchronizes cards through deletion", async () => {
   await expect(admin.mutation(products.deleteAdmin, { id })).rejects.toThrow(
     "NOT_FOUND",
   );
+});
+
+it("lists compact admin products with filters, search and cursor pagination", async () => {
+  const { t, admin, data } = await fixture();
+  const otherCategory = await t.mutation(internal.catalog.saveCategory, {
+    data: { name: "Other", isActive: true, sortOrder: 1 },
+  });
+  const seed = (
+    name: string,
+    categoryId: typeof data.categoryId,
+    stock: number,
+    isOffer: boolean,
+  ) =>
+    t.mutation(internal.catalog.saveProduct, {
+      data: {
+        ...data,
+        name,
+        categoryId,
+        description: "Synthetic",
+        stock,
+        isOffer,
+        isActive: true,
+        images: [
+          {
+            publicId: `fixture/${stock}-${isOffer ? "offer" : "regular"}`,
+            secureUrl:
+              "https://res.cloudinary.com/richtime-test/image/upload/v1/fixture/image.webp",
+            width: 10,
+            height: 10,
+            sortOrder: 0,
+            isPrimary: true,
+          },
+        ],
+      },
+    });
+  await seed("ألفا منشور", data.categoryId, 2, true);
+  await seed("بيتا مخزون", otherCategory, 0, false);
+  await admin.mutation(products.createAdmin, {
+    data: {
+      ...data,
+      name: "جاما مسودة",
+      description: "",
+      stock: 5,
+      isOffer: false,
+    },
+  });
+
+  const first = await admin.query(products.listAdmin, {
+    paginationOpts: { cursor: null, numItems: 1 },
+  });
+  expect(first.page).toHaveLength(1);
+  expect(first.page[0]).toMatchObject({
+    name: expect.any(String),
+    price: expect.any(Number),
+    stock: expect.any(Number),
+    category: {
+      id: expect.any(String),
+      name: expect.any(String),
+      slug: expect.any(String),
+    },
+  });
+  expect(first.page[0]).not.toHaveProperty("colors");
+  expect(first.page[0]).not.toHaveProperty("amazonUrl");
+
+  const filtered = await admin.query(products.listAdmin, {
+    paginationOpts: { cursor: null, numItems: 20 },
+    search: "ألفا",
+    publication: "published",
+    stock: "in_stock",
+    offers: "offers",
+  });
+  expect(filtered.page).toHaveLength(1);
+  expect(filtered.page[0]).toMatchObject({
+    name: "ألفا منشور",
+    isPublished: true,
+    isOffer: true,
+    available: true,
+  });
+
+  const drafts = await admin.query(products.listAdmin, {
+    paginationOpts: { cursor: null, numItems: 20 },
+    publication: "unpublished",
+  });
+  expect(drafts.page).toHaveLength(1);
+  expect(drafts.page[0]).toMatchObject({
+    status: "draft",
+    isPublished: false,
+  });
 });
 
 it("enforces slug, reference and field rules atomically", async () => {

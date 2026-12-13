@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+Phase 07.5A implemented locally on 2026-12-13, uncommitted on
+`feature/admin-dashboard`. It adds one protected admin product-list query with
+server cursor pagination, indexed publication/category/offers paths, Arabic
+name search, stock/publication/offers filters and newest/oldest sorting.
+Published and unpublished products are both listed. Listing DTOs are compact
+and expose primary image, price, stock, category and publication status only.
+
+- `convex/products.ts` enforces `requireAdmin` and uses existing product indexes
+  and search index; no UI or live catalog mutation was added.
+- Targeted authorization, filter, search, pagination and compact-DTO coverage
+  was added to `tests/domain/product-management.test.ts`.
+- Typecheck and lint passed. Targeted product-management tests passed 18/18.
+  Phase 07.5B is not started.
+
+## Previous checkpoint
+
 Phase 07.4 is ready for local checkpoint on `feature/admin-dashboard`.
 Approved 07.4B checkpoint `4a1e420c493e9847c7e6227cff5af1c03c5bb23e`.
 Phase 07.4C owner-operated verification passed 13/13 on 2026-12-13.

@@ -222,6 +222,216 @@ export const getAdmin = query({
   },
 });
 
+const adminListingItem = v.object({
+  id: v.id("products"),
+  name: v.string(),
+  slug: v.string(),
+  price: v.number(),
+  oldPrice: v.optional(v.number()),
+  stock: v.number(),
+  isPublished: v.boolean(),
+  isActive: v.boolean(),
+  status: v.union(v.literal("published"), v.literal("draft")),
+  isOffer: v.boolean(),
+  available: v.boolean(),
+  category: v.object({
+    id: v.id("categories"),
+    name: v.string(),
+    slug: v.string(),
+  }),
+  primaryImage: v.optional(
+    v.object({
+      url: v.string(),
+      alt: v.optional(v.string()),
+      width: v.number(),
+      height: v.number(),
+    }),
+  ),
+});
+
+export const listAdmin = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    search: v.optional(v.string()),
+    categoryId: v.optional(v.id("categories")),
+    publication: v.optional(
+      v.union(
+        v.literal("all"),
+        v.literal("published"),
+        v.literal("unpublished"),
+      ),
+    ),
+    stock: v.optional(
+      v.union(
+        v.literal("all"),
+        v.literal("in_stock"),
+        v.literal("out_of_stock"),
+      ),
+    ),
+    offers: v.optional(
+      v.union(v.literal("all"), v.literal("offers"), v.literal("not_offers")),
+    ),
+    sort: v.optional(v.union(v.literal("newest"), v.literal("oldest"))),
+  },
+  returns: paginationResultValidator(adminListingItem),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const publication = args.publication ?? "all";
+    const stock = args.stock ?? "all";
+    const offers = args.offers ?? "all";
+    const sort = args.sort ?? "newest";
+    const term = args.search?.trim();
+    const categoryId = args.categoryId;
+    let page;
+    if (term) {
+      const normalized = normalizeName(term);
+      if (!normalized) {
+        page = await ctx.db
+          .query("products")
+          .withIndex("by_creation_time")
+          .order(sort === "oldest" ? "asc" : "desc")
+          .paginate(args.paginationOpts);
+      } else if (categoryId) {
+        page = await ctx.db
+          .query("products")
+          .withSearchIndex("search_name", (q) => {
+            const match = q.search("normalizedName", normalized);
+            if (publication === "published")
+              return match.eq("isPublished", true).eq("categoryId", categoryId);
+            if (publication === "unpublished")
+              return match
+                .eq("isPublished", false)
+                .eq("categoryId", categoryId);
+            return match.eq("categoryId", categoryId);
+          })
+          .paginate(args.paginationOpts);
+      } else if (publication === "published") {
+        page = await ctx.db
+          .query("products")
+          .withSearchIndex("search_name", (q) =>
+            q.search("normalizedName", normalized).eq("isPublished", true),
+          )
+          .paginate(args.paginationOpts);
+      } else if (publication === "unpublished") {
+        page = await ctx.db
+          .query("products")
+          .withSearchIndex("search_name", (q) =>
+            q.search("normalizedName", normalized).eq("isPublished", false),
+          )
+          .paginate(args.paginationOpts);
+      } else {
+        page = await ctx.db
+          .query("products")
+          .withSearchIndex("search_name", (q) =>
+            q.search("normalizedName", normalized),
+          )
+          .paginate(args.paginationOpts);
+      }
+    } else if (categoryId && publication !== "all") {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_category_published", (q) =>
+          q
+            .eq("categoryId", categoryId)
+            .eq("isPublished", publication === "published"),
+        )
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    } else if (categoryId) {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_category", (q) => q.eq("categoryId", categoryId))
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    } else if (offers === "offers" && publication !== "all") {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_offer_published", (q) =>
+          q.eq("isOffer", true).eq("isPublished", publication === "published"),
+        )
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    } else if (offers === "offers") {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_creation_time")
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    } else if (publication === "published") {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_published", (q) => q.eq("isPublished", true))
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    } else if (publication === "unpublished") {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_published", (q) => q.eq("isPublished", false))
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    } else {
+      page = await ctx.db
+        .query("products")
+        .withIndex("by_creation_time")
+        .order(sort === "oldest" ? "asc" : "desc")
+        .paginate(args.paginationOpts);
+    }
+
+    const categoryRows = new Map<
+      string,
+      {
+        id: (typeof page.page)[number]["categoryId"];
+        name: string;
+        slug: string;
+      }
+    >();
+    const filtered = [];
+    for (const p of page.page) {
+      if (stock === "in_stock" && p.stock <= 0) continue;
+      if (stock === "out_of_stock" && p.stock > 0) continue;
+      if (offers === "offers" && !p.isOffer) continue;
+      if (offers === "not_offers" && p.isOffer) continue;
+      let category = categoryRows.get(p.categoryId);
+      if (!category) {
+        const row = await ctx.db.get("categories", p.categoryId);
+        if (!row) continue;
+        category = { id: row._id, name: row.name, slug: row.slug };
+        categoryRows.set(p.categoryId, category);
+      }
+      const primary = [...p.images]
+        .sort((left, right) => left.sortOrder - right.sortOrder)
+        .find((image) => image.isPrimary);
+      filtered.push({
+        id: p._id,
+        name: p.name,
+        slug: p.slug,
+        price: p.price,
+        oldPrice: p.oldPrice,
+        stock: p.stock,
+        isPublished: p.isPublished,
+        isActive: p.isActive,
+        status: p.isPublished ? ("published" as const) : ("draft" as const),
+        isOffer: p.isOffer,
+        available: p.stock > 0,
+        category,
+        primaryImage: primary
+          ? {
+              url: primary.secureUrl,
+              alt: primary.alt,
+              width: primary.width,
+              height: primary.height,
+            }
+          : undefined,
+      });
+    }
+    return {
+      page: filtered,
+      isDone: page.isDone,
+      continueCursor: page.continueCursor,
+    };
+  },
+});
+
 const paging = { paginationOpts: paginationOptsValidator };
 const result = paginationResultValidator(productSummary);
 export const listLatest = query({
