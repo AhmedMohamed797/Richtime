@@ -2,6 +2,31 @@
 
 ## Current checkpoint
 
+Phase 07.6A implemented locally on 2026-12-14 on `feature/admin-dashboard`,
+uncommitted. Approved base checkpoint `97a56ef`.
+
+- `convex/products.ts` adds `products.updateCommerceAdmin`, the only missing
+  protected commerce operation. It applies a revision-checked partial patch to
+  price, oldPrice (null clears), stock, isOffer and optional Amazon/Jumia links,
+  leaving name, description, category, gallery and publication status intact.
+  It reuses `productMedia`, `requirePublicationContext`, `normalizeProduct` and
+  `saveProductDomain`, so integer piastres, oldPrice > price, HTTPS marketplace
+  hosts and summary/grant synchronization are unchanged. Stock-based
+  availability, zero-stock link suppression and the virtual offers flag remain
+  as before. Existing `listAdmin`, `getAdmin` and publish/unpublish/delete were
+  reused; no schema, UI, media or public API change.
+- `tests/domain/product-management.test.ts` extends the authorization sweep to
+  the new mutation and adds two focused tests: published price/oldPrice
+  clearing, stock and offer patches with summary/grant/`listOffers`
+  consistency, and rejection of invalid integers, discounts, URLs, stale
+  revisions and missing products.
+- Verified `npm run typecheck`, `npm run lint` and targeted
+  `npm run test:domain -- tests/domain/product-management.test.ts` (21/21).
+  No live database mutation, Cloudinary call, build, full regression, commit,
+  push or deployment. Phase 07.6B was not started.
+
+## Previous checkpoint
+
 Phase 07.5 accepted locally on 2026-12-13 on `feature/admin-dashboard`.
 Owner visual acceptance passed 8/8. The 07.5C integration verification used
 isolated fixtures; no live database, Cloudinary or network mutation was
@@ -25,7 +50,7 @@ Owner visual acceptance should use external Chrome at
 Use only existing approved test data; do not create, edit, publish or delete
 records during this visual pass.
 
-## Previous checkpoint
+## Earlier checkpoint
 
 Phase 07.5B implemented locally on 2026-12-13, uncommitted on
 `feature/admin-dashboard`. It replaces the placeholder product section with an

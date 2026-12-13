@@ -113,6 +113,64 @@ export const unpublishAdmin = protectedCatalogMutation({
   },
 });
 
+// Partial commerce edits keep the rest of the draft untouched. Passing null
+// clears an optional field; omitting it preserves the current value.
+const commerceArgs = {
+  id: v.id("products"),
+  expectedUpdatedAt: v.number(),
+  price: v.optional(v.number()),
+  oldPrice: v.optional(v.union(v.number(), v.null())),
+  stock: v.optional(v.number()),
+  isOffer: v.optional(v.boolean()),
+  amazonUrl: v.optional(v.union(v.string(), v.null())),
+  jumiaUrl: v.optional(v.union(v.string(), v.null())),
+};
+
+export const updateCommerceAdmin = protectedCatalogMutation({
+  args: commerceArgs,
+  handler: async (ctx, args, media) => {
+    const previous = await ctx.db.get("products", args.id);
+    if (!previous) fail("NOT_FOUND", "product");
+    const change = await media(previous, undefined, args.expectedUpdatedAt);
+    const current = editableFields(previous);
+    const draft = {
+      ...current,
+      price: args.price ?? current.price,
+      oldPrice:
+        args.oldPrice === null
+          ? undefined
+          : (args.oldPrice ?? current.oldPrice),
+      stock: args.stock ?? current.stock,
+      isOffer: args.isOffer ?? current.isOffer,
+      amazonUrl:
+        args.amazonUrl === null
+          ? undefined
+          : (args.amazonUrl ?? current.amazonUrl),
+      jumiaUrl:
+        args.jumiaUrl === null
+          ? undefined
+          : (args.jumiaUrl ?? current.jumiaUrl),
+    };
+    if (previous.isActive) await requirePublicationContext(ctx, previous);
+    await saveProductDomain(ctx, previous, {
+      ...draft,
+      images: change.images,
+      isActive: previous.isActive,
+    });
+    await change.commit(args.id);
+    const saved = await ctx.db.get("products", args.id);
+    return {
+      id: args.id,
+      updatedAt: saved?.updatedAt ?? previous.updatedAt,
+      price: saved?.price ?? draft.price,
+      oldPrice: saved?.oldPrice,
+      stock: saved?.stock ?? draft.stock,
+      available: (saved?.stock ?? draft.stock) > 0,
+      isOffer: saved?.isOffer ?? draft.isOffer,
+    };
+  },
+});
+
 export const updateAdmin = protectedCatalogMutation({
   args: { ...editArgs, ...draftArgs },
   handler: async (

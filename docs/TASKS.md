@@ -229,6 +229,18 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       sparse matches. Complete validation passed; build retained the 558.39 kB
       warning for Phase 10. No live mutations or Cloudinary operations.
 - [x] Owner visual acceptance passed 8/8 in external Chrome on 2026-12-13.
+- [x] 07.6A Offers, stock and pricing backend (2026-12-14, base `97a56ef`).
+      Added protected `products.updateCommerceAdmin`: a revision-checked,
+      transactional partial patch for price, oldPrice (nullable), stock,
+      isOffer and optional Amazon/Jumia links. It reuses the existing media
+      guard, publication context, `normalizeProduct`/`saveProductDomain`
+      validators and the summary/grant projection, so integer piastres,
+      oldPrice > price, HTTPS marketplace hosts, stock-based availability
+      and virtual offers stay unchanged. Focused authorization, validation,
+      stale-revision, missing-product and projection/offers consistency tests
+      were added. `npm run typecheck` and `npm run lint` passed; targeted
+      `npm run test:domain -- tests/domain/product-management.test.ts` passed
+      21/21. No UI, live database, Cloudinary, full regression or 07.6B work.
 - [ ] Product listing and banner/contact settings.
 
 ## 08 — Storefront

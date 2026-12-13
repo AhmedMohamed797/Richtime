@@ -80,6 +80,13 @@ it("checks the provisioned administrator for every operation", async () => {
     await expect(
       client.mutation(products.updateAdmin, { id, data }),
     ).rejects.toThrow(error);
+    await expect(
+      client.mutation(products.updateCommerceAdmin, {
+        id,
+        expectedUpdatedAt: 0,
+        stock: 1,
+      }),
+    ).rejects.toThrow(error);
     await expect(client.mutation(products.deleteAdmin, { id })).rejects.toThrow(
       error,
     );
@@ -807,6 +814,146 @@ it("validates live edits, suppresses links at zero stock and deletes atomically"
   expect(await t.query(internal.media.listDeletionRequests, {})).toHaveLength(
     1,
   );
+});
+
+it("applies offer, stock and price patches without replacing live content", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const fields = {
+    ...data,
+    description: "Synthetic",
+    oldPrice: 140,
+    isOffer: false,
+    amazonUrl: "https://www.amazon.eg/fixture",
+    jumiaUrl: "https://jumia.com.eg/fixture",
+  };
+  const id = await admin.mutation(products.createAdmin, {
+    data: fields,
+    gallery: [a.item],
+  });
+  await admin.mutation(products.publishAdmin, await version(id));
+  const before = await snapshot(id);
+  const slug = before.product!.slug;
+  const detail = () => t.query(products.getBySlug, { slug });
+  const offers = () =>
+    t.query(products.listOffers, {
+      paginationOpts: { cursor: null, numItems: 10 },
+    });
+
+  expect((await offers()).page).toEqual([]);
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...(await version(id)),
+    price: 120,
+    oldPrice: null,
+    stock: 3,
+    isOffer: true,
+  });
+  const updated = await snapshot(id);
+  expect(updated.product).toMatchObject({
+    name: fields.name.trim(),
+    description: fields.description,
+    images: before.product?.images,
+    price: 120,
+    stock: 3,
+    isOffer: true,
+    isPublished: true,
+  });
+  expect(updated.product?.oldPrice).toBeUndefined();
+  expect(updated.summary).toMatchObject({
+    _id: before.summary?._id,
+    price: 120,
+    isOffer: true,
+    available: true,
+  });
+  expect(updated.summary?.oldPrice).toBeUndefined();
+  expect(updated.grant).toMatchObject({ productId: id });
+  expect(updated.summary?.grantId).toBe(updated.grant?._id);
+  expect(await detail()).toMatchObject({
+    price: 120,
+    stock: 3,
+    available: true,
+    amazonUrl: fields.amazonUrl,
+    jumiaUrl: fields.jumiaUrl,
+  });
+  expect((await offers()).page.map((p) => p.id)).toEqual([id]);
+
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...(await version(id)),
+    stock: 0,
+    oldPrice: 150,
+  });
+  expect(await snapshot(id)).toMatchObject({
+    product: { stock: 0, oldPrice: 150, isPublished: true },
+    summary: { price: 120, available: false, isOffer: true },
+  });
+  expect((await snapshot(id)).grant).not.toBeNull();
+  expect(await detail()).toMatchObject({ stock: 0, available: false });
+  expect((await detail())?.amazonUrl).toBeUndefined();
+  expect((await detail())?.jumiaUrl).toBeUndefined();
+  expect((await offers()).page.map((p) => p.id)).toEqual([id]);
+
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...(await version(id)),
+    amazonUrl: null,
+    jumiaUrl: null,
+  });
+  expect((await snapshot(id)).product).toMatchObject({
+    stock: 0,
+    isOffer: true,
+  });
+});
+
+it("rejects invalid commerce patches, stale revisions and missing products", async () => {
+  const { t, admin, data, snapshot } = await mediaFixture();
+  const id = await admin.mutation(products.createAdmin, { data });
+  const before = await snapshot(id);
+  const current = await admin.query(products.getAdmin, { id });
+  for (const invalid of [
+    { price: -1 },
+    { price: 1.5 },
+    { stock: -1 },
+    { stock: 0.5 },
+    { price: 100, oldPrice: 100 },
+    { oldPrice: 1 },
+    { amazonUrl: "https://amazon.eg.invalid/fixture" },
+    { jumiaUrl: "http://jumia.com.eg/fixture" },
+  ]) {
+    await expect(
+      admin.mutation(products.updateCommerceAdmin, {
+        id,
+        expectedUpdatedAt: current!.updatedAt,
+        ...invalid,
+      }),
+    ).rejects.toThrow();
+  }
+  expect(await snapshot(id)).toEqual(before);
+
+  const revision = await admin.query(products.getAdmin, { id });
+  await admin.mutation(products.updateCommerceAdmin, {
+    id,
+    expectedUpdatedAt: revision!.updatedAt,
+    stock: 2,
+  });
+  await expect(
+    admin.mutation(products.updateCommerceAdmin, {
+      id,
+      expectedUpdatedAt: revision!.updatedAt,
+      stock: 1,
+    }),
+  ).rejects.toThrow("STALE_PRODUCT");
+  expect((await snapshot(id)).product?.stock).toBe(2);
+
+  await admin.mutation(products.deleteAdmin, { id });
+  await expect(
+    admin.mutation(products.updateCommerceAdmin, {
+      id,
+      expectedUpdatedAt: 0,
+      stock: 1,
+    }),
+  ).rejects.toThrow("NOT_FOUND");
+  expect(await t.query(products.listOffers, {
+    paginationOpts: { cursor: null, numItems: 10 },
+  })).toMatchObject({ page: [] });
 });
 
 it("withdraws a product even if its media verification has broken", async () => {
