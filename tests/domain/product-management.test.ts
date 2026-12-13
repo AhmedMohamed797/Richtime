@@ -3,13 +3,14 @@ import { defineSchema, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { afterEach, expect, it, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
+import type { Doc, Id } from "../../convex/_generated/dataModel";
 import schema from "../../convex/schema";
 import { grantFor, summaryFor } from "../../convex/summaryProjection";
 
 const modules = import.meta.glob("../../convex/**/*.ts");
 const products = api.products;
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
@@ -232,4 +233,199 @@ it("blocks a reserved asset even with an empty gallery", async () => {
   await expect(
     admin.mutation(products.deleteAdmin, { id }),
   ).rejects.toThrow("PRODUCT_HAS_MEDIA");
+});
+
+async function mediaFixture() {
+  // Leave all scheduled provider actions frozen.
+  vi.useFakeTimers();
+  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "fixture");
+  vi.stubEnv("CLOUDINARY_UPLOAD_FOLDER", "fixture");
+  vi.stubEnv("CLOUDINARY_API_KEY", "unused");
+  vi.stubEnv("CLOUDINARY_API_SECRET", "unused");
+  const base = await fixture();
+  const { t, admin, ownerUserId } = base;
+  let serial = 0;
+  async function upload(overrides: Partial<Doc<"mediaAssets">> = {}) {
+    const ticketId = String(++serial);
+    const publicId = "fixture/" + ticketId;
+    const secureUrl =
+      "https://res.cloudinary.com/fixture/image/upload/v1/" + publicId + ".webp";
+    const assetId = await t.run(({ db }) =>
+      db.insert("mediaAssets", {
+        ownerUserId,
+        ticketId,
+        publicId,
+        secureUrl,
+        cloudName: "fixture",
+        environment: "fixture",
+        folder: "fixture",
+        assetType: "product",
+        purpose: "upload",
+        status: "verified",
+        referenceCount: 0,
+        authorizationExpiresAt: 1,
+        signatureExpiresAt: 1,
+        signatureIssuedAt: 0,
+        providerAssetId: "provider-" + ticketId,
+        providerVersion: 1,
+        width: 100,
+        height: 50,
+        bytes: 1200,
+        format: "webp",
+        attemptCount: 0,
+        createdAt: 0,
+        updatedAt: 0,
+        ...overrides,
+      }),
+    );
+    return {
+      assetId, publicId, secureUrl,
+      item: { assetId, isPrimary: true },
+      read: () => t.run(({ db }) => db.get("mediaAssets", assetId)),
+    };
+  }
+  async function version(id: Id<"products">) {
+    const row = await admin.query(products.getAdmin, { id });
+    if (!row) throw new Error("Missing fixture");
+    return { id, expectedUpdatedAt: row.updatedAt };
+  }
+  return { ...base, upload, version };
+}
+
+it("binds verified images, reorders the primary and protects direct access", async () => {
+  const { t, admin, other, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const b = await upload();
+  const gallery = [a.item, { ...b.item, isPrimary: false }];
+  await expect(other.mutation(products.createAdmin, { data, gallery }))
+    .rejects.toThrow("UNAUTHORIZED_ADMIN");
+  const id = await admin.mutation(products.createAdmin, { data, gallery });
+  expect(await a.read()).toMatchObject({
+    referenceId: id, referenceCount: 1, status: "attached",
+  });
+  await expect(admin.mutation(api.media.releaseAttachment, { assetId: a.assetId }))
+    .rejects.toThrow("MEDIA_ASSET_REFERENCED");
+  await expect(admin.mutation(api.media.requestDeletion, { publicId: a.publicId }))
+    .rejects.toThrow("MEDIA_ASSET_REFERENCED");
+  await admin.mutation(products.updateAdmin, {
+    ...await version(id), data,
+    gallery: [b.item, { ...a.item, isPrimary: false }],
+  });
+  const row = await snapshot(id);
+  expect(row.product?.images.map((i) => i.sortOrder)).toEqual([0, 1]);
+  expect(row.summary?.thumbnailUrl).toBe(b.secureUrl);
+  expect(row.grant).toBeNull();
+  expect(await t.query(products.getByIds, { ids: [id] })).toEqual([]);
+  expect((await a.read())?.referenceCount).toBe(1);
+});
+
+it("queues detached assets once on removal and draft deletion", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const b = await upload();
+  const id = await admin.mutation(products.createAdmin, {
+    data, gallery: [a.item, { ...b.item, isPrimary: false }],
+  });
+  await admin.mutation(products.updateAdmin, {
+    ...await version(id), data, gallery: [b.item],
+  });
+  expect(await a.read()).toMatchObject({ status: "deleting", referenceCount: 0 });
+  expect((await b.read())?.status).toBe("attached");
+  expect(await admin.mutation(api.media.requestDeletion, { publicId: a.publicId }))
+    .toMatchObject({ duplicate: true });
+  await admin.mutation(products.deleteAdmin, await version(id));
+  expect(await snapshot(id)).toEqual({ product: null, summary: null, grant: null });
+  const requests = await t.query(internal.media.listDeletionRequests, {});
+  expect(requests).toHaveLength(2);
+  const retry = { requestId: requests[1]!._id };
+  expect(await t.query(internal.media.listDeletionRequests, retry))
+    .toEqual([requests[1]]);
+  await t.mutation(internal.media.failDeletion, { ...retry, code: "fixture" });
+  expect(await t.query(internal.media.listDeletionRequests, retry)).toEqual([]);
+  vi.setSystemTime(Date.now() + 300_001);
+  expect(await t.query(internal.media.listDeletionRequests, retry))
+    .toMatchObject([{ status: "pending", retryCount: 1 }]);
+  const request = requests[0]!;
+  const args = { id: request._id };
+  expect(await t.query(internal.media.canProcessDeletion, args)).toBe(true);
+  await t.run(({ db }) => db.patch(request.assetId, { referenceCount: 1 }));
+  expect(await t.query(internal.media.canProcessDeletion, args)).toBe(false);
+});
+
+it("replaces a published primary atomically and refuses incomplete edits", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const b = await upload({ purpose: "replacement", replacementOf: a.assetId });
+  const fields = { ...data, description: "Synthetic" };
+  const id = await admin.mutation(products.createAdmin, {
+    data: fields, gallery: [a.item],
+  });
+  const draft = (await snapshot(id)).product!;
+  await t.mutation(internal.catalog.saveProduct, {
+    id, data: { ...fields, images: draft.images, isActive: true },
+  });
+  const before = await snapshot(id);
+  const args = { ...await version(id), data: fields };
+  await expect(admin.mutation(products.deleteAdmin, await version(id)))
+    .rejects.toThrow("PRODUCT_NOT_DRAFT");
+  await expect(admin.mutation(products.updateAdmin, { ...args, gallery: [] }))
+    .rejects.toThrow("INCOMPLETE_PRODUCT");
+  expect(await snapshot(id)).toEqual(before);
+  expect((await a.read())?.status).toBe("attached");
+  await admin.mutation(products.updateAdmin, { ...args, gallery: [b.item] });
+  const after = await snapshot(id);
+  expect(after.summary?.thumbnailUrl).toBe(b.secureUrl);
+  expect(after.grant?._id).not.toBe(before.grant?._id);
+  expect(await t.query(products.getByIds, { ids: [id] })).toHaveLength(1);
+  expect((await a.read())?.status).toBe("deleting");
+  expect((await b.read())?.referenceId).toBe(id);
+});
+
+it("rejects foreign, invalid, unverified, duplicate and excess images", async () => {
+  const { t, admin, data, upload } = await mediaFixture();
+  const ownerUserId = await t.run(({ db }) =>
+    db.insert("users", { googleId: "foreign", emailVerified: true }),
+  );
+  const good = await upload();
+  for (const bad of [
+    await upload({ ownerUserId }),
+    await upload({ status: "pending" }),
+    await upload({ status: "deleting" }),
+    await upload({ environment: "elsewhere" }),
+    await upload({ assetType: "category" }),
+    await upload({ width: 0 }),
+    await upload({ secureUrl: "https://fixture.invalid/bad" }),
+    await upload({ secureUrl: good.secureUrl }),
+    await upload({ purpose: "replacement", replacementOf: "other" }),
+    good,
+  ]) {
+    const gallery = [good.item, { ...bad.item, isPrimary: false }];
+    await expect(admin.mutation(products.createAdmin, { data, gallery }))
+      .rejects.toThrow();
+  }
+  expect((await good.read())?.status).toBe("verified");
+  const gallery = [good.item];
+  for (let n = 1; n < 7; n++)
+    gallery.push({ ...(await upload()).item, isPrimary: false });
+  await expect(admin.mutation(products.createAdmin, { data, gallery }))
+    .rejects.toThrow("IMAGE_LIMIT");
+  await admin.mutation(products.createAdmin, { data, gallery: gallery.slice(0, 6) });
+});
+
+it("serializes competing claims and rejects stale gallery changes", async () => {
+  const { admin, data, upload, version } = await mediaFixture();
+  const a = await upload();
+  const b = await upload();
+  const create = () => admin.mutation(products.createAdmin, { data, gallery: [a.item] });
+  const claims = await Promise.allSettled([create(), create()]);
+  expect(claims.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  const winner = claims.find((r) => r.status === "fulfilled")!;
+  const args = { ...await version(winner.value), data };
+  const changes = await Promise.allSettled([a, b].map((asset) =>
+    admin.mutation(products.updateAdmin, { ...args, gallery: [asset.item] }),
+  ));
+  expect(changes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  await expect(admin.mutation(products.deleteAdmin, {
+    id: args.id, expectedUpdatedAt: args.expectedUpdatedAt,
+  })).rejects.toThrow("STALE_PRODUCT");
 });

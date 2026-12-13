@@ -148,7 +148,14 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       locks, public visibility and summary/grant integrity. `npm run typecheck`
       and `npm run lint` passed. `npm run test:domain` passed 106/106 across
       nine files after a sandbox spawn denial and a session fixture fix.
-- [ ] Product management UI, media lifecycle, multiple images/primary, offers/publication controls and banner/contact settings.
+- [x] 07.3B Product gallery integration (2026-12-13, approved 07.3A
+      checkpoint `201af77`). Protected transactional attachment, order,
+      primary selection, replacement, removal, draft deletion and queued
+      cleanup. Five new synthetic tests cover owner checks, invalid assets,
+      six-image limit, concurrency, publication and deletion retries.
+      `npm run typecheck`, `npm run lint` and `npm run test:domain` passed
+      (111/111 in nine files). No provider calls or linked data changes.
+- [ ] Product management UI, offers/publication controls and banner/contact settings.
 
 ## 08 — Storefront
 

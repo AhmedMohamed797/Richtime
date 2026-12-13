@@ -2,6 +2,27 @@
 
 ## Current checkpoint
 
+Phase 07.3B verified locally on 2026-12-13, uncommitted on
+`feature/admin-dashboard`. Approved 07.3A local checkpoint
+`201af77367224b8692efcd7e0458313662bea0d4`.
+
+- `convex/{products,catalog,catalogDomain,media,mediaNode}.ts` integrate
+  ordered galleries with protected product writes and the existing projection
+  transaction. Create/update accept an optional gallery of asset IDs, primary
+  flags and alt text. Omission preserves images on update. Use the latest
+  `getAdmin.updatedAt` as `expectedUpdatedAt` for gallery updates and edits
+  or deletion with media. Only drafts can be deleted. Unmatched legacy
+  references require reconciliation. Standalone product reserve/release is blocked.
+- Detached assets enter the deletion queue atomically. Each scheduled job
+  targets one request, rechecks references and retries provider failures up
+  to three total attempts. Review failed requests manually.
+- `tests/domain/product-management.test.ts`, HANDOFF and TASKS updated.
+  Typecheck, lint and domain (111/111) passed with isolated fixtures and
+  frozen provider jobs. No linked writes, live provider checks, UI or deployment.
+  Owner review pending. No 07.3B commit or 07.3C authorization.
+
+## Phase 07.3A verification
+
 Phase 07.3A verified locally on 2026-12-13. Phase 07.2 was approved at
 `7e87d7348f30f9cc3362fb78e304958924028fce` on `feature/admin-dashboard`.
 Changes remain uncommitted.

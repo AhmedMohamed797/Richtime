@@ -19,62 +19,69 @@ import {
   validSlug,
 } from "./publicRead";
 import { fail, normalizeName } from "./validation";
-import type { Doc, Id } from "./_generated/dataModel";
 import { requireAdmin } from "./authz";
 import { saveProductDomain } from "./catalog";
-import { protectedCatalogMutation, type CatalogCtx } from "./catalogDomain";
+import { protectedCatalogMutation } from "./catalogDomain";
 import { productDraftFields } from "./fields";
-
-async function hasMedia(db: CatalogCtx["db"], product: Doc<"products">) {
-  if (product.images.length) return true;
-  // A reservation can exist before an image appears in the gallery.
-  const reservation = await db
-    .query("mediaAssets")
-    .withIndex("by_reference", (q) =>
-      q.eq("referenceType", "product").eq("referenceId", product._id),
-    )
-    .first();
-  return reservation !== null;
-}
-
-async function editableDraft(ctx: CatalogCtx, id: Id<"products">) {
-  const product = await ctx.db.get("products", id);
-  if (!product) fail("NOT_FOUND", "product");
-  if (await hasMedia(ctx.db, product)) fail("PRODUCT_HAS_MEDIA", "images");
-  if (product.isActive || product.isPublished)
-    fail("PRODUCT_NOT_DRAFT", "product");
-  return product;
-}
+import { galleryInput, productReferences } from "./media";
 
 const draftArgs = {
+  gallery: v.optional(galleryInput),
   slug: v.optional(v.string()),
   data: v.object(productDraftFields),
 };
 
 export const createAdmin = protectedCatalogMutation({
   args: draftArgs,
-  handler: (ctx, { data, slug }) =>
-    saveProductDomain(ctx, null, { ...data, images: [], isActive: false }, slug),
-});
-
-export const updateAdmin = protectedCatalogMutation({
-  args: { id: v.id("products"), ...draftArgs },
-  handler: async (ctx, { id, data, slug }) => {
-    const previous = await editableDraft(ctx, id);
-    return saveProductDomain(
+  handler: async (ctx, { data, slug, gallery }, media) => {
+    const change = await media(null, gallery);
+    const id = await saveProductDomain(
       ctx,
-      previous,
-      { ...data, images: [], isActive: false },
+      null,
+      { ...data, images: change.images, isActive: false },
       slug,
     );
+    await change.commit(id);
+    return id;
+  },
+});
+
+const editArgs = {
+  id: v.id("products"),
+  expectedUpdatedAt: v.optional(v.number()),
+};
+
+export const updateAdmin = protectedCatalogMutation({
+  args: { ...editArgs, ...draftArgs },
+  handler: async (ctx, { id, data, slug, gallery, expectedUpdatedAt }, media) => {
+    const previous = await ctx.db.get("products", id);
+    if (!previous) fail("NOT_FOUND", "product");
+    const change = await media(previous, gallery, expectedUpdatedAt);
+    await saveProductDomain(
+      ctx,
+      previous,
+      { ...data, images: change.images, isActive: previous.isActive },
+      slug,
+    );
+    await change.commit(id);
+    return id;
   },
 });
 
 export const deleteAdmin = protectedCatalogMutation({
-  args: { id: v.id("products") },
-  handler: async (ctx, { id }) => {
-    await editableDraft(ctx, id);
+  args: editArgs,
+  handler: async (ctx, { id, expectedUpdatedAt }, media) => {
+    const previous = await ctx.db.get("products", id);
+    if (!previous) fail("NOT_FOUND", "product");
+    const change = await media(
+      previous,
+      previous.images.length ? [] : undefined,
+      expectedUpdatedAt,
+    );
+    if (previous.isActive || previous.isPublished)
+      fail("PRODUCT_NOT_DRAFT", "product");
     await ctx.write.deleteProduct(id);
+    await change.commit(id);
   },
 });
 
@@ -87,20 +94,32 @@ export const getAdmin = query({
       slug: v.string(),
       data: draftArgs.data,
       hasMedia: v.boolean(),
+      updatedAt: v.number(),
+      gallery: v.union(galleryInput, v.null()),
       isActive: v.boolean(),
       isPublished: v.boolean(),
     }),
   ),
   handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+    const admin = await requireAdmin(ctx);
     const p = await ctx.db.get("products", id);
     if (!p) return null;
+    const refs = await productReferences(ctx.db, p);
+    const gallery = p.images.flatMap(({ publicId, alt, isPrimary }) => {
+      const asset = refs.find((row) =>
+        row.publicId === publicId && row.ownerUserId === admin.userId,
+      );
+      return asset ? [{ assetId: asset._id, alt, isPrimary }] : [];
+    });
     return {
       id,
       slug: p.slug,
       isActive: p.isActive,
       isPublished: p.isPublished,
-      hasMedia: await hasMedia(ctx.db, p),
+      hasMedia: !!(p.images.length || refs.length),
+      updatedAt: p.updatedAt,
+      gallery: gallery.length === p.images.length && refs.length === gallery.length
+        ? gallery : null,
       data: {
         categoryId: p.categoryId,
         name: p.name,

@@ -74,7 +74,7 @@ export async function saveProductDomain(
       .withIndex("by_slug", (q) => q.eq("slug", s))
       .unique(),
   );
-  const now = Date.now(),
+  const now = Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1),
     doc = {
       ...p,
       slug,

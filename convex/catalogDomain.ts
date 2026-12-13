@@ -11,6 +11,7 @@ import {
 import { assertCatalogWritable } from "./readState";
 import { synchronize } from "./summaryProjection";
 import { requireAdmin } from "./authz";
+import { productMedia } from "./media";
 
 function catalogWrites(db: DatabaseWriter) {
   return {
@@ -89,12 +90,16 @@ export function catalogMutation<A extends PropertyValidators, R>(def: {
 
 export function protectedCatalogMutation<A extends PropertyValidators, R>(def: {
   args: A;
-  handler: (ctx: CatalogCtx, args: ObjectType<A>) => R;
+  handler: (
+    ctx: CatalogCtx,
+    args: ObjectType<A>,
+    media: ReturnType<typeof productMedia>,
+  ) => R;
 }) {
   return mutation({
     args: v.object(def.args),
     handler: async (ctx, args) => {
-      await requireAdmin(ctx);
+      const admin = await requireAdmin(ctx);
       await assertCatalogWritable(ctx.db);
       return def.handler(
         {
@@ -106,6 +111,7 @@ export function protectedCatalogMutation<A extends PropertyValidators, R>(def: {
           write: catalogWrites(ctx.db),
         },
         args,
+        productMedia(ctx, admin.userId),
       );
     },
   });
