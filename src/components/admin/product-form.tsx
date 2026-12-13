@@ -3,6 +3,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { useBeforeUnload, useBlocker, useLocation } from "react-router";
 import { Box, Banknote, ExternalLink, Save } from "lucide-react";
 import { useAdminChrome } from "./admin-chrome";
+import { ProductGallery } from "./product-gallery";
+import { useProductGallery, type Gallery } from "./use-product-gallery";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -60,7 +62,7 @@ export function ProductForm({
   product?: AdminProduct;
   categories: AdminCategories;
   onSave: (
-    args: ReturnType<typeof productArgs>,
+    args: ReturnType<typeof productArgs> & { gallery?: Gallery },
     revision?: number,
   ) => Promise<void>;
   saved: boolean;
@@ -74,8 +76,10 @@ export function ProductForm({
     setError,
     clearErrors,
     setFocus,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty: fieldsDirty, isSubmitting },
   } = useForm<Fields>({ defaultValues: initialFields(base) });
+  const editor = useProductGallery(base);
+  const isDirty = fieldsDirty || editor.dirty;
   const [priceText, previousText] = useWatch({
     control,
     name: ["price", "oldPrice"],
@@ -111,12 +115,15 @@ export function ProductForm({
     "aria-describedby": name + "-help",
   });
   async function submit(values: Fields) {
-    if (pending.current || changed) return;
+    if (pending.current || changed || editor.blocked) return;
     pending.current = true;
     clearErrors();
     try {
       const args = productArgs(values, categories, !!base?.isActive);
-      await onSave(args, base?.updatedAt);
+      await onSave(
+        editor.gallery ? { ...args, gallery: editor.gallery } : args,
+        base?.updatedAt,
+      );
     } catch (error) {
       pending.current = false;
       const { field, message } = formIssue(error);
@@ -342,6 +349,7 @@ export function ProductForm({
             </CardContent>
           </Card>
         </div>
+        <ProductGallery editor={editor} />
       </fieldset>
       {changed && !isSubmitting && (
         <p role="alert">
@@ -357,7 +365,9 @@ export function ProductForm({
         <Button
           type="submit"
           className="min-h-11 px-5 font-bold"
-          disabled={isSubmitting || changed || (!!base && !isDirty)}
+          disabled={
+            isSubmitting || changed || editor.blocked || (!!base && !isDirty)
+          }
         >
           <Save aria-hidden="true" />
           {isSubmitting ? "جارٍ الحفظ…" : base ? "حفظ التغييرات" : "حفظ المسودة"}
@@ -370,6 +380,7 @@ export function ProductForm({
           onClick={() => {
             if (confirmLeave()) {
               setBase(product);
+              editor.reset(product);
               reset(initialFields(product));
             }
           }}

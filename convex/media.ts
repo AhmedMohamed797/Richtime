@@ -102,6 +102,15 @@ export const authorizeUpload = mutation({
       publicId,
       updatedAt: now,
     });
+    // A browser can disappear before receiving the ticket or finalizing a file.
+    if (args.assetType === "product")
+      await ctx.scheduler.runAfter(
+        PRODUCT_UPLOAD_GRACE_MS,
+        internal.media.cleanupProductUpload,
+        {
+          assetId: ticketId,
+        },
+      );
     const timestamp = Math.floor(now / 1000);
     const signature = signCloudinaryUpload(
       config.apiSecret,
@@ -606,6 +615,40 @@ async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
   });
   return { assetId: asset._id, duplicate: false };
 }
+
+const PRODUCT_UPLOAD_GRACE_MS = 24 * 60 * 60 * 1000;
+
+// Only the exact server-issued upload path is eligible, never a client URL.
+// The deletion worker rechecks references and namespace before provider I/O.
+export const cleanupProductUpload = internalMutation({
+  args: { assetId: v.id("mediaAssets") },
+  handler: async (ctx, { assetId }) => {
+    const asset = await ctx.db.get("mediaAssets", assetId);
+    const now = Date.now();
+    if (
+      !asset ||
+      asset.assetType !== "product" ||
+      asset.ticketId !== assetId ||
+      asset.publicId !== asset.folder + "/" + assetId ||
+      asset.referenceCount !== 0 ||
+      asset.referenceType !== undefined ||
+      asset.referenceId !== undefined ||
+      !["pending", "expired", "failed", "verified"].includes(asset.status) ||
+      now < asset.createdAt + PRODUCT_UPLOAD_GRACE_MS ||
+      now <= asset.signatureExpiresAt ||
+      now <= asset.authorizationExpiresAt
+    )
+      return;
+    const config = requireCloudinaryConfig();
+    if (
+      asset.cloudName !== config.cloudName ||
+      asset.folder !== config.uploadFolder ||
+      asset.environment !== config.uploadFolder
+    )
+      return;
+    await enqueueDeletion(ctx, asset);
+  },
+});
 
 export const abandonUpload = mutation({
   args: { assetId: v.id("mediaAssets") },

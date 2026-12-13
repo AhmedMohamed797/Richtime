@@ -162,6 +162,14 @@ export const getAdmin = query({
       hasMedia: v.boolean(),
       updatedAt: v.number(),
       gallery: v.union(galleryInput, v.null()),
+      previews: v.array(
+        v.object({
+          assetId: v.id("mediaAssets"),
+          src: v.string(),
+          width: v.number(),
+          height: v.number(),
+        }),
+      ),
       isActive: v.boolean(),
       isPublished: v.boolean(),
     }),
@@ -183,6 +191,27 @@ export const getAdmin = query({
       isActive: p.isActive,
       isPublished: p.isPublished,
       hasMedia: !!(p.images.length || refs.length),
+      previews: refs.flatMap((row) =>
+        row.ownerUserId === admin.userId &&
+        row.status === "attached" &&
+        row.secureUrl &&
+        row.width &&
+        row.height &&
+        p.images.some(
+          (image) =>
+            image.publicId === row.publicId &&
+            image.secureUrl === row.secureUrl,
+        )
+          ? [
+              {
+                assetId: row._id,
+                src: row.secureUrl,
+                width: row.width,
+                height: row.height,
+              },
+            ]
+          : [],
+      ),
       updatedAt: p.updatedAt,
       gallery:
         gallery.length === p.images.length && refs.length === gallery.length

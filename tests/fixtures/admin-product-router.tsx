@@ -27,6 +27,7 @@ const categories = [
 let product: AdminProduct | null = null;
 const listeners = new Set<() => void>();
 let saves = 0;
+let tickets = 0;
 window.addEventListener("fixture:change", () => {
   if (product)
     product = {
@@ -37,6 +38,18 @@ window.addEventListener("fixture:change", () => {
   listeners.forEach((notify) => notify());
 });
 const client = {
+  async action(
+    fn: FunctionReference<"action">,
+    args: { ticketId: string; publicId: string },
+  ) {
+    if (
+      getFunctionName(fn) !== "mediaNode:finalizeUpload" ||
+      args.publicId !== "fixture/" + args.ticketId
+    )
+      throw Error("Unexpected finalization");
+    document.body.dataset.verified = args.ticketId;
+    return { status: "verified", assetId: args.ticketId };
+  },
   watchQuery(query: FunctionReference<"query">) {
     const fn = getFunctionName(query);
     if (!["products:getAdmin", "categories:listAdmin"].includes(fn))
@@ -55,9 +68,28 @@ const client = {
     args: Pick<AdminProduct, "data" | "slug"> & {
       id?: string;
       expectedUpdatedAt?: number;
+      gallery?: AdminProduct["gallery"];
+      assetId?: string;
     },
   ) {
     const name = getFunctionName(fn);
+    if (name === "media:authorizeUpload") {
+      const ticketId = "image-" + ++tickets;
+      document.body.dataset.ticket = JSON.stringify(args);
+      return {
+        ticketId,
+        publicId: "fixture/" + ticketId,
+        folder: "fixture",
+        endpoint: "/fixture-upload/" + ticketId,
+        signature: "unused",
+        timestamp: 1,
+        apiKey: "unused",
+      };
+    }
+    if (name === "media:abandonUpload") {
+      document.body.dataset.abandoned = args.assetId;
+      return;
+    }
     document.body.dataset.saves = String(++saves);
     document.body.dataset.payload = JSON.stringify(args);
     await new Promise((resolve) => setTimeout(resolve, 150));
@@ -69,13 +101,23 @@ const client = {
       args.id !== product?.id
     )
       throw Error("Unexpected write");
+    const gallery = args.gallery ?? product?.gallery ?? [];
     product = {
       id: "synthetic" as AdminProduct["id"],
       data: args.data,
       slug: args.slug || "generated",
       updatedAt: saves,
-      hasMedia: false,
-      gallery: [],
+      hasMedia: gallery.length > 0,
+      gallery,
+      previews: gallery.map(({ assetId }) => ({
+        assetId,
+        src:
+          "https://res.cloudinary.com/fixture/image/upload/v1/fixture/" +
+          assetId +
+          ".png",
+        width: 24,
+        height: 24,
+      })),
       isActive: false,
       isPublished: false,
     };

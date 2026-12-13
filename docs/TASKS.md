@@ -181,7 +181,17 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       form tests (360 px dark and 1440 px light, navigation, logout, missing
       product) plus existing login and layout tests. Temporary Playwright
       configuration used a separate Vite port and was removed.
-- [ ] Product listing, image and publication controls, banner/contact settings.
+- [x] 07.4B Product editor gallery (2026-12-13, base `2bdda2f`). Verified
+      compression, progress, six-image limit, primary selection, reorder,
+      partial failures, retry, cancellation, replacement, removal, draft
+      preservation, protected previews and delayed orphan checks.
+      `npm run typecheck` and `npm run lint` passed. Targeted
+      `npm run test:domain` passed 36/36 (product-management, media,
+      product-form). Targeted `npm run test:e2e` passed 10/10 in Edge
+      (admin-product-gallery, admin-product-form, image-compression),
+      including 360 px dark and 1440 px light. Temporary Playwright config
+      removed. Provider responses were simulated and scheduled jobs frozen.
+- [ ] Product listing, publication controls, banner/contact settings.
 
 ## 08 — Storefront
 

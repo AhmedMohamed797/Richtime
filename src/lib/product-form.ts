@@ -96,6 +96,12 @@ export function formIssue(error: unknown): FormIssue {
   const { code, field } = result.data?.data ?? {};
   if (code === "SLUG_TAKEN")
     return { field: "slug", message: "الرابط مستخدم بالفعل. اختر رابطًا آخر." };
+  if (code?.startsWith("MEDIA_") || code === "PRODUCT_HAS_MEDIA")
+    return {
+      field: "root",
+      message:
+        "تعذّر ربط الصور. راجع الصور المحفوظة وأعد رفع أي صورة مؤقتة انتهت صلاحيتها.",
+    };
   if (code === "STALE_PRODUCT")
     return {
       field: "root",

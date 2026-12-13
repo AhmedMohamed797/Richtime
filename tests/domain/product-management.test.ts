@@ -304,6 +304,17 @@ it("binds verified images, reorders the primary and protects direct access", asy
     other.mutation(products.createAdmin, { data, gallery }),
   ).rejects.toThrow("UNAUTHORIZED_ADMIN");
   const id = await admin.mutation(products.createAdmin, { data, gallery });
+  expect(
+    (await admin.query(products.getAdmin, { id }))?.previews,
+  ).toContainEqual({
+    assetId: a.assetId,
+    src: a.secureUrl,
+    width: 100,
+    height: 50,
+  });
+  await expect(other.query(products.getAdmin, { id })).rejects.toThrow(
+    "UNAUTHORIZED_ADMIN",
+  );
   expect(await a.read()).toMatchObject({
     referenceId: id,
     referenceCount: 1,
@@ -625,4 +636,48 @@ it("withdraws a product even if its media verification has broken", async () => 
   await expect(
     admin.mutation(products.publishAdmin, await version(id)),
   ).rejects.toThrow("MEDIA_VERSION_INVALID");
+});
+
+it("cleans only expired unreferenced product tickets and preserves active reservations", async () => {
+  const { t, admin, other } = await mediaFixture();
+  const issue = () =>
+    admin.mutation(api.media.authorizeUpload, {
+      assetType: "product",
+      purpose: "upload",
+    });
+  const a = await issue();
+  const b = await issue();
+  const c = await issue();
+  const d = await issue();
+  const cleanup = (assetId: typeof a.ticketId) =>
+    t.mutation(internal.media.cleanupProductUpload, { assetId });
+  await expect(
+    other.mutation(api.media.abandonUpload, { assetId: a.ticketId }),
+  ).rejects.toThrow("UNAUTHORIZED_ADMIN");
+  await admin.mutation(api.media.abandonUpload, { assetId: a.ticketId });
+  await t.run(async ({ db }) => {
+    await db.patch(b.ticketId, {
+      status: "attached",
+      referenceCount: 1,
+      referenceType: "product",
+      referenceId: "fixture",
+    });
+    await db.patch(c.ticketId, { status: "verifying" });
+    await db.patch(d.ticketId, { status: "verified" });
+  });
+  await cleanup(a.ticketId);
+  expect(await t.query(internal.media.listDeletionRequests, {})).toHaveLength(
+    0,
+  );
+  vi.setSystemTime(Date.now() + 86_400_001);
+  for (const id of [a.ticketId, b.ticketId, c.ticketId, d.ticketId, a.ticketId])
+    await cleanup(id);
+  const requests = await t.query(internal.media.listDeletionRequests, {});
+  expect(requests.map((r) => r.assetId).sort()).toEqual(
+    [a.ticketId, d.ticketId].sort(),
+  );
+  expect(await t.run(({ db }) => db.get(b.ticketId))).toMatchObject({
+    status: "attached",
+    referenceCount: 1,
+  });
 });

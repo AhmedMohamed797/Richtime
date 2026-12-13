@@ -2,6 +2,27 @@
 
 ## Current checkpoint
 
+Phase 07.4B verified locally on 2026-12-13, uncommitted on
+`feature/admin-dashboard`. Approved 07.4A local checkpoint
+`2bdda2f316e29cba292ab8fe8ff08e574dbb49ae`.
+
+- `src/components/admin/{product-form.tsx,product-gallery.tsx,use-product-gallery.ts}`
+  and `src/lib/product-form.ts` integrate sequential compression, authorized
+  upload, progress, cancellation, retry, preview, alt text, ordering, primary
+  selection and removal. Only verified asset IDs and presentation fields
+  enter gallery writes. Saved references change with the product transaction.
+- `convex/products.ts` returns protected attachment previews. `convex/media.ts`
+  schedules a check for each new product ticket after 24 hours. Only expired,
+  unreferenced tickets in the exact issued namespace enter the existing
+  deletion queue. Stuck verification and namespace mismatches require review.
+- Changed `tests/admin-product-gallery.spec.ts`, `tests/fixtures/admin-product-router.tsx`,
+  `tests/domain/product-management.test.ts`, HANDOFF and TASKS. Typecheck,
+  lint, targeted domain 36/36 and Edge 10/10 passed with synthetic uploads.
+  No real provider operations, product entries, publishing UI, full suite,
+  push or hosted deployment. Owner review pending before commit or 07.4C.
+
+## Phase 07.4A verification
+
 Phase 07.4A verified locally on 2026-12-13, uncommitted on
 `feature/admin-dashboard`. Approved 07.3C checkpoint
 `6c5bdecaa97b455d8d6e71c01b007a37c2187797`.
