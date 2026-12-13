@@ -168,7 +168,10 @@ const client = {
       return;
     }
     if (name === "products:updateCommerceAdmin") {
-      if (args.id !== listing.id || args.expectedUpdatedAt !== listing.updatedAt)
+      if (
+        args.id !== listing.id ||
+        args.expectedUpdatedAt !== listing.updatedAt
+      )
         throw { data: { code: "STALE_PRODUCT" } };
       if (document.body.dataset.staleCommerce === "1") {
         document.body.dataset.staleCommerce = "";

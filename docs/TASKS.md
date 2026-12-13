@@ -253,6 +253,21 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       dark and 1440 px light using the existing local Vite server through a
       temporary config that was removed. No live mutations, Cloudinary, build,
       full regression, commit or deployment. 07.6C not started.
+- [x] 07.6C Quick commerce verification (2026-12-14, base `98baa16`).
+      Added two focused domain regressions proving quick edits match full-editor
+      results for product, summary and grant; update listing stock/offers
+      filters, `productSummaries`, `publicationGrants` and public `listOffers`
+      reactively; hide links at zero stock; and keep gallery images and media
+      reference counts unchanged on success and on stale rejection.
+      Complete validation passed: format, lint, strict typecheck, build
+      (558.39 kB tracked warning), domain 126/126, backend 37 checks plus 2/2
+      browser, public-local 37/37, development E2E 45/45, production preview 26
+      passed with 19 intentional development-only skips. Owner acceptance in an
+      external browser over the synthetic fixture passed 8/8 on 2026-12-14
+      (external Edge because Chrome was not installed); the temporary harness
+      was removed and no live data or provider state changed. No live mutation,
+      Cloudinary operation, schema change, commit, push or deployment. 07.7 not
+      started.
 - [ ] Product listing and banner/contact settings.
 
 ## 08 — Storefront

@@ -2,36 +2,56 @@
 
 ## Current checkpoint
 
-Phase 07.6B implemented locally on 2026-12-14 on `feature/admin-dashboard`,
-uncommitted. Approved 07.6A checkpoint `8f40254`.
+Phase 07.6C verification completed locally on 2026-12-14 on
+`feature/admin-dashboard`, uncommitted. Approved 07.6B checkpoint `98baa16`.
 
-- `src/components/admin/product-commerce-editor.tsx` adds the inline quick
-  editor opened from each listing row. It reads the existing `products.getAdmin`
-  query for links and the current revision, and writes through
-  `products.updateCommerceAdmin` only. Price, old price, stock, offer flag and
-  both marketplace links are editable; blank optional values send null to clear
-  them. The submit button is disabled while saving, local parse errors block the
-  request, and server codes are mapped to Arabic messages including stale
-  revisions.
-- `src/lib/product-commerce.ts` reuses `toPiastres`, `toQuantity` (new thin
-  export) and `priceText` from the product form, and holds the single discount
-  percentage rule. `src/pages/admin-products-page.tsx` shows price, struck-through
-  old price, discount percentage and stock status, keeps the existing edit link,
-  and leaves filters, search, sorting, cursor pagination and reactive updates
-  unchanged. No backend, schema or media change.
-- Focused Playwright coverage in `tests/admin-product-commerce.spec.ts` (360 px
-  dark, 1440 px light) verifies prefill, discount display, invalid-price
-  blocking, clearing old price and links, zero-stock and offer updates, payload
-  shape, single-flight saving, stale-revision recovery, reactive row updates and
-  no horizontal overflow. The shared fixture now serves a reactive listing
-  record and the new mutation.
-- Verified `npm run typecheck`, `npm run lint` and targeted
-  `npx playwright test` on `admin-product-list` plus `admin-product-commerce`
-  (4/4) using a temporary config that reused the existing local Vite server and
-  was removed afterwards. No live mutation, Cloudinary call, build, full
-  regression, commit, push or deployment. Phase 07.6C was not started.
+- Added two focused domain regressions in
+  `tests/domain/product-management.test.ts` (23/23 targeted). Quick commerce
+  edits produce the same product, summary and grant as re-saving those exact
+  values through the full editor. On a published pair, changing price, old
+  price, stock, offer flag and links updates `listAdmin` stock/offers filters,
+  keeps `productSummaries` and `publicationGrants` bound, adds/removes the
+  product from public `listOffers`, hides marketplace links at zero stock, and
+  leaves gallery images and `mediaAssets.referenceCount` unchanged. A stale
+  revision rejects atomically without touching stock, images or media.
+- Complete validation passed: format, lint, strict typecheck, domain 126/126,
+  backend 37 checks plus 2/2 browser, public-local 37/37, development E2E 45/45,
+  and production preview 26 passed with 19 intentional development-only skips.
+  Build passed with the existing 558.39 kB main-chunk warning tracked for
+  Phase 10. No live database mutation, Cloudinary call, schema change, commit,
+  push or deployment.
+- Owner acceptance passed 8/8 on 2026-12-14 in an external browser using the
+  synthetic commerce fixture only. Chrome was not installed on the review
+  machine, so the owner reviewed in external Edge via the temporary
+  `commerce-fixture.html` harness, which reused the existing local Vite server
+  and contacted neither Convex nor Cloudinary. The harness and temporary
+  Playwright config were removed afterwards; no live data or provider state
+  changed.
+
+### 07.6C owner acceptance (isolated fixtures)
+
+Owner-operated session on 2026-12-14: 8/8 passed. With the existing local Vite
+server running, the temporary `commerce-fixture.html` harness loaded
+`tests/fixtures/admin-product-router.tsx` at `/admin/products`. The owner
+verified the card badges and discount, prefilled quick editor, invalid-price
+blocking, clearing old price and both links with zero stock and offer off,
+reactive row update, single-flight saving, stale-revision recovery, theme
+switching, 360 px RTL layout without horizontal overflow and closing the editor.
+No real catalog row was read or written; the harness was removed after the
+session.
+
+For reference, the same checks can be replayed headlessly with
+`npx playwright test tests/admin-product-commerce.spec.ts` (Edge:
+`$env:PLAYWRIGHT_CHANNEL = "msedge"`).
 
 ## Previous checkpoint
+
+Phase 07.6B approved and checkpointed at `98baa16`
+(`feat: implement quick commerce editing interface`). It added the inline quick
+editor, the shared commerce parsing/discount module and focused fixture tests
+(4/4 targeted).
+
+## 07.6A checkpoint
 
 Phase 07.6A approved and checkpointed at `8f40254`
 (`feat: implement protected commerce management operations`). It added the
@@ -39,6 +59,7 @@ protected partial commerce mutation reusing existing validators, media guard
 and projection, with focused domain tests (21/21 targeted).
 
 ## 07.5 acceptance
+
 Owner visual acceptance passed 8/8. The 07.5C integration verification used
 isolated fixtures; no live database, Cloudinary or network mutation was
 performed.

@@ -291,9 +291,7 @@ export function AdminProductsPage() {
                               : "غير متوفر"}
                           </span>
                           {product.isOffer ? <span>عرض</span> : null}
-                          <span>
-                            {product.isPublished ? "منشور" : "مسودة"}
-                          </span>
+                          <span>{product.isPublished ? "منشور" : "مسودة"}</span>
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-2">

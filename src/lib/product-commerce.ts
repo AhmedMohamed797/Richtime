@@ -59,9 +59,7 @@ export function commerceArgs(draft: CommerceDraft): CommerceArgs {
   const stock = toQuantity(draft.stock);
   if (stock === undefined)
     throw new CommerceIssue("stock", "أدخل عددًا صحيحًا غير سالب للمخزون.");
-  const oldPrice = draft.oldPrice.trim()
-    ? toPiastres(draft.oldPrice)
-    : null;
+  const oldPrice = draft.oldPrice.trim() ? toPiastres(draft.oldPrice) : null;
   if (draft.oldPrice.trim() && oldPrice === undefined)
     throw new CommerceIssue(
       "oldPrice",

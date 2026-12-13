@@ -951,9 +951,162 @@ it("rejects invalid commerce patches, stale revisions and missing products", asy
       stock: 1,
     }),
   ).rejects.toThrow("NOT_FOUND");
-  expect(await t.query(products.listOffers, {
-    paginationOpts: { cursor: null, numItems: 10 },
-  })).toMatchObject({ page: [] });
+  expect(
+    await t.query(products.listOffers, {
+      paginationOpts: { cursor: null, numItems: 10 },
+    }),
+  ).toMatchObject({ page: [] });
+});
+
+it("keeps quick commerce edits equivalent to the full editor", async () => {
+  const { admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const id = await admin.mutation(products.createAdmin, {
+    data: { ...data, description: "Synthetic" },
+    gallery: [a.item],
+  });
+  await admin.mutation(products.publishAdmin, await version(id));
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...(await version(id)),
+    price: 900,
+    oldPrice: 1200,
+    stock: 2,
+    isOffer: false,
+    amazonUrl: "https://www.amazon.eg/fixture",
+    jumiaUrl: null,
+  });
+  const quick = await snapshot(id);
+  const product = quick.product!;
+  await admin.mutation(products.updateAdmin, {
+    ...(await version(id)),
+    data: {
+      categoryId: product.categoryId,
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      oldPrice: product.oldPrice,
+      stock: product.stock,
+      colors: product.colors,
+      amazonUrl: product.amazonUrl,
+      jumiaUrl: product.jumiaUrl,
+      isOffer: product.isOffer,
+    },
+  });
+  const full = await snapshot(id);
+  expect({ ...full.product!, updatedAt: 0 }).toEqual({
+    ...quick.product!,
+    updatedAt: 0,
+  });
+  expect(full.summary).toEqual(quick.summary);
+  expect(full.grant).toEqual(quick.grant);
+});
+
+it("aligns filters, public offers and media with commerce changes", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const b = await upload();
+  const fields = {
+    ...data,
+    description: "Synthetic",
+    stock: 4,
+    isOffer: false,
+    amazonUrl: "https://www.amazon.eg/fixture",
+    jumiaUrl: "https://jumia.com.eg/fixture",
+  };
+  const first = await admin.mutation(products.createAdmin, {
+    data: fields,
+    gallery: [a.item],
+  });
+  const second = await admin.mutation(products.createAdmin, {
+    data: { ...fields, name: "Second Draft" },
+    gallery: [b.item],
+  });
+  await admin.mutation(products.publishAdmin, await version(first));
+  await admin.mutation(products.publishAdmin, await version(second));
+  const listing = (args: {
+    stock?: "in_stock" | "out_of_stock";
+    offers?: "offers" | "not_offers";
+  }) =>
+    admin.query(products.listAdmin, {
+      paginationOpts: { cursor: null, numItems: 20 },
+      ...args,
+    });
+  const offers = () =>
+    t.query(products.listOffers, {
+      paginationOpts: { cursor: null, numItems: 20 },
+    });
+  const before = await snapshot(first);
+  expect((await offers()).page).toEqual([]);
+  expect((await listing({ stock: "in_stock" })).page).toHaveLength(2);
+
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...(await version(first)),
+    price: 1000,
+    oldPrice: 1500,
+    stock: 0,
+    isOffer: true,
+  });
+  expect(
+    (await listing({ stock: "out_of_stock" })).page.map((p) => p.id),
+  ).toEqual([first]);
+  expect((await listing({ stock: "in_stock" })).page.map((p) => p.id)).toEqual([
+    second,
+  ]);
+  expect((await listing({ offers: "offers" })).page.map((p) => p.id)).toEqual([
+    first,
+  ]);
+  const updated = await snapshot(first);
+  expect(updated.product?.images).toEqual(before.product?.images);
+  expect(updated.summary).toMatchObject({
+    price: 1000,
+    oldPrice: 1500,
+    available: false,
+    isOffer: true,
+  });
+  expect(updated.summary?.grantId).toBe(updated.grant?._id);
+  expect((await offers()).page.map((p) => p.id)).toEqual([first]);
+  expect(await a.read()).toMatchObject({
+    status: "attached",
+    referenceCount: 1,
+  });
+
+  const slug = updated.product!.slug;
+  expect(await t.query(products.getBySlug, { slug })).toMatchObject({
+    stock: 0,
+    available: false,
+  });
+  expect(
+    (await t.query(products.getBySlug, { slug }))?.amazonUrl,
+  ).toBeUndefined();
+
+  const revision = await version(first);
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...revision,
+    price: 1100,
+  });
+  await expect(
+    admin.mutation(products.updateCommerceAdmin, {
+      ...revision,
+      stock: 5,
+    }),
+  ).rejects.toThrow("STALE_PRODUCT");
+  const afterStale = await snapshot(first);
+  expect(afterStale.product?.images).toEqual(before.product?.images);
+  expect(afterStale.product?.stock).toBe(0);
+  expect(await a.read()).toMatchObject({ referenceCount: 1 });
+
+  await admin.mutation(products.updateCommerceAdmin, {
+    ...(await version(first)),
+    isOffer: false,
+    amazonUrl: null,
+    jumiaUrl: null,
+  });
+  expect((await offers()).page).toEqual([]);
+  const cleared = await snapshot(first);
+  expect(cleared.product?.amazonUrl).toBeUndefined();
+  expect(cleared.product?.jumiaUrl).toBeUndefined();
+  expect(cleared.product?.isOffer).toBe(false);
+  expect(cleared.summary?.grantId).toBe(cleared.grant?._id);
 });
 
 it("withdraws a product even if its media verification has broken", async () => {

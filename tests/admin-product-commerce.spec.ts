@@ -77,9 +77,9 @@ for (const [width, colorScheme] of [
       amazonUrl: null,
       jumiaUrl: null,
     });
-    expect(
-      await page.evaluate(() => document.body.dataset.commerceCalls),
-    ).toBe("1");
+    expect(await page.evaluate(() => document.body.dataset.commerceCalls)).toBe(
+      "1",
+    );
     await expect(row.getByText("غير متوفر", { exact: true })).toBeVisible();
     await expect(row.locator("[data-discount]")).toHaveCount(0);
     await expect(row.getByText("عرض", { exact: true })).toHaveCount(0);
@@ -97,9 +97,9 @@ for (const [width, colorScheme] of [
     await expect(editor.getByRole("status")).toHaveText(
       "تم حفظ التعديل السريع.",
     );
-    expect(
-      await page.evaluate(() => document.body.dataset.commerceCalls),
-    ).toBe("2");
+    expect(await page.evaluate(() => document.body.dataset.commerceCalls)).toBe(
+      "2",
+    );
     await expect(row.getByText(/٢٠٫٠٠/u)).toBeVisible();
 
     await editor.getByRole("button", { name: "إغلاق" }).click();
