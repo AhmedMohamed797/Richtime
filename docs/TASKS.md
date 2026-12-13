@@ -216,10 +216,13 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       development E2E 41/41; production preview 26 passed with 15 intentional
       development-only skips. Build passed; the 558.19 kB main-chunk warning
       remains tracked for Phase 10.
-- [ ] 07.5A Protected admin product listing queries (2026-12-13)
+- [x] 07.5A Protected admin product listing queries (2026-12-13)
       with authorization, search, category/publication/stock/offers filters,
       cursor pagination and compact listing DTOs.
-- [ ] 07.5B Admin product listing UI.
+- [x] 07.5B Admin product listing UI implemented locally. RTL mobile/desktop
+      listing uses `listAdmin`, debounced search, filters, sorting and cursor
+      pagination. Targeted UI regressions passed at 360 px dark and 1440 px
+      light. No 07.5C work is started.
 - [ ] Product listing and banner/contact settings.
 
 ## 08 — Storefront

@@ -50,13 +50,73 @@ const client = {
     document.body.dataset.verified = args.ticketId;
     return { status: "verified", assetId: args.ticketId };
   },
-  watchQuery(query: FunctionReference<"query">) {
+  watchQuery(
+    query: FunctionReference<"query">,
+    args?: Record<string, unknown>,
+  ) {
     const fn = getFunctionName(query);
-    if (!["products:getAdmin", "categories:listAdmin"].includes(fn))
+    if (
+      ![
+        "products:getAdmin",
+        "products:listAdmin",
+        "categories:listAdmin",
+      ].includes(fn)
+    )
       throw Error("Unexpected query");
     return {
-      localQueryResult: () =>
-        fn === "products:getAdmin" ? product : categories,
+      localQueryResult: () => {
+        if (fn === "products:getAdmin") return product;
+        if (fn === "categories:listAdmin") return categories;
+        const rows = [
+          {
+            id: "listing-1",
+            name: "منتج تجريبي",
+            slug: "listing-1",
+            price: 1234,
+            oldPrice: 1500,
+            stock: 3,
+            isPublished: true,
+            isActive: true,
+            status: "published",
+            isOffer: true,
+            available: true,
+            category: {
+              id: "fixture",
+              name: "قسم تجريبي",
+              slug: "fixture",
+            },
+            primaryImage: {
+              url: "https://res.cloudinary.com/fixture/image/upload/v1/fixture/listing.png",
+              alt: "منتج تجريبي",
+              width: 24,
+              height: 24,
+            },
+          },
+        ];
+        const search =
+          typeof args?.search === "string" ? args.search.trim() : "";
+        const publication =
+          typeof args?.publication === "string" ? args.publication : "all";
+        const stock = typeof args?.stock === "string" ? args.stock : "all";
+        const offers = typeof args?.offers === "string" ? args.offers : "all";
+        const filtered = rows.filter(
+          (row) =>
+            (!search || row.name.includes(search)) &&
+            (publication === "all" ||
+              (publication === "published"
+                ? row.isPublished
+                : !row.isPublished)) &&
+            (stock === "all" ||
+              (stock === "in_stock" ? row.stock > 0 : row.stock === 0)) &&
+            (offers === "all" ||
+              (offers === "offers" ? row.isOffer : !row.isOffer)),
+        );
+        return {
+          page: filtered,
+          isDone: true,
+          continueCursor: "end",
+        };
+      },
       onUpdate(listener: () => void) {
         listeners.add(listener);
         return () => listeners.delete(listener);

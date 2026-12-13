@@ -40,8 +40,7 @@ export const adminNavItems: AdminDestination[] = [
     end: true,
     label: "المنتجات",
     title: "المنتجات",
-    description:
-      "قائمة المنتجات غير مربوطة بعد. لا يوجد عرض أو تعديل أو حذف من هذه الصفحة.",
+    description: "قائمة المنتجات وإدارة حالة النشر والمخزون والعروض.",
     icon: Package,
   },
   {

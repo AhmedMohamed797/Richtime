@@ -2,8 +2,21 @@
 
 ## Current checkpoint
 
-Phase 07.5A implemented locally on 2026-12-13, uncommitted on
-`feature/admin-dashboard`. It adds one protected admin product-list query with
+Phase 07.5B implemented locally on 2026-12-13, uncommitted on
+`feature/admin-dashboard`. It replaces the placeholder product section with an
+Arabic RTL listing backed by `products:listAdmin`, with debounced search,
+category/publication/stock/offers filters, newest/oldest sorting and cursor
+pagination. Create/edit navigation and existing protected actions are reused.
+The listing is reactive and never loads the full catalog client-side.
+
+- Mobile and desktop UI cover loading, empty, filtered and populated states.
+- Targeted Playwright regressions passed at 360 px dark and 1440 px light.
+- Phase 07.5C is not started.
+
+## Previous implementation
+
+Phase 07.5A is checkpointed locally at `86a8ac0` on `feature/admin-dashboard`.
+It adds one protected admin product-list query with
 server cursor pagination, indexed publication/category/offers paths, Arabic
 name search, stock/publication/offers filters and newest/oldest sorting.
 Published and unpublished products are both listed. Listing DTOs are compact
