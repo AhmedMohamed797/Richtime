@@ -25,6 +25,29 @@ const categories = [
   },
 ];
 let product: AdminProduct | null = null;
+// The listing row and its quick commerce editor share one reactive record.
+let listing: AdminProduct = {
+  id: "listing-1" as AdminProduct["id"],
+  slug: "listing-1",
+  data: {
+    categoryId: "fixture" as AdminProduct["data"]["categoryId"],
+    name: "منتج تجريبي",
+    description: "منتج تجريبي",
+    price: 1234,
+    oldPrice: 1500,
+    stock: 3,
+    colors: [],
+    amazonUrl: "https://www.amazon.eg/listing-1",
+    jumiaUrl: "https://jumia.com.eg/listing-1",
+    isOffer: true,
+  },
+  hasMedia: true,
+  updatedAt: 10,
+  gallery: null,
+  previews: [],
+  isActive: true,
+  isPublished: true,
+};
 const listeners = new Set<() => void>();
 let saves = 0;
 let tickets = 0;
@@ -65,21 +88,22 @@ const client = {
       throw Error("Unexpected query");
     return {
       localQueryResult: () => {
-        if (fn === "products:getAdmin") return product;
+        if (fn === "products:getAdmin")
+          return args?.id === listing.id ? listing : product;
         if (fn === "categories:listAdmin") return categories;
         const rows = [
           {
-            id: "listing-1",
-            name: "منتج تجريبي",
-            slug: "listing-1",
-            price: 1234,
-            oldPrice: 1500,
-            stock: 3,
-            isPublished: true,
-            isActive: true,
-            status: "published",
-            isOffer: true,
-            available: true,
+            id: listing.id,
+            name: listing.data.name,
+            slug: listing.slug,
+            price: listing.data.price,
+            oldPrice: listing.data.oldPrice,
+            stock: listing.data.stock,
+            isPublished: listing.isPublished,
+            isActive: listing.isActive,
+            status: listing.isPublished ? "published" : "draft",
+            isOffer: listing.data.isOffer,
+            available: listing.data.stock > 0,
             category: {
               id: "fixture",
               name: "قسم تجريبي",
@@ -130,12 +154,74 @@ const client = {
       expectedUpdatedAt?: number;
       gallery?: AdminProduct["gallery"];
       assetId?: string;
+      price?: number;
+      oldPrice?: number | null;
+      stock?: number;
+      isOffer?: boolean;
+      amazonUrl?: string | null;
+      jumiaUrl?: string | null;
     },
   ) {
     const name = getFunctionName(fn);
     if (name === "media:keepProductUploads") {
       document.body.dataset.renewed = JSON.stringify(args);
       return;
+    }
+    if (name === "products:updateCommerceAdmin") {
+      if (args.id !== listing.id || args.expectedUpdatedAt !== listing.updatedAt)
+        throw { data: { code: "STALE_PRODUCT" } };
+      if (document.body.dataset.staleCommerce === "1") {
+        document.body.dataset.staleCommerce = "";
+        listing = { ...listing, updatedAt: listing.updatedAt + 1 };
+        listeners.forEach((notify) => notify());
+        throw { data: { code: "STALE_PRODUCT" } };
+      }
+      const reject = document.body.dataset.rejectCommerce;
+      if (reject)
+        throw {
+          data: {
+            code: reject,
+            field: document.body.dataset.rejectCommerceField,
+          },
+        };
+      document.body.dataset.commerce = JSON.stringify(args);
+      document.body.dataset.commerceCalls = String(
+        Number(document.body.dataset.commerceCalls ?? 0) + 1,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const current = listing.data;
+      const next = {
+        price: args.price ?? current.price,
+        oldPrice:
+          args.oldPrice === null
+            ? undefined
+            : (args.oldPrice ?? current.oldPrice),
+        stock: args.stock ?? current.stock,
+        isOffer: args.isOffer ?? current.isOffer,
+        amazonUrl:
+          args.amazonUrl === null
+            ? undefined
+            : (args.amazonUrl ?? current.amazonUrl),
+        jumiaUrl:
+          args.jumiaUrl === null
+            ? undefined
+            : (args.jumiaUrl ?? current.jumiaUrl),
+      };
+      listing = {
+        ...listing,
+        updatedAt: listing.updatedAt + 1,
+        data: { ...current, ...next },
+      };
+      listeners.forEach((notify) => notify());
+      return {
+        id: listing.id,
+        updatedAt: listing.updatedAt,
+        price: next.price,
+        oldPrice: next.oldPrice,
+        stock: next.stock,
+        available: next.stock > 0,
+        isOffer: next.isOffer,
+      };
     }
     if (
       [

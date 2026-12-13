@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { formatEgp } from "@/lib/currency";
+import { discountPercent } from "@/lib/product-commerce";
+import { ProductCommerceEditor } from "@/components/admin/product-commerce-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +28,7 @@ export function AdminProductsPage() {
   const [sort, setSort] = useState<Sort>("newest");
   const [cursor, setCursor] = useState<string | null>(null);
   const [history, setHistory] = useState<Array<string | null>>([]);
+  const [editing, setEditing] = useState<Id<"products"> | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -234,49 +237,94 @@ export function AdminProductsPage() {
       ) : (
         <>
           <div className="grid gap-3">
-            {result.page.map((product) => (
-              <Card key={product.id} data-product-id={product.id}>
-                <CardContent className="grid gap-3 py-4 sm:grid-cols-[5rem_1fr_auto] sm:items-center">
-                  {product.primaryImage ? (
-                    <img
-                      src={product.primaryImage.url}
-                      alt={product.primaryImage.alt ?? product.name}
-                      width={product.primaryImage.width}
-                      height={product.primaryImage.height}
-                      className="aspect-square w-20 rounded-lg object-cover"
-                    />
-                  ) : (
-                    <div className="grid aspect-square w-20 place-items-center rounded-lg bg-secondary text-xs text-muted-foreground">
-                      بلا صورة
+            {result.page.map((product) => {
+              const discount = discountPercent(product.price, product.oldPrice);
+              const open = editing === product.id;
+              return (
+                <Card key={product.id} data-product-id={product.id}>
+                  <CardContent className="space-y-3 py-4">
+                    <div className="grid gap-3 sm:grid-cols-[5rem_1fr_auto] sm:items-center">
+                      {product.primaryImage ? (
+                        <img
+                          src={product.primaryImage.url}
+                          alt={product.primaryImage.alt ?? product.name}
+                          width={product.primaryImage.width}
+                          height={product.primaryImage.height}
+                          className="aspect-square w-20 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="grid aspect-square w-20 place-items-center rounded-lg bg-secondary text-xs text-muted-foreground">
+                          بلا صورة
+                        </div>
+                      )}
+                      <div className="min-w-0 space-y-1">
+                        <Link
+                          to={`/admin/products/${product.id}/edit`}
+                          className="block truncate font-bold hover:underline"
+                        >
+                          {product.name}
+                        </Link>
+                        <p className="text-sm text-muted-foreground">
+                          {product.category.name}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="text-sm font-bold">
+                            {formatEgp(product.price)}
+                          </span>
+                          {discount !== undefined &&
+                          product.oldPrice !== undefined ? (
+                            <>
+                              <span className="text-muted-foreground line-through">
+                                {formatEgp(product.oldPrice)}
+                              </span>
+                              <span
+                                data-discount
+                                className="rounded-md bg-secondary px-2 py-0.5 font-bold"
+                              >
+                                خصم {discount}%
+                              </span>
+                            </>
+                          ) : null}
+                          <span>
+                            {product.available
+                              ? `مخزون ${product.stock}`
+                              : "غير متوفر"}
+                          </span>
+                          {product.isOffer ? <span>عرض</span> : null}
+                          <span>
+                            {product.isPublished ? "منشور" : "مسودة"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                          <Link to={`/admin/products/${product.id}/edit`}>
+                            تعديل
+                          </Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          aria-expanded={open}
+                          aria-controls={`commerce-${product.id}`}
+                          onClick={() => setEditing(open ? null : product.id)}
+                        >
+                          {open ? "إغلاق التعديل السريع" : "تعديل سريع"}
+                        </Button>
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0 space-y-1">
-                    <Link
-                      to={`/admin/products/${product.id}/edit`}
-                      className="block truncate font-bold hover:underline"
-                    >
-                      {product.name}
-                    </Link>
-                    <p className="text-sm text-muted-foreground">
-                      {product.category.name}
-                    </p>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <span>{formatEgp(product.price)}</span>
-                      <span>
-                        {product.stock > 0
-                          ? `مخزون ${product.stock}`
-                          : "غير متوفر"}
-                      </span>
-                      {product.isOffer ? <span>عرض</span> : null}
-                      <span>{product.isPublished ? "منشور" : "مسودة"}</span>
-                    </div>
-                  </div>
-                  <Button asChild variant="outline">
-                    <Link to={`/admin/products/${product.id}/edit`}>تعديل</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+                    {open ? (
+                      <div id={`commerce-${product.id}`}>
+                        <ProductCommerceEditor
+                          productId={product.id}
+                          onClose={() => setEditing(null)}
+                        />
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
           <nav
             className="flex items-center justify-between gap-3"

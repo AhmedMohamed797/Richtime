@@ -2,32 +2,43 @@
 
 ## Current checkpoint
 
-Phase 07.6A implemented locally on 2026-12-14 on `feature/admin-dashboard`,
-uncommitted. Approved base checkpoint `97a56ef`.
+Phase 07.6B implemented locally on 2026-12-14 on `feature/admin-dashboard`,
+uncommitted. Approved 07.6A checkpoint `8f40254`.
 
-- `convex/products.ts` adds `products.updateCommerceAdmin`, the only missing
-  protected commerce operation. It applies a revision-checked partial patch to
-  price, oldPrice (null clears), stock, isOffer and optional Amazon/Jumia links,
-  leaving name, description, category, gallery and publication status intact.
-  It reuses `productMedia`, `requirePublicationContext`, `normalizeProduct` and
-  `saveProductDomain`, so integer piastres, oldPrice > price, HTTPS marketplace
-  hosts and summary/grant synchronization are unchanged. Stock-based
-  availability, zero-stock link suppression and the virtual offers flag remain
-  as before. Existing `listAdmin`, `getAdmin` and publish/unpublish/delete were
-  reused; no schema, UI, media or public API change.
-- `tests/domain/product-management.test.ts` extends the authorization sweep to
-  the new mutation and adds two focused tests: published price/oldPrice
-  clearing, stock and offer patches with summary/grant/`listOffers`
-  consistency, and rejection of invalid integers, discounts, URLs, stale
-  revisions and missing products.
+- `src/components/admin/product-commerce-editor.tsx` adds the inline quick
+  editor opened from each listing row. It reads the existing `products.getAdmin`
+  query for links and the current revision, and writes through
+  `products.updateCommerceAdmin` only. Price, old price, stock, offer flag and
+  both marketplace links are editable; blank optional values send null to clear
+  them. The submit button is disabled while saving, local parse errors block the
+  request, and server codes are mapped to Arabic messages including stale
+  revisions.
+- `src/lib/product-commerce.ts` reuses `toPiastres`, `toQuantity` (new thin
+  export) and `priceText` from the product form, and holds the single discount
+  percentage rule. `src/pages/admin-products-page.tsx` shows price, struck-through
+  old price, discount percentage and stock status, keeps the existing edit link,
+  and leaves filters, search, sorting, cursor pagination and reactive updates
+  unchanged. No backend, schema or media change.
+- Focused Playwright coverage in `tests/admin-product-commerce.spec.ts` (360 px
+  dark, 1440 px light) verifies prefill, discount display, invalid-price
+  blocking, clearing old price and links, zero-stock and offer updates, payload
+  shape, single-flight saving, stale-revision recovery, reactive row updates and
+  no horizontal overflow. The shared fixture now serves a reactive listing
+  record and the new mutation.
 - Verified `npm run typecheck`, `npm run lint` and targeted
-  `npm run test:domain -- tests/domain/product-management.test.ts` (21/21).
-  No live database mutation, Cloudinary call, build, full regression, commit,
-  push or deployment. Phase 07.6B was not started.
+  `npx playwright test` on `admin-product-list` plus `admin-product-commerce`
+  (4/4) using a temporary config that reused the existing local Vite server and
+  was removed afterwards. No live mutation, Cloudinary call, build, full
+  regression, commit, push or deployment. Phase 07.6C was not started.
 
 ## Previous checkpoint
 
-Phase 07.5 accepted locally on 2026-12-13 on `feature/admin-dashboard`.
+Phase 07.6A approved and checkpointed at `8f40254`
+(`feat: implement protected commerce management operations`). It added the
+protected partial commerce mutation reusing existing validators, media guard
+and projection, with focused domain tests (21/21 targeted).
+
+## 07.5 acceptance
 Owner visual acceptance passed 8/8. The 07.5C integration verification used
 isolated fixtures; no live database, Cloudinary or network mutation was
 performed.

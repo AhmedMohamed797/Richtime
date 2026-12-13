@@ -38,6 +38,10 @@ export function toPiastres(text: string) {
   return amount.safeParse(text).data;
 }
 
+export function toQuantity(text: string) {
+  return quantity.safeParse(text).data;
+}
+
 export function priceText(price?: number) {
   if (price === undefined) return "";
   const digits = String(price).padStart(3, "0");

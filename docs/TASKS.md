@@ -229,7 +229,7 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       sparse matches. Complete validation passed; build retained the 558.39 kB
       warning for Phase 10. No live mutations or Cloudinary operations.
 - [x] Owner visual acceptance passed 8/8 in external Chrome on 2026-12-13.
-- [x] 07.6A Offers, stock and pricing backend (2026-12-14, base `97a56ef`).
+- [x] 07.6A Offers, stock and pricing backend approved at `8f40254`.
       Added protected `products.updateCommerceAdmin`: a revision-checked,
       transactional partial patch for price, oldPrice (nullable), stock,
       isOffer and optional Amazon/Jumia links. It reuses the existing media
@@ -241,6 +241,18 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       were added. `npm run typecheck` and `npm run lint` passed; targeted
       `npm run test:domain -- tests/domain/product-management.test.ts` passed
       21/21. No UI, live database, Cloudinary, full regression or 07.6B work.
+- [x] 07.6B Quick commerce editing in the admin listing (2026-12-14, base
+      `8f40254`). Inline editor reuses `getAdmin`, the shared EGP/piastre
+      parsing and `updateCommerceAdmin` for price, old price, stock, offer flag
+      and optional links, with clearing via blank values, disabled submission,
+      Arabic validation/stale messages and reactive row updates. The listing
+      now shows discount percentage and stock status. Filters, search, sorting
+      and cursor pagination are unchanged; no bulk actions or new backend
+      logic. `npm run typecheck` and `npm run lint` passed. Targeted Playwright
+      `admin-product-commerce` plus `admin-product-list` passed 4/4 at 360 px
+      dark and 1440 px light using the existing local Vite server through a
+      temporary config that was removed. No live mutations, Cloudinary, build,
+      full regression, commit or deployment. 07.6C not started.
 - [ ] Product listing and banner/contact settings.
 
 ## 08 — Storefront
