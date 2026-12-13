@@ -141,7 +141,14 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       30/30 in development (existing localhost server) and 26 in production
       preview with four intentional skips for the two regression fixtures,
       synthetic compression and the admin layout preview.
-- [ ] Product CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
+- [x] 07.3A Product CRUD foundation (2026-12-13, base `7e87d73`).
+      Protected draft creation, replacement, individual retrieval and safe
+      deletion reuse catalog validators and transactional writers. Six new
+      isolated tests cover authorization, fields, references, slugs, media
+      locks, public visibility and summary/grant integrity. `npm run typecheck`
+      and `npm run lint` passed. `npm run test:domain` passed 106/106 across
+      nine files after a sandbox spawn denial and a session fixture fix.
+- [ ] Product management UI, media lifecycle, multiple images/primary, offers/publication controls and banner/contact settings.
 
 ## 08 — Storefront
 

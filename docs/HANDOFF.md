@@ -2,6 +2,26 @@
 
 ## Current checkpoint
 
+Phase 07.3A verified locally on 2026-12-13. Phase 07.2 was approved at
+`7e87d7348f30f9cc3362fb78e304958924028fce` on `feature/admin-dashboard`.
+Changes remain uncommitted.
+
+- `convex/{products,catalog,fields,validation,schema}.ts` add protected
+  `products.createAdmin`, `updateAdmin`, `getAdmin` and `deleteAdmin`.
+  Writes use the existing catalog transaction and projection logic.
+  Updates replace editable draft data and preserve the slug if omitted.
+  Only inactive, unpublished drafts without gallery images or indexed
+  media reservations can be edited or deleted. The new index is
+  `mediaAssets.by_reference`. No linked database operations or deployment.
+- `tests/domain/product-management.test.ts` uses synthetic sessions with
+  the real admin guard. Updated HANDOFF and TASKS. Typecheck and lint
+  passed. Domain passed 106/106 after resolving sandbox worker restrictions
+  and supplying the isolated session lookup. No other validation ran.
+- Owner review pending. No product UI, attachment integration or publication
+  controls. Phase 07.3B requires separate approval.
+
+## Historical Phase 04.6 checkpoint
+
 Phase 04.6 verified locally on 2026-12-12. Branch `backend-foundation` started clean at `41dd735` (04.5B). Linked local compact reads are active. The owner accepted the 68.99% read reduction and additional write I/O with both publication checks retained. Completion commit and Phase 05 await owner approval.
 
 ## What exists

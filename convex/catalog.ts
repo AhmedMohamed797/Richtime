@@ -58,6 +58,32 @@ export async function publiclyVisible(
   if (!p.isPublished || !validForPublication(p)) return false;
   return visibleCategory(await lookup(p.categoryId));
 }
+export async function saveProductDomain(
+  ctx: CatalogCtx,
+  previous: Doc<"products"> | null,
+  data: Parameters<typeof normalizeProduct>[0],
+  requested?: string,
+) {
+  const p = normalizeProduct(data);
+  const cat = await ctx.db.get("categories", p.categoryId);
+  if (!cat || cat.slug === "offers") fail("NOT_FOUND", "category");
+  if (p.isActive && !ready(p)) fail("INCOMPLETE_PRODUCT", "isActive");
+  const slug = await chooseSlug(p.name, requested, previous, (s) =>
+    ctx.db
+      .query("products")
+      .withIndex("by_slug", (q) => q.eq("slug", s))
+      .unique(),
+  );
+  const now = Date.now(),
+    doc = {
+      ...p,
+      slug,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+      isPublished: cat.isActive && ready(p),
+    };
+  return ctx.write.saveProduct(doc, previous?._id);
+}
 export const saveProduct = catalogMutation({
   args: {
     id: v.optional(v.id("products")),
@@ -67,25 +93,7 @@ export const saveProduct = catalogMutation({
   handler: async (ctx, { id, slug: requested, data }) => {
     const previous = id ? await ctx.db.get("products", id) : null;
     if (id && !previous) fail("NOT_FOUND", "product");
-    const p = normalizeProduct(data);
-    const cat = await ctx.db.get("categories", p.categoryId);
-    if (!cat) fail("NOT_FOUND", "category");
-    if (p.isActive && !ready(p)) fail("INCOMPLETE_PRODUCT", "isActive");
-    const slug = await chooseSlug(p.name, requested, previous, (s) =>
-      ctx.db
-        .query("products")
-        .withIndex("by_slug", (q) => q.eq("slug", s))
-        .unique(),
-    );
-    const now = Date.now(),
-      doc = {
-        ...p,
-        slug,
-        createdAt: previous?.createdAt ?? now,
-        updatedAt: now,
-        isPublished: cat.isActive && ready(p),
-      };
-    return ctx.write.saveProduct(doc, id);
+    return saveProductDomain(ctx, previous, data, requested);
   },
 });
 export const deleteProduct = catalogMutation({

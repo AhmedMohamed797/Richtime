@@ -18,7 +18,104 @@ import {
   productSummary,
   validSlug,
 } from "./publicRead";
-import { normalizeName } from "./validation";
+import { fail, normalizeName } from "./validation";
+import type { Doc, Id } from "./_generated/dataModel";
+import { requireAdmin } from "./authz";
+import { saveProductDomain } from "./catalog";
+import { protectedCatalogMutation, type CatalogCtx } from "./catalogDomain";
+import { productDraftFields } from "./fields";
+
+async function hasMedia(db: CatalogCtx["db"], product: Doc<"products">) {
+  if (product.images.length) return true;
+  // A reservation can exist before an image appears in the gallery.
+  const reservation = await db
+    .query("mediaAssets")
+    .withIndex("by_reference", (q) =>
+      q.eq("referenceType", "product").eq("referenceId", product._id),
+    )
+    .first();
+  return reservation !== null;
+}
+
+async function editableDraft(ctx: CatalogCtx, id: Id<"products">) {
+  const product = await ctx.db.get("products", id);
+  if (!product) fail("NOT_FOUND", "product");
+  if (await hasMedia(ctx.db, product)) fail("PRODUCT_HAS_MEDIA", "images");
+  if (product.isActive || product.isPublished)
+    fail("PRODUCT_NOT_DRAFT", "product");
+  return product;
+}
+
+const draftArgs = {
+  slug: v.optional(v.string()),
+  data: v.object(productDraftFields),
+};
+
+export const createAdmin = protectedCatalogMutation({
+  args: draftArgs,
+  handler: (ctx, { data, slug }) =>
+    saveProductDomain(ctx, null, { ...data, images: [], isActive: false }, slug),
+});
+
+export const updateAdmin = protectedCatalogMutation({
+  args: { id: v.id("products"), ...draftArgs },
+  handler: async (ctx, { id, data, slug }) => {
+    const previous = await editableDraft(ctx, id);
+    return saveProductDomain(
+      ctx,
+      previous,
+      { ...data, images: [], isActive: false },
+      slug,
+    );
+  },
+});
+
+export const deleteAdmin = protectedCatalogMutation({
+  args: { id: v.id("products") },
+  handler: async (ctx, { id }) => {
+    await editableDraft(ctx, id);
+    await ctx.write.deleteProduct(id);
+  },
+});
+
+export const getAdmin = query({
+  args: { id: v.id("products") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      id: v.id("products"),
+      slug: v.string(),
+      data: draftArgs.data,
+      hasMedia: v.boolean(),
+      isActive: v.boolean(),
+      isPublished: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, { id }) => {
+    await requireAdmin(ctx);
+    const p = await ctx.db.get("products", id);
+    if (!p) return null;
+    return {
+      id,
+      slug: p.slug,
+      isActive: p.isActive,
+      isPublished: p.isPublished,
+      hasMedia: await hasMedia(ctx.db, p),
+      data: {
+        categoryId: p.categoryId,
+        name: p.name,
+        description: p.description,
+        price: p.price,
+        oldPrice: p.oldPrice,
+        stock: p.stock,
+        colors: p.colors,
+        amazonUrl: p.amazonUrl,
+        jumiaUrl: p.jumiaUrl,
+        isOffer: p.isOffer,
+      },
+    };
+  },
+});
 
 const paging = { paginationOpts: paginationOptsValidator };
 const result = paginationResultValidator(productSummary);

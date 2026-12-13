@@ -133,6 +133,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_public_id", ["publicId"])
+    .index("by_reference", ["referenceType", "referenceId"])
     .index("by_ticket", ["ticketId"])
     .index("by_owner_status", ["ownerUserId", "status", "createdAt"])
     .index("by_status_cleanup", ["status", "authorizationExpiresAt"])

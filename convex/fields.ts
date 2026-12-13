@@ -19,7 +19,7 @@ export const categoryFields = {
   isActive: v.boolean(),
   sortOrder: v.number(),
 };
-export const productFields = {
+export const productDraftFields = {
   categoryId: v.id("categories"),
   name: v.string(),
   description: v.string(),
@@ -27,10 +27,13 @@ export const productFields = {
   oldPrice: v.optional(v.number()),
   stock: v.number(),
   colors: v.array(v.string()),
-  images: v.array(image),
   amazonUrl: v.optional(v.string()),
   jumiaUrl: v.optional(v.string()),
   isOffer: v.boolean(),
+};
+export const productFields = {
+  ...productDraftFields,
+  images: v.array(image),
   isActive: v.boolean(),
 };
 export const settingsFields = {
