@@ -1,0 +1,110 @@
+import { ConvexProvider, type ConvexReactClient } from "convex/react";
+import { getFunctionName, type FunctionReference } from "convex/server";
+import { createRoot } from "react-dom/client";
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Route,
+  RouterProvider,
+} from "react-router";
+import { adminSectionRoutes } from "@/app/admin-routes";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { ThemeProvider } from "@/providers/theme-provider";
+import { DirectionProvider } from "@/components/ui/direction";
+import type { AdminProduct } from "@/lib/product-form";
+import "@/styles/globals.css";
+
+// In-memory subscriptions only. No Convex client or sign-in.
+const categories = [
+  {
+    id: "fixture",
+    name: "قسم تجريبي",
+    isActive: true,
+    slug: "fixture",
+    sortOrder: 1,
+  },
+];
+let product: AdminProduct | null = null;
+const listeners = new Set<() => void>();
+let saves = 0;
+window.addEventListener("fixture:change", () => {
+  if (product)
+    product = {
+      ...product,
+      updatedAt: product.updatedAt + 1,
+      data: { ...product.data, name: "تعديل آخر" },
+    };
+  listeners.forEach((notify) => notify());
+});
+const client = {
+  watchQuery(query: FunctionReference<"query">) {
+    const fn = getFunctionName(query);
+    if (!["products:getAdmin", "categories:listAdmin"].includes(fn))
+      throw Error("Unexpected query");
+    return {
+      localQueryResult: () =>
+        fn === "products:getAdmin" ? product : categories,
+      onUpdate(listener: () => void) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+  },
+  async mutation(
+    fn: FunctionReference<"mutation">,
+    args: Pick<AdminProduct, "data" | "slug"> & {
+      id?: string;
+      expectedUpdatedAt?: number;
+    },
+  ) {
+    const name = getFunctionName(fn);
+    document.body.dataset.saves = String(++saves);
+    document.body.dataset.payload = JSON.stringify(args);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    if (args.slug === "taken")
+      throw { data: { code: "SLUG_TAKEN", field: "slug" } };
+    if (
+      name !== (product ? "products:updateAdmin" : "products:createAdmin") ||
+      args.expectedUpdatedAt !== product?.updatedAt ||
+      args.id !== product?.id
+    )
+      throw Error("Unexpected write");
+    product = {
+      id: "synthetic" as AdminProduct["id"],
+      data: args.data,
+      slug: args.slug || "generated",
+      updatedAt: saves,
+      hasMedia: false,
+      gallery: [],
+      isActive: false,
+      isPublished: false,
+    };
+    listeners.forEach((notify) => notify());
+    return product.id;
+  },
+};
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route
+      path="admin"
+      element={
+        <AdminShell
+          onLogout={() => {
+            document.body.dataset.logout = "yes";
+          }}
+        />
+      }
+    >
+      {adminSectionRoutes()}
+    </Route>,
+  ),
+);
+createRoot(document.getElementById("root")!).render(
+  <DirectionProvider dir="rtl">
+    <ThemeProvider>
+      <ConvexProvider client={client as unknown as ConvexReactClient}>
+        <RouterProvider router={router} />
+      </ConvexProvider>
+    </ThemeProvider>
+  </DirectionProvider>,
+);

@@ -1,16 +1,25 @@
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
-const AdminChromeContext = createContext({ basePath: "/admin" });
+type Chrome = {
+  basePath: string;
+  confirmLogout?: RefObject<(() => boolean) | null>;
+};
+const AdminChromeContext = createContext<Chrome>({ basePath: "/admin" });
 
 export function AdminChromeProvider({
   basePath,
+  confirmLogout,
   children,
-}: {
-  basePath: string;
+}: Chrome & {
   children: ReactNode;
 }) {
   return (
-    <AdminChromeContext.Provider value={{ basePath }}>
+    <AdminChromeContext.Provider value={{ basePath, confirmLogout }}>
       {children}
     </AdminChromeContext.Provider>
   );

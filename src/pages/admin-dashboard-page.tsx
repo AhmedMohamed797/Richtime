@@ -111,15 +111,16 @@ function QuickAction({
   href: string;
 }) {
   const Icon = action.icon;
+  const canCreate = action.id === "new-product" && href === action.to;
   return (
     <Link
       to={href}
-      data-admin-action="pending"
+      data-admin-action={canCreate ? "ready" : "pending"}
       className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground hover:bg-secondary dark:hover:bg-accent"
     >
       <Icon className="size-5 shrink-0" aria-hidden="true" />
       <span className="font-bold">{action.label}</span>
-      <PendingBadge>غير مكتمل</PendingBadge>
+      {!canCreate && <PendingBadge>غير مكتمل</PendingBadge>}
     </Link>
   );
 }

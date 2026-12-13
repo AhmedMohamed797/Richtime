@@ -170,7 +170,18 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       synthetic values only for the disposable integrated arm. Both arms
       passed on rerun with 5,000 products and 15,000 image references
       (pair `c9411ab5-3b72-4941-b263-a05be71e63d5`).
-- [ ] Product management UI, offers/publication UI and banner/contact settings.
+- [x] 07.4A Arabic RTL product create/edit forms (2026-12-13, approved
+      07.3C checkpoint `6c5bdec`). React Hook Form and Zod, shared catalog
+      validation, exact EGP conversion, draft creation, revision-aware edits,
+      duplicate submission and unsaved changes protection. Resumed verified
+      linked local synchronization without inserting products.
+      `npm run typecheck` and `npm run lint` passed.
+      `npm run test:domain -- tests/domain/product-form.test.ts` passed 2/2.
+      Targeted `npm run test:e2e` passed 7/7 in Edge including five isolated
+      form tests (360 px dark and 1440 px light, navigation, logout, missing
+      product) plus existing login and layout tests. Temporary Playwright
+      configuration used a separate Vite port and was removed.
+- [ ] Product listing, image and publication controls, banner/contact settings.
 
 ## 08 — Storefront
 

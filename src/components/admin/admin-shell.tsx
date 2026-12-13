@@ -42,6 +42,7 @@ export function AdminShell({
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
+  const confirmLogout = useRef<(() => boolean) | null>(null);
   const previousPath = useRef(pathname);
   const closeReason = useRef<"navigate" | "dismiss">("dismiss");
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -167,7 +168,9 @@ export function AdminShell({
                   type="button"
                   variant="outline"
                   className="min-h-11 bg-card px-2.5 text-card-foreground"
-                  onClick={() => void onLogout()}
+                  onClick={() => {
+                    if (confirmLogout.current?.() !== false) void onLogout();
+                  }}
                   disabled={isSigningOut}
                   aria-busy={isSigningOut}
                 >
@@ -193,7 +196,10 @@ export function AdminShell({
             className="flex-1 focus:outline-none"
           >
             <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-              <AdminChromeProvider basePath={basePath}>
+              <AdminChromeProvider
+                basePath={basePath}
+                confirmLogout={confirmLogout}
+              >
                 <Outlet />
               </AdminChromeProvider>
             </div>

@@ -1,6 +1,11 @@
 import { Heart, Package, Search, Tag } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Route,
+  RouterProvider,
+} from "react-router";
 
 import { adminSectionRoutes } from "@/app/admin-routes";
 import { PublicLayout } from "@/components/layout/public-layout";
@@ -42,10 +47,11 @@ function AdminLoading() {
   );
 }
 
-export function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
+// The data router lets dirty forms block internal links and history navigation.
+function createAppRouter() {
+  return createBrowserRouter(
+    createRoutesFromElements(
+      <>
         <Route
           path="admin/login"
           element={
@@ -135,7 +141,13 @@ export function App() {
           />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
-      </Routes>
-    </BrowserRouter>
+      </>,
+    ),
   );
+}
+
+const router = createAppRouter();
+
+export function App() {
+  return <RouterProvider router={router} />;
 }

@@ -2,6 +2,31 @@
 
 ## Current checkpoint
 
+Phase 07.4A verified locally on 2026-12-13, uncommitted on
+`feature/admin-dashboard`. Approved 07.3C checkpoint
+`6c5bdecaa97b455d8d6e71c01b007a37c2187797`.
+
+- Resumed `npm run dev:backend` on the existing linked local instance.
+  Checked the saved project, selector, database, credentials and free ports
+  before startup. Live instance identity matched. Environment file, stored
+  credentials and project binding were unchanged. The watcher remains active.
+  Public reads returned six categories and no visible products.
+- `src/app/{app,admin-routes}.tsx`, `src/components/admin/{admin-chrome,admin-shell,product-form}.tsx`,
+  `src/pages/{admin-dashboard-page,admin-product-page}.tsx`, `src/lib/product-form.ts`,
+  package manifest and lockfile implement the protected Arabic form.
+  React Router's data router supports unsaved navigation blocking.
+  `/admin/products/new` creates a draft and opens `/admin/products/:productId/edit`.
+  Edits send the original revision and omit the gallery. Product listing,
+  upload and publication controls remain out of scope.
+- Updated HANDOFF and TASKS. Tests in `tests/domain/product-form.test.ts`,
+  `tests/admin-product-form.spec.ts` and `tests/fixtures/admin-product-router.tsx`.
+  Typecheck and lint passed. Targeted domain 2/2 and Edge 7/7 passed.
+  Product writes were simulated in memory. No live save, provider operation,
+  full suite, push or hosted deployment. Owner review pending before the
+  completion commit or Phase 07.4B.
+
+## Phase 07.3C verification
+
 Phase 07.3C verified locally on 2026-12-13, uncommitted on
 `feature/admin-dashboard`. Approved 07.3B local checkpoint
 `2ca4378b06f5c2d707bb58c4c2c7f2068300c6cc`.
