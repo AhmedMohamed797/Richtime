@@ -268,7 +268,22 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       was removed and no live data or provider state changed. No live mutation,
       Cloudinary operation, schema change, commit, push or deployment. 07.7 not
       started.
-- [ ] Product listing and banner/contact settings.
+- [x] 07.7A Website settings backend (2026-12-14, base `ff372cc`). Added the
+      missing protected `settings.getAdmin` (read of the single `site` row) and
+      `settings.saveAdmin` (write through `protectedCatalogMutation`, so
+      `requireAdmin` and the catalog-writable gate apply). `saveSettingsDomain`
+      was extracted in `catalog.ts` so the internal pipeline and the new admin
+      mutation run identical trimming plus `settingsEmail`/`normalizeSocialLink`
+      (extracted unchanged in `validation.ts`), HTTPS/social-link and phone
+      validation, singleton duplicate guard and banner-image validation. Public
+      `settings.getPublic` and its DTO are untouched, so public reads stay
+      reactive and expose only public fields. Focused tests (4/4) cover
+      authorization and empty defaults, normalization, public separation,
+      clearing optional values, invalid contact/link/banner inputs and the
+      duplicate guard. `npm run typecheck` and `npm run lint` passed. No UI,
+      schema change, live mutation, Cloudinary, full regression, commit or
+      deployment. 07.7B not started.
+- [ ] Product listing and banner/contact settings (UI).
 
 ## 08 — Storefront
 

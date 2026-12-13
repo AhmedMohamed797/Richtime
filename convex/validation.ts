@@ -196,6 +196,20 @@ export function phone(value: string | undefined, field: string) {
     fail("INVALID_PHONE", field);
   return s;
 }
+
+export function settingsEmail(value: string | undefined) {
+  const s = optionalText(value, "email", 254);
+  if (s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))
+    fail("INVALID_EMAIL", "email");
+  return s;
+}
+
+export function normalizeSocialLink(link: { label: string; url: string }) {
+  return {
+    label: trimmed(link.label, "label", 1, 80),
+    url: socialUrl(link.url),
+  };
+}
 export function socialUrl(value: string) {
   return https(value, "socialLinks");
 }

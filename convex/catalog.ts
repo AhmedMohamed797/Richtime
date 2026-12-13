@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { v, type Infer, type ObjectType } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -13,11 +13,12 @@ import {
   phone,
   ready,
   slugBase,
-  socialUrl,
   trimmed,
   validateImage,
   validForPublication,
 } from "./validation";
+
+import { normalizeSocialLink, settingsEmail } from "./validation";
 
 async function chooseSlug(
   name: string,
@@ -213,31 +214,30 @@ export const deleteCategory = catalogMutation({
   args: { id: v.id("categories") },
   handler: deleteCategoryDomain,
 });
+export async function saveSettingsDomain(
+  ctx: CatalogCtx,
+  { data }: { data: ObjectType<typeof settingsFields> },
+) {
+  const matches = await ctx.db
+    .query("siteSettings")
+    .withIndex("by_key", (q) => q.eq("key", "site"))
+    .take(2);
+  if (matches.length > 1) fail("DUPLICATE_SETTINGS", "key");
+  if ((data.socialLinks?.length ?? 0) > 20) fail("LINK_LIMIT", "socialLinks");
+  const doc = {
+    key: "site" as const,
+    updatedAt: Date.now(),
+    bannerTitle: optionalText(data.bannerTitle, "bannerTitle", 150),
+    bannerImage: data.bannerImage && validateImage(data.bannerImage),
+    email: settingsEmail(data.email),
+    phone: phone(data.phone, "phone"),
+    whatsappNumber: phone(data.whatsappNumber, "whatsappNumber"),
+    socialLinks: data.socialLinks?.map(normalizeSocialLink),
+  };
+  return ctx.write.saveSettings(doc, matches[0]?._id);
+}
+
 export const saveSettings = catalogMutation({
   args: { data: v.object(settingsFields) },
-  handler: async (ctx, { data }) => {
-    const matches = await ctx.db
-      .query("siteSettings")
-      .withIndex("by_key", (q) => q.eq("key", "site"))
-      .take(2);
-    if (matches.length > 1) fail("DUPLICATE_SETTINGS", "key");
-    const email = optionalText(data.email, "email", 254);
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      fail("INVALID_EMAIL", "email");
-    if ((data.socialLinks?.length ?? 0) > 20) fail("LINK_LIMIT", "socialLinks");
-    const doc = {
-      key: "site" as const,
-      updatedAt: Date.now(),
-      bannerTitle: optionalText(data.bannerTitle, "bannerTitle", 150),
-      bannerImage: data.bannerImage && validateImage(data.bannerImage),
-      email,
-      phone: phone(data.phone, "phone"),
-      whatsappNumber: phone(data.whatsappNumber, "whatsappNumber"),
-      socialLinks: data.socialLinks?.map((l) => ({
-        label: trimmed(l.label, "label", 1, 80),
-        url: socialUrl(l.url),
-      })),
-    };
-    return ctx.write.saveSettings(doc, matches[0]?._id);
-  },
+  handler: saveSettingsDomain,
 });

@@ -2,8 +2,33 @@
 
 ## Current checkpoint
 
+Phase 07.7A implemented locally on 2026-12-14 on `feature/admin-dashboard`,
+uncommitted. Approved 07.6 checkpoint `ff372cc`.
+
+- `convex/settings.ts` adds `settings.getAdmin` (protected read of the single
+  `site` row, including `id` and `updatedAt`) and `settings.saveAdmin` written
+  through `protectedCatalogMutation`, so it enforces `requireAdmin` and the
+  catalog-writable gate before delegating. `settings.getPublic` is unchanged.
+- `convex/catalog.ts` extracts `saveSettingsDomain` from the internal
+  `saveSettings` mutation; both paths run identical logic: duplicate-singleton
+  guard, optional trimming of banner title/email, `phone()` validation for
+  phone and WhatsApp, at most 20 social links and `validateImage` for the banner
+  image. `settingsEmail` and `normalizeSocialLink` were extracted unchanged into
+  `convex/validation.ts`. No schema, UI, environment or Vite change; the public
+  DTO still exposes only banner, contact and social fields.
+- `tests/domain/settings.test.ts` (4/4) covers anonymous/other/missing-config
+  rejection, empty defaults, normalization, public/private separation, clearing
+  optional values, invalid email/phone/WhatsApp/HTTPS links/banner title and
+  image, the 20-link limit, and the duplicate-singleton guard, all on isolated
+  fixtures. Verified `npm run typecheck`, `npm run lint` and targeted
+  `npm run test:domain -- tests/domain/settings.test.ts`. No live mutation,
+  Cloudinary call, full regression, commit, push or deployment. Phase 07.7B was
+  not started.
+
+## 07.6 acceptance
+
 Phase 07.6C verification completed locally on 2026-12-14 on
-`feature/admin-dashboard`, uncommitted. Approved 07.6B checkpoint `98baa16`.
+`feature/admin-dashboard`, approved at `ff372cc`.
 
 - Added two focused domain regressions in
   `tests/domain/product-management.test.ts` (23/23 targeted). Quick commerce
