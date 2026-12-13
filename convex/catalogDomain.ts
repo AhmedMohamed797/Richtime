@@ -26,6 +26,14 @@ function catalogWrites(db: DatabaseWriter) {
       await synchronize(db, productId, id === undefined);
       return productId;
     },
+    async unpublishProduct(p: Doc<"products">) {
+      await db.patch("products", p._id, {
+        isActive: false,
+        isPublished: false,
+        updatedAt: Math.max(Date.now(), p.updatedAt + 1),
+      });
+      await synchronize(db, p._id, false);
+    },
     async setPublished(p: Doc<"products">, isPublished: boolean) {
       if (p.isPublished !== isPublished)
         await db.patch("products", p._id, { isPublished });

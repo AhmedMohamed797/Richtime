@@ -401,27 +401,34 @@ export function productMedia(ctx: MutationCtx, owner: Id<"users">) {
     )
       throw new ConvexError({ code: "PRODUCT_HAS_MEDIA" });
     const checkVersion =
-      gallery !== undefined || refs.length > 0 || expectedUpdatedAt !== undefined;
+      gallery !== undefined ||
+      refs.length > 0 ||
+      expectedUpdatedAt !== undefined;
     if (previous && checkVersion && previous.updatedAt !== expectedUpdatedAt)
       throw new ConvexError({ code: "STALE_PRODUCT" });
 
-    const next = gallery ?? current.map(({ publicId, alt, isPrimary }) => ({
-      assetId: old.get(publicId)!._id,
-      alt,
-      isPrimary,
-    }));
+    const next =
+      gallery ??
+      current.map(({ publicId, alt, isPrimary }) => ({
+        assetId: old.get(publicId)!._id,
+        alt,
+        isPrimary,
+      }));
     if (next.length > 6) throw new ConvexError({ code: "IMAGE_LIMIT" });
     const ids = new Set(next.map((item) => item.assetId));
-    if (ids.size !== next.length) throw new ConvexError({ code: "DUPLICATE_IMAGE" });
+    if (ids.size !== next.length)
+      throw new ConvexError({ code: "DUPLICATE_IMAGE" });
     const removed = refs.filter((asset) => !ids.has(asset._id));
     const added: Doc<"mediaAssets">[] = [];
 
     async function check(asset: Doc<"mediaAssets">) {
       const metadata = verifiedImage(asset, owner);
-      const unique = await ctx.db.query("mediaAssets")
+      const unique = await ctx.db
+        .query("mediaAssets")
         .withIndex("by_public_id", (q) => q.eq("publicId", asset.publicId))
         .unique();
-      const deletion = await ctx.db.query("mediaDeletionRequests")
+      const deletion = await ctx.db
+        .query("mediaDeletionRequests")
         .withIndex("by_asset", (q) => q.eq("assetId", asset._id))
         .first();
       if (unique?._id !== asset._id || deletion)
@@ -445,7 +452,9 @@ export function productMedia(ctx: MutationCtx, owner: Id<"users">) {
         if (
           asset.purpose === "replacement" &&
           !removed.some(
-            (r) => r._id === asset.replacementOf || r.publicId === asset.replacementOf,
+            (r) =>
+              r._id === asset.replacementOf ||
+              r.publicId === asset.replacementOf,
           )
         )
           throw new ConvexError({ code: "MEDIA_REPLACEMENT_REQUIRED" });
@@ -592,11 +601,9 @@ async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
     referenceId: undefined,
     updatedAt: now,
   });
-  await ctx.scheduler.runAfter(
-    0,
-    internal.mediaNode.processDeletionRequests,
-    { requestId },
-  );
+  await ctx.scheduler.runAfter(0, internal.mediaNode.processDeletionRequests, {
+    requestId,
+  });
   return { assetId: asset._id, duplicate: false };
 }
 
@@ -679,9 +686,12 @@ async function safeDeletion(
     asset.cloudName === config.cloudName &&
     asset.environment === config.uploadFolder &&
     asset.publicId.startsWith(config.uploadFolder + "/") &&
-    (await db.query("mediaAssets")
-      .withIndex("by_public_id", (q) => q.eq("publicId", asset.publicId))
-      .unique())?._id === asset._id
+    (
+      await db
+        .query("mediaAssets")
+        .withIndex("by_public_id", (q) => q.eq("publicId", asset.publicId))
+        .unique()
+    )?._id === asset._id
   );
 }
 

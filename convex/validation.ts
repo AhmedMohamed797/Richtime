@@ -4,6 +4,7 @@ import type { image } from "./fields";
 
 export type DomainErrorCode =
   | "CATEGORY_REFERENCED"
+  | "CATEGORY_NOT_VISIBLE"
   | "COLOR_LIMIT"
   | "DUPLICATE_IMAGE"
   | "DUPLICATE_SETTINGS"
@@ -21,7 +22,6 @@ export type DomainErrorCode =
   | "OLD_PRICE"
   | "PRIMARY_IMAGE"
   | "PRODUCT_HAS_MEDIA"
-  | "PRODUCT_NOT_DRAFT"
   | "RESERVED_SLUG"
   | "SLUG_TAKEN"
   | "TEXT_LENGTH";

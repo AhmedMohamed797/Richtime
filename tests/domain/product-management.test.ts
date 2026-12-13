@@ -75,9 +75,9 @@ it("checks the provisioned administrator for every operation", async () => {
     await expect(
       client.mutation(products.updateAdmin, { id, data }),
     ).rejects.toThrow(error);
-    await expect(
-      client.mutation(products.deleteAdmin, { id }),
-    ).rejects.toThrow(error);
+    await expect(client.mutation(products.deleteAdmin, { id })).rejects.toThrow(
+      error,
+    );
   }
   vi.stubEnv("RICHTIME_ADMIN_GOOGLE_SUB", "");
   await expect(admin.query(products.getAdmin, { id })).rejects.toThrow(
@@ -128,9 +128,9 @@ it("keeps drafts private and synchronizes cards through deletion", async () => {
   await expect(
     admin.mutation(products.updateAdmin, { id, data }),
   ).rejects.toThrow("NOT_FOUND");
-  await expect(
-    admin.mutation(products.deleteAdmin, { id }),
-  ).rejects.toThrow("NOT_FOUND");
+  await expect(admin.mutation(products.deleteAdmin, { id })).rejects.toThrow(
+    "NOT_FOUND",
+  );
 });
 
 it("enforces slug, reference and field rules atomically", async () => {
@@ -159,9 +159,7 @@ it("enforces slug, reference and field rules atomically", async () => {
     { images: [] },
   ]) {
     const args = { data: { ...data, ...invalid } };
-    await expect(
-      admin.mutation(products.createAdmin, args),
-    ).rejects.toThrow();
+    await expect(admin.mutation(products.createAdmin, args)).rejects.toThrow();
     await expect(
       admin.mutation(products.updateAdmin, { ...args, id }),
     ).rejects.toThrow();
@@ -193,9 +191,9 @@ it.each([false, true])("guards media (active %s)", async (isActive) => {
   await expect(
     admin.mutation(products.updateAdmin, { id, data }),
   ).rejects.toThrow("PRODUCT_HAS_MEDIA");
-  await expect(
-    admin.mutation(products.deleteAdmin, { id }),
-  ).rejects.toThrow("PRODUCT_HAS_MEDIA");
+  await expect(admin.mutation(products.deleteAdmin, { id })).rejects.toThrow(
+    "PRODUCT_HAS_MEDIA",
+  );
   expect(await snapshot(id)).toEqual(before);
   const cards = await t.query(products.getByIds, { ids: [id] });
   expect(cards).toHaveLength(isActive ? 1 : 0);
@@ -230,9 +228,9 @@ it("blocks a reserved asset even with an empty gallery", async () => {
   await expect(
     admin.mutation(products.updateAdmin, { id, data }),
   ).rejects.toThrow("PRODUCT_HAS_MEDIA");
-  await expect(
-    admin.mutation(products.deleteAdmin, { id }),
-  ).rejects.toThrow("PRODUCT_HAS_MEDIA");
+  await expect(admin.mutation(products.deleteAdmin, { id })).rejects.toThrow(
+    "PRODUCT_HAS_MEDIA",
+  );
 });
 
 async function mediaFixture() {
@@ -249,7 +247,9 @@ async function mediaFixture() {
     const ticketId = String(++serial);
     const publicId = "fixture/" + ticketId;
     const secureUrl =
-      "https://res.cloudinary.com/fixture/image/upload/v1/" + publicId + ".webp";
+      "https://res.cloudinary.com/fixture/image/upload/v1/" +
+      publicId +
+      ".webp";
     const assetId = await t.run(({ db }) =>
       db.insert("mediaAssets", {
         ownerUserId,
@@ -279,7 +279,9 @@ async function mediaFixture() {
       }),
     );
     return {
-      assetId, publicId, secureUrl,
+      assetId,
+      publicId,
+      secureUrl,
       item: { assetId, isPrimary: true },
       read: () => t.run(({ db }) => db.get("mediaAssets", assetId)),
     };
@@ -293,22 +295,29 @@ async function mediaFixture() {
 }
 
 it("binds verified images, reorders the primary and protects direct access", async () => {
-  const { t, admin, other, data, upload, version, snapshot } = await mediaFixture();
+  const { t, admin, other, data, upload, version, snapshot } =
+    await mediaFixture();
   const a = await upload();
   const b = await upload();
   const gallery = [a.item, { ...b.item, isPrimary: false }];
-  await expect(other.mutation(products.createAdmin, { data, gallery }))
-    .rejects.toThrow("UNAUTHORIZED_ADMIN");
+  await expect(
+    other.mutation(products.createAdmin, { data, gallery }),
+  ).rejects.toThrow("UNAUTHORIZED_ADMIN");
   const id = await admin.mutation(products.createAdmin, { data, gallery });
   expect(await a.read()).toMatchObject({
-    referenceId: id, referenceCount: 1, status: "attached",
+    referenceId: id,
+    referenceCount: 1,
+    status: "attached",
   });
-  await expect(admin.mutation(api.media.releaseAttachment, { assetId: a.assetId }))
-    .rejects.toThrow("MEDIA_ASSET_REFERENCED");
-  await expect(admin.mutation(api.media.requestDeletion, { publicId: a.publicId }))
-    .rejects.toThrow("MEDIA_ASSET_REFERENCED");
+  await expect(
+    admin.mutation(api.media.releaseAttachment, { assetId: a.assetId }),
+  ).rejects.toThrow("MEDIA_ASSET_REFERENCED");
+  await expect(
+    admin.mutation(api.media.requestDeletion, { publicId: a.publicId }),
+  ).rejects.toThrow("MEDIA_ASSET_REFERENCED");
   await admin.mutation(products.updateAdmin, {
-    ...await version(id), data,
+    ...(await version(id)),
+    data,
     gallery: [b.item, { ...a.item, isPrimary: false }],
   });
   const row = await snapshot(id);
@@ -324,27 +333,40 @@ it("queues detached assets once on removal and draft deletion", async () => {
   const a = await upload();
   const b = await upload();
   const id = await admin.mutation(products.createAdmin, {
-    data, gallery: [a.item, { ...b.item, isPrimary: false }],
+    data,
+    gallery: [a.item, { ...b.item, isPrimary: false }],
   });
   await admin.mutation(products.updateAdmin, {
-    ...await version(id), data, gallery: [b.item],
+    ...(await version(id)),
+    data,
+    gallery: [b.item],
   });
-  expect(await a.read()).toMatchObject({ status: "deleting", referenceCount: 0 });
+  expect(await a.read()).toMatchObject({
+    status: "deleting",
+    referenceCount: 0,
+  });
   expect((await b.read())?.status).toBe("attached");
-  expect(await admin.mutation(api.media.requestDeletion, { publicId: a.publicId }))
-    .toMatchObject({ duplicate: true });
+  expect(
+    await admin.mutation(api.media.requestDeletion, { publicId: a.publicId }),
+  ).toMatchObject({ duplicate: true });
   await admin.mutation(products.deleteAdmin, await version(id));
-  expect(await snapshot(id)).toEqual({ product: null, summary: null, grant: null });
+  expect(await snapshot(id)).toEqual({
+    product: null,
+    summary: null,
+    grant: null,
+  });
   const requests = await t.query(internal.media.listDeletionRequests, {});
   expect(requests).toHaveLength(2);
   const retry = { requestId: requests[1]!._id };
-  expect(await t.query(internal.media.listDeletionRequests, retry))
-    .toEqual([requests[1]]);
+  expect(await t.query(internal.media.listDeletionRequests, retry)).toEqual([
+    requests[1],
+  ]);
   await t.mutation(internal.media.failDeletion, { ...retry, code: "fixture" });
   expect(await t.query(internal.media.listDeletionRequests, retry)).toEqual([]);
   vi.setSystemTime(Date.now() + 300_001);
-  expect(await t.query(internal.media.listDeletionRequests, retry))
-    .toMatchObject([{ status: "pending", retryCount: 1 }]);
+  expect(
+    await t.query(internal.media.listDeletionRequests, retry),
+  ).toMatchObject([{ status: "pending", retryCount: 1 }]);
   const request = requests[0]!;
   const args = { id: request._id };
   expect(await t.query(internal.media.canProcessDeletion, args)).toBe(true);
@@ -358,18 +380,15 @@ it("replaces a published primary atomically and refuses incomplete edits", async
   const b = await upload({ purpose: "replacement", replacementOf: a.assetId });
   const fields = { ...data, description: "Synthetic" };
   const id = await admin.mutation(products.createAdmin, {
-    data: fields, gallery: [a.item],
+    data: fields,
+    gallery: [a.item],
   });
-  const draft = (await snapshot(id)).product!;
-  await t.mutation(internal.catalog.saveProduct, {
-    id, data: { ...fields, images: draft.images, isActive: true },
-  });
+  await admin.mutation(products.publishAdmin, await version(id));
   const before = await snapshot(id);
-  const args = { ...await version(id), data: fields };
-  await expect(admin.mutation(products.deleteAdmin, await version(id)))
-    .rejects.toThrow("PRODUCT_NOT_DRAFT");
-  await expect(admin.mutation(products.updateAdmin, { ...args, gallery: [] }))
-    .rejects.toThrow("INCOMPLETE_PRODUCT");
+  const args = { ...(await version(id)), data: fields };
+  await expect(
+    admin.mutation(products.updateAdmin, { ...args, gallery: [] }),
+  ).rejects.toThrow("INCOMPLETE_PRODUCT");
   expect(await snapshot(id)).toEqual(before);
   expect((await a.read())?.status).toBe("attached");
   await admin.mutation(products.updateAdmin, { ...args, gallery: [b.item] });
@@ -400,32 +419,210 @@ it("rejects foreign, invalid, unverified, duplicate and excess images", async ()
     good,
   ]) {
     const gallery = [good.item, { ...bad.item, isPrimary: false }];
-    await expect(admin.mutation(products.createAdmin, { data, gallery }))
-      .rejects.toThrow();
+    await expect(
+      admin.mutation(products.createAdmin, { data, gallery }),
+    ).rejects.toThrow();
   }
   expect((await good.read())?.status).toBe("verified");
   const gallery = [good.item];
   for (let n = 1; n < 7; n++)
     gallery.push({ ...(await upload()).item, isPrimary: false });
-  await expect(admin.mutation(products.createAdmin, { data, gallery }))
-    .rejects.toThrow("IMAGE_LIMIT");
-  await admin.mutation(products.createAdmin, { data, gallery: gallery.slice(0, 6) });
+  await expect(
+    admin.mutation(products.createAdmin, { data, gallery }),
+  ).rejects.toThrow("IMAGE_LIMIT");
+  await admin.mutation(products.createAdmin, {
+    data,
+    gallery: gallery.slice(0, 6),
+  });
 });
 
 it("serializes competing claims and rejects stale gallery changes", async () => {
   const { admin, data, upload, version } = await mediaFixture();
   const a = await upload();
   const b = await upload();
-  const create = () => admin.mutation(products.createAdmin, { data, gallery: [a.item] });
+  const create = () =>
+    admin.mutation(products.createAdmin, { data, gallery: [a.item] });
   const claims = await Promise.allSettled([create(), create()]);
   expect(claims.filter((r) => r.status === "fulfilled")).toHaveLength(1);
   const winner = claims.find((r) => r.status === "fulfilled")!;
-  const args = { ...await version(winner.value), data };
-  const changes = await Promise.allSettled([a, b].map((asset) =>
-    admin.mutation(products.updateAdmin, { ...args, gallery: [asset.item] }),
-  ));
+  const args = { ...(await version(winner.value)), data };
+  const changes = await Promise.allSettled(
+    [a, b].map((asset) =>
+      admin.mutation(products.updateAdmin, { ...args, gallery: [asset.item] }),
+    ),
+  );
   expect(changes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-  await expect(admin.mutation(products.deleteAdmin, {
-    id: args.id, expectedUpdatedAt: args.expectedUpdatedAt,
-  })).rejects.toThrow("STALE_PRODUCT");
+  await expect(
+    admin.mutation(products.deleteAdmin, {
+      id: args.id,
+      expectedUpdatedAt: args.expectedUpdatedAt,
+    }),
+  ).rejects.toThrow("STALE_PRODUCT");
+});
+
+it("restricts both publication transitions and rejects stale revisions", async () => {
+  const { t, admin, other, data, upload, version, snapshot } =
+    await mediaFixture();
+  const a = await upload();
+  const id = await admin.mutation(products.createAdmin, {
+    data: { ...data, description: "Synthetic" },
+    gallery: [a.item],
+  });
+  const draft = await version(id);
+  for (const operation of [products.publishAdmin, products.unpublishAdmin]) {
+    await expect(t.mutation(operation, draft)).rejects.toThrow(
+      "UNAUTHENTICATED",
+    );
+    await expect(other.mutation(operation, draft)).rejects.toThrow(
+      "UNAUTHORIZED_ADMIN",
+    );
+  }
+  await admin.mutation(products.publishAdmin, draft);
+  await expect(admin.mutation(products.unpublishAdmin, draft)).rejects.toThrow(
+    "STALE_PRODUCT",
+  );
+  const live = await version(id);
+  await admin.mutation(products.unpublishAdmin, live);
+  await expect(admin.mutation(products.publishAdmin, live)).rejects.toThrow(
+    "STALE_PRODUCT",
+  );
+  expect(await snapshot(id)).toMatchObject({
+    product: { isPublished: false, isActive: false },
+    summary: { isPublished: false },
+    grant: null,
+  });
+  expect((await a.read())?.referenceId).toBe(id);
+  expect(await t.query(products.getByIds, { ids: [id] })).toEqual([]);
+});
+
+it("requires a settled category, description and one verified primary", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const id = await admin.mutation(products.createAdmin, { data });
+  const publish = async () =>
+    admin.mutation(products.publishAdmin, await version(id));
+  const fields = { ...data, description: "Synthetic" };
+  for (const [description, gallery] of [
+    ["Synthetic", []],
+    ["", [a.item]],
+    ["Synthetic", [{ ...a.item, isPrimary: false }]],
+  ] as const) {
+    await admin.mutation(products.updateAdmin, {
+      ...(await version(id)),
+      data: { ...data, description },
+      gallery: [...gallery],
+    });
+    await expect(publish()).rejects.toThrow("INCOMPLETE_PRODUCT");
+  }
+  await admin.mutation(products.updateAdmin, {
+    ...(await version(id)),
+    data: fields,
+    gallery: [a.item],
+  });
+  for (const patch of [
+    { isActive: false },
+    { isActive: true, syncCursor: null },
+  ]) {
+    await t.run(({ db }) => db.patch(data.categoryId, patch));
+    await expect(publish()).rejects.toThrow("CATEGORY_NOT_VISIBLE");
+  }
+  await t.run(async ({ db }) => {
+    await db.patch(data.categoryId, { syncCursor: undefined });
+    await db.patch(a.assetId, { status: "failed" });
+  });
+  await expect(publish()).rejects.toThrow("PRODUCT_HAS_MEDIA");
+  expect((await snapshot(id)).grant).toBeNull();
+});
+
+it("validates live edits, suppresses links at zero stock and deletes atomically", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const fields = {
+    ...data,
+    description: "Synthetic",
+    oldPrice: 140,
+    amazonUrl: "https://www.amazon.eg/fixture",
+    jumiaUrl: "https://jumia.com.eg/fixture",
+  };
+  const id = await admin.mutation(products.createAdmin, {
+    data: fields,
+    gallery: [a.item],
+  });
+  await admin.mutation(products.publishAdmin, await version(id));
+  const before = await snapshot(id);
+  const slug = before.product!.slug;
+  const detail = () => t.query(products.getBySlug, { slug });
+  expect(await detail()).toMatchObject({ stock: 0, available: false });
+  expect((await detail())?.amazonUrl).toBeUndefined();
+  expect((await detail())?.jumiaUrl).toBeUndefined();
+  const hidden = await t.mutation(internal.catalog.saveCategory, {
+    data: { name: "Hidden", isActive: false, sortOrder: 1 },
+  });
+  const revision = await version(id);
+  for (const invalid of [
+    { price: -1 },
+    { price: 1.5 },
+    { oldPrice: fields.price },
+    { stock: -1 },
+    { stock: 0.5 },
+    { amazonUrl: "https://amazon.eg.invalid/" },
+    { jumiaUrl: "http://jumia.com.eg/" },
+    { categoryId: hidden },
+  ]) {
+    await expect(
+      admin.mutation(products.updateAdmin, {
+        ...revision,
+        data: { ...fields, ...invalid },
+      }),
+    ).rejects.toThrow();
+  }
+  expect(await snapshot(id)).toEqual(before);
+  await admin.mutation(products.updateAdmin, {
+    ...revision,
+    data: { ...fields, stock: 1, price: 130 },
+  });
+  expect(await detail()).toMatchObject({
+    stock: 1,
+    available: true,
+    amazonUrl: fields.amazonUrl,
+    jumiaUrl: fields.jumiaUrl,
+    price: 130,
+  });
+  await expect(admin.mutation(products.deleteAdmin, revision)).rejects.toThrow(
+    "STALE_PRODUCT",
+  );
+  await admin.mutation(products.deleteAdmin, await version(id));
+  expect(await detail()).toBeNull();
+  expect(await snapshot(id)).toEqual({
+    product: null,
+    summary: null,
+    grant: null,
+  });
+  expect(await a.read()).toMatchObject({
+    status: "deleting",
+    referenceCount: 0,
+  });
+  expect(await t.query(internal.media.listDeletionRequests, {})).toHaveLength(
+    1,
+  );
+});
+
+it("withdraws a product even if its media verification has broken", async () => {
+  const { t, admin, data, upload, version, snapshot } = await mediaFixture();
+  const a = await upload();
+  const id = await admin.mutation(products.createAdmin, {
+    data: { ...data, description: "Synthetic" },
+    gallery: [a.item],
+  });
+  await admin.mutation(products.publishAdmin, await version(id));
+  await t.run(({ db }) => db.patch(a.assetId, { providerVersion: 0 }));
+  await expect(
+    admin.mutation(products.deleteAdmin, await version(id)),
+  ).rejects.toThrow("MEDIA_VERSION_INVALID");
+  await admin.mutation(products.unpublishAdmin, await version(id));
+  expect((await snapshot(id)).grant).toBeNull();
+  expect((await a.read())?.referenceCount).toBe(1);
+  await expect(
+    admin.mutation(products.publishAdmin, await version(id)),
+  ).rejects.toThrow("MEDIA_VERSION_INVALID");
 });

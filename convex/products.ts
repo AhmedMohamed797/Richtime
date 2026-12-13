@@ -20,10 +20,27 @@ import {
 } from "./publicRead";
 import { fail, normalizeName } from "./validation";
 import { requireAdmin } from "./authz";
-import { saveProductDomain } from "./catalog";
-import { protectedCatalogMutation } from "./catalogDomain";
+import type { Doc } from "./_generated/dataModel";
+import { saveProductDomain, visibleCategory } from "./catalog";
+import { protectedCatalogMutation, type CatalogCtx } from "./catalogDomain";
 import { productDraftFields } from "./fields";
 import { galleryInput, productReferences } from "./media";
+import { summaryFor } from "./summaryProjection";
+
+function editableFields(p: Doc<"products">) {
+  return {
+    categoryId: p.categoryId,
+    name: p.name,
+    description: p.description,
+    price: p.price,
+    oldPrice: p.oldPrice,
+    stock: p.stock,
+    colors: p.colors,
+    amazonUrl: p.amazonUrl,
+    jumiaUrl: p.jumiaUrl,
+    isOffer: p.isOffer,
+  };
+}
 
 const draftArgs = {
   gallery: v.optional(galleryInput),
@@ -51,12 +68,63 @@ const editArgs = {
   expectedUpdatedAt: v.optional(v.number()),
 };
 
+const publicationArgs = {
+  id: v.id("products"),
+  expectedUpdatedAt: v.number(),
+};
+
+async function requirePublicationContext(
+  ctx: CatalogCtx,
+  product: Doc<"products">,
+  categoryId = product.categoryId,
+) {
+  if (!visibleCategory(await ctx.db.get("categories", categoryId)))
+    fail("CATEGORY_NOT_VISIBLE", "categoryId");
+  // Only maintenance may reconstruct a missing historical summary.
+  const summary = await summaryFor(ctx.db, product._id);
+  if (!summary) fail("NOT_FOUND", "productSummary");
+}
+
+export const publishAdmin = protectedCatalogMutation({
+  args: publicationArgs,
+  handler: async (ctx, { id, expectedUpdatedAt }, media) => {
+    const previous = await ctx.db.get("products", id);
+    if (!previous) fail("NOT_FOUND", "product");
+    const change = await media(previous, undefined, expectedUpdatedAt);
+    await requirePublicationContext(ctx, previous);
+    return saveProductDomain(ctx, previous, {
+      ...editableFields(previous),
+      images: change.images,
+      isActive: true,
+    });
+  },
+});
+
+export const unpublishAdmin = protectedCatalogMutation({
+  args: publicationArgs,
+  handler: async (ctx, { id, expectedUpdatedAt }) => {
+    const previous = await ctx.db.get("products", id);
+    if (!previous) fail("NOT_FOUND", "product");
+    if (previous.updatedAt !== expectedUpdatedAt)
+      throw new ConvexError({ code: "STALE_PRODUCT" });
+    // Withdrawing a product must work even when its media cannot be verified.
+    await ctx.write.unpublishProduct(previous);
+    return id;
+  },
+});
+
 export const updateAdmin = protectedCatalogMutation({
   args: { ...editArgs, ...draftArgs },
-  handler: async (ctx, { id, data, slug, gallery, expectedUpdatedAt }, media) => {
+  handler: async (
+    ctx,
+    { id, data, slug, gallery, expectedUpdatedAt },
+    media,
+  ) => {
     const previous = await ctx.db.get("products", id);
     if (!previous) fail("NOT_FOUND", "product");
     const change = await media(previous, gallery, expectedUpdatedAt);
+    if (previous.isActive)
+      await requirePublicationContext(ctx, previous, data.categoryId);
     await saveProductDomain(
       ctx,
       previous,
@@ -78,8 +146,6 @@ export const deleteAdmin = protectedCatalogMutation({
       previous.images.length ? [] : undefined,
       expectedUpdatedAt,
     );
-    if (previous.isActive || previous.isPublished)
-      fail("PRODUCT_NOT_DRAFT", "product");
     await ctx.write.deleteProduct(id);
     await change.commit(id);
   },
@@ -106,8 +172,8 @@ export const getAdmin = query({
     if (!p) return null;
     const refs = await productReferences(ctx.db, p);
     const gallery = p.images.flatMap(({ publicId, alt, isPrimary }) => {
-      const asset = refs.find((row) =>
-        row.publicId === publicId && row.ownerUserId === admin.userId,
+      const asset = refs.find(
+        (row) => row.publicId === publicId && row.ownerUserId === admin.userId,
       );
       return asset ? [{ assetId: asset._id, alt, isPrimary }] : [];
     });
@@ -118,20 +184,11 @@ export const getAdmin = query({
       isPublished: p.isPublished,
       hasMedia: !!(p.images.length || refs.length),
       updatedAt: p.updatedAt,
-      gallery: gallery.length === p.images.length && refs.length === gallery.length
-        ? gallery : null,
-      data: {
-        categoryId: p.categoryId,
-        name: p.name,
-        description: p.description,
-        price: p.price,
-        oldPrice: p.oldPrice,
-        stock: p.stock,
-        colors: p.colors,
-        amazonUrl: p.amazonUrl,
-        jumiaUrl: p.jumiaUrl,
-        isOffer: p.isOffer,
-      },
+      gallery:
+        gallery.length === p.images.length && refs.length === gallery.length
+          ? gallery
+          : null,
+      data: editableFields(p),
     };
   },
 });

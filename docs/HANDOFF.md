@@ -2,6 +2,30 @@
 
 ## Current checkpoint
 
+Phase 07.3C verified locally on 2026-12-13, uncommitted on
+`feature/admin-dashboard`. Approved 07.3B local checkpoint
+`2ca4378b06f5c2d707bb58c4c2c7f2068300c6cc`.
+
+- `convex/{products,catalogDomain,summaryProjection,validation}.ts` add
+  protected `products.publishAdmin` and `unpublishAdmin` using the product
+  ID and latest `expectedUpdatedAt`. Publishing and active edits require a
+  settled visible category, existing summary, verified owned gallery and
+  valid fields. Withdrawal clears both flags and revokes the grant even
+  with broken media. Published deletion reuses transactional media cleanup.
+  `convex/media.ts` received formatting only.
+- Updated `tests/domain/product-management.test.ts`, `tests/performance/run.mjs`,
+  HANDOFF and TASKS. Typecheck, lint, formatting, build, domain 115/115,
+  backend 37/37 plus 2/2 browser, public-local 37/37, development E2E 30/30,
+  preview 26 passed with four development-only skips and paired performance
+  passed. See TASKS for isolation and retries.
+- The project Convex dev uploader was stopped before backend edits to
+  prevent automatic synchronization and remains stopped. No linked writes,
+  real provider operations, UI, push or deployment. Inconsistent media
+  must be reconciled before republishing or deleting. Owner review pending.
+  No 07.3C commit or Phase 07.4 authorization.
+
+## Phase 07.3B verification
+
 Phase 07.3B verified locally on 2026-12-13, uncommitted on
 `feature/admin-dashboard`. Approved 07.3A local checkpoint
 `201af77367224b8692efcd7e0458313662bea0d4`.

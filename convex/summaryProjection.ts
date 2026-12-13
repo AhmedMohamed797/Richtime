@@ -7,7 +7,10 @@ type Summary = Doc<"productSummaries">;
 type Grant = Doc<"publicationGrants">;
 type Projection = Omit<Summary, "_id" | "_creationTime" | "grantId">;
 
-export function summaryFor(db: DatabaseReader, id: Id<"products">) {
+export function summaryFor(
+  db: Pick<DatabaseReader, "query">,
+  id: Id<"products">,
+) {
   return db
     .query("productSummaries")
     .withIndex("by_product", (q) => q.eq("productId", id))

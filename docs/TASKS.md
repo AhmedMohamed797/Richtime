@@ -155,7 +155,22 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       six-image limit, concurrency, publication and deletion retries.
       `npm run typecheck`, `npm run lint` and `npm run test:domain` passed
       (111/111 in nine files). No provider calls or linked data changes.
-- [ ] Product management UI, offers/publication controls and banner/contact settings.
+- [x] 07.3C Protected publication and published CRUD (2026-12-13,
+      approved 07.3B checkpoint `2ca4378`). Verified revision checks,
+      authorization, active category and gallery eligibility, price and URL
+      validation, zero-stock visibility, withdrawal and atomic deletion.
+      `npm run typecheck`, `npm run lint`, `npm run format:check`,
+      `npm run build`, `npm run test:domain` (115/115), `npm run test:backend`
+      (37/37 plus 2/2 browser) and `npm run test:public-local` (37/37) passed.
+      After a Vite lock and unavailable linked backend, Edge Playwright ran
+      against disposable Convex with six category fixtures. Development passed
+      30/30 after clearing the preview flag. Preview passed 26 with four
+      development-only skips. Temporary runner and config removed.
+      `npm run test:performance` initially lacked Auth configuration. Added
+      synthetic values only for the disposable integrated arm. Both arms
+      passed on rerun with 5,000 products and 15,000 image references
+      (pair `c9411ab5-3b72-4941-b263-a05be71e63d5`).
+- [ ] Product management UI, offers/publication UI and banner/contact settings.
 
 ## 08 — Storefront
 
