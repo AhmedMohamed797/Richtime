@@ -214,11 +214,13 @@ export function AdminSettingsPage() {
               : undefined,
         bannerAlt: banner.kind === "new" ? fields.bannerAlt : undefined,
       });
-      // The newly saved asset is now referenced by settings; release replaced ones.
-      if (
+      // Release the replaced asset only after a successful replacement or
+      // explicit removal; ordinary saves keep the retained banner protected.
+      const replacedAsset =
         previousAssetId &&
-        previousAssetId !== (banner.kind === "new" ? banner.assetId : undefined)
-      )
+        (banner.kind === "clear" ||
+          (banner.kind === "new" && previousAssetId !== banner.assetId));
+      if (replacedAsset)
         await releaseRef
           .current({ assetId: previousAssetId })
           .catch(() => undefined);

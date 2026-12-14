@@ -105,8 +105,16 @@ export const authorizeUpload = mutation({
     // A browser can disappear before receiving the ticket or finalizing a file.
     if (args.assetType === "product")
       await ctx.scheduler.runAfter(
-        PRODUCT_UPLOAD_GRACE_MS,
+        UPLOAD_GRACE_MS,
         internal.media.cleanupProductUpload,
+        {
+          assetId: ticketId,
+        },
+      );
+    if (args.assetType === "banner")
+      await ctx.scheduler.runAfter(
+        UPLOAD_GRACE_MS,
+        internal.media.cleanupDetachedBanner,
         {
           assetId: ticketId,
         },
@@ -537,6 +545,14 @@ export const releaseAttachment = mutation({
       throw new ConvexError({ code: "MEDIA_ASSET_NOT_FOUND" });
     if (asset.referenceType === "product" || asset.assetType === "product")
       throw new ConvexError({ code: "MEDIA_ASSET_REFERENCED" });
+    if (asset.assetType === "banner") {
+      const settings = await ctx.db
+        .query("siteSettings")
+        .withIndex("by_key", (q) => q.eq("key", "site"))
+        .unique();
+      if (settings?.bannerImage?.publicId === asset.publicId)
+        throw new ConvexError({ code: "MEDIA_ASSET_REFERENCED" });
+    }
     if (asset.referenceCount <= 0) return;
     const count = asset.referenceCount - 1;
     await ctx.db.patch(asset._id, {
@@ -616,7 +632,10 @@ async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
   return { assetId: asset._id, duplicate: false };
 }
 
-const PRODUCT_UPLOAD_GRACE_MS = 24 * 60 * 60 * 1000;
+// Shared grace period for uploads a browser never finalized. A banner that is
+// no longer published or referenced is later cleaned up through the same
+// deletion-request worker instead of staying attached forever.
+const UPLOAD_GRACE_MS = 24 * 60 * 60 * 1000;
 
 // Refresh only the editor's unattached, verified images. Never extend signing
 // or authorization deadlines, change references or revive a deletion request.
@@ -667,7 +686,7 @@ export const cleanupProductUpload = internalMutation({
       asset.status === "verified"
         ? Math.max(asset.createdAt, asset.updatedAt)
         : asset.createdAt;
-    const due = lastUse + PRODUCT_UPLOAD_GRACE_MS;
+    const due = lastUse + UPLOAD_GRACE_MS;
     if (now < due) {
       await ctx.scheduler.runAt(due, internal.media.cleanupProductUpload, {
         assetId,
@@ -681,6 +700,51 @@ export const cleanupProductUpload = internalMutation({
       asset.environment !== config.uploadFolder
     )
       return;
+    await enqueueDeletion(ctx, asset);
+  },
+});
+
+// Only a banner ticket can be cleaned up here. The asset must be detached, not
+// published by settings, and past the shared upload grace period; anything else
+// (active reservation, attached asset, in-flight deletion) is left untouched.
+// Re-running this handler is safe: an existing deletion request short-circuits
+// through enqueueDeletion and a deleting asset is not eligible again.
+export const cleanupDetachedBanner = internalMutation({
+  args: { assetId: v.id("mediaAssets") },
+  handler: async (ctx, { assetId }) => {
+    const asset = await ctx.db.get("mediaAssets", assetId);
+    const now = Date.now();
+    if (
+      !asset ||
+      asset.assetType !== "banner" ||
+      asset.referenceCount !== 0 ||
+      asset.referenceType !== undefined ||
+      asset.referenceId !== undefined ||
+      !["pending", "expired", "failed", "verified"].includes(asset.status)
+    )
+      return;
+    const lastUse =
+      asset.status === "verified"
+        ? Math.max(asset.createdAt, asset.updatedAt)
+        : asset.createdAt;
+    const due = lastUse + UPLOAD_GRACE_MS;
+    if (now < due) {
+      await ctx.scheduler.runAt(due, internal.media.cleanupDetachedBanner, {
+        assetId,
+      });
+      return;
+    }
+    const config = requireCloudinaryConfig();
+    if (
+      asset.cloudName !== config.cloudName ||
+      asset.environment !== config.uploadFolder
+    )
+      return;
+    const settings = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "site"))
+      .unique();
+    if (settings?.bannerImage?.publicId === asset.publicId) return;
     await enqueueDeletion(ctx, asset);
   },
 });

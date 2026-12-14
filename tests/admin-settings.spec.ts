@@ -129,6 +129,17 @@ for (const [width, colorScheme] of [
       "3",
     );
 
+    // Ordinary repeated save must never release the retained banner asset.
+    await page.getByLabel("رقم الهاتف (اختياري)").fill("+20 100 999 9999");
+    await page.getByRole("button", { name: "حفظ الإعدادات" }).click();
+    await expect(page.getByRole("status")).toHaveText("تم حفظ الإعدادات.");
+    expect(await page.evaluate(() => document.body.dataset.released)).toBe(
+      "banner-old-asset",
+    );
+    expect(await page.evaluate(() => document.body.dataset.settingsCalls)).toBe(
+      "4",
+    );
+
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

@@ -2,8 +2,155 @@
 
 ## Current checkpoint
 
-Phase 07.7B implemented locally on 2026-12-14 on `feature/admin-dashboard`,
-uncommitted. Approved 07.7A checkpoint `a628703`.
+Phase 07.7C (website settings and banner media lifecycle) finalized on
+2026-12-14 on `feature/admin-dashboard` at local checkpoint
+`feat: finalize website settings and banner media lifecycle`. Previous
+checkpoints: 07.7A `a628703`, 07.7B `a465057`.
+
+- Owner fixture acceptance: steps 1–5, 7 and 8 passed manually (7/8) in
+  external Edge over the temporary `settings-fixture.html` harness. Step 6
+  (banner upload) is automated fixture acceptance instead: the manual harness
+  has no `/fixture-upload/*` interceptor, a harness limitation with no request
+  to Cloudinary. The existing Playwright interception covers it (2/2 at 360 px
+  dark and 1440 px light, including authorize/finalize/reserve/save/release).
+  The harness was removed after the session.
+- Owner live banner lifecycle (one synthetic image, original settings restored):
+  upload, verification, save and persistence passed; a repeated save and
+  metadata-only edits kept the same asset `attached`/1 with reference
+  `settings`/`site` and the latest title/alt public; restoration cleared the
+  banner and all contact fields and passed 5/5.
+- Bug 1, reference integrity: after a successful banner save, any later
+  ordinary save released the retained banner asset (`verified`/0) while
+  settings still referenced it. Fixed by releasing only on replacement with a
+  different asset or explicit removal (`src/pages/admin-settings-page.tsx`) and
+  by rejecting release of a banner still referenced by `site` in
+  `media.releaseAttachment`.
+- Bug 2, cleanup lifecycle: detached banners were never deleted. Added
+  `media.cleanupDetachedBanner`, which reuses the existing deletion-request
+  worker with the shared 24-hour `UPLOAD_GRACE_MS`, scheduled for abandoned
+  banner tickets in `authorizeUpload` and after a successful settings
+  replacement/removal through `catalogDomain.detachSettingsBanner`. It protects
+  active reservations, the published banner and assets referenced by value;
+  failed or stale saves never queue the published banner. Cleanup is idempotent
+  and worker retries are unchanged.
+- Pending cleanup verification (read-only, 2026-12-14 ~02:25 local): public and
+  admin settings are empty, both test assets are `verified`/0 with no
+  references, no attached assets and no deletion requests yet.
+  - Old banner `richtime/dev/k17es4e1fbnspm5p4910r7zh5x8m0tg4` → eligible
+    `2026-12-15 01:45:49` local (`1797291949013`).
+  - Second banner `richtime/dev/k17e1fhw34vw3s3szqv921rbh58m3qva` → eligible
+    `2026-12-15 02:20:31` local (`1797294031062`); its earlier upload-grace job
+    reschedules to the same due.
+  - Cloudinary deletion stays pending until an exact-asset lookup (HEAD on each
+    delivery URL) confirms removal; do not delete manually.
+- Final validation after both fixes: format, lint, strict typecheck, build
+  (558.78 kB tracked Phase 10 warning), domain 136/136, backend 37 checks plus
+  2/2 browser, public-local 37/37, development E2E 47/47, preview 26 passed
+  with 21 intentional development-only skips. No live mutation, forced cleanup,
+  manual provider deletion, schema change, push or deployment. Phase 07.7D and
+  07.8 were not started.
+
+### 07.7C owner acceptance (isolated fixtures)
+
+Reuse the existing local Vite server (`http://localhost:5173`) and run:
+`npx playwright test tests/admin-settings.spec.ts --headed` (Edge:
+`$env:PLAYWRIGHT_CHANNEL = "msedge"`). A temporary Playwright config pointing
+at the running server is acceptable and must be removed afterwards. No real
+catalog row, settings row or provider asset is touched.
+
+1. Settings open prefilled: banner title, banner image, phone, WhatsApp,
+   email and the Facebook link; switching themes keeps the form intact.
+2. Adding then removing a social-link row returns to one row.
+3. An invalid email shows an Arabic alert and sends no save request.
+4. Clearing WhatsApp and saving reports success exactly once, with the save
+   button disabled while pending.
+5. A forced stale revision shows the Arabic stale message with a reload
+   action; saving again succeeds.
+6. Uploading one synthetic PNG verifies, reserves and previews the banner;
+   saving records the asset and releases the replaced banner.
+7. Editing without saving and trying to leave shows the unsaved-changes
+   confirmation; dismissing stays, accepting navigates away.
+8. At ~360 px there is no horizontal overflow and the layout stays RTL.
+
+Owner session on 2026-12-14 in external Edge over the temporary
+`settings-fixture.html` harness: steps 1–5, 7 and 8 passed manually (7/8).
+Step 6 (banner upload) cannot succeed in a manual browser because the fixture
+upload endpoint `/fixture-upload/*` is only intercepted by Playwright's
+`page.route`; the Vite dev server answers it with the SPA HTML fallback, so
+`directUpload` fails JSON parsing. This is a harness limitation, not an
+application bug: no request reached Cloudinary. Step 6 was instead validated
+with the existing Playwright interception (`admin-settings` spec, 2/2 at
+360 px dark and 1440 px light, including authorize/finalize/reserve/save/
+release assertions) and is recorded as automated fixture acceptance, not
+manual acceptance. The temporary harness was removed after the session.
+
+### 07.7C live banner lifecycle (owner-operated, separate)
+
+Run this only after fixture acceptance, on the linked local backend
+(`npm run dev:backend` already running), signed in as the owner. It uses one
+synthetic image and restores the original settings afterwards. You need one
+small PNG (the test fixtures under `tests/fixtures/owner-product/` are
+suitable). Do not delete anything in Cloudinary manually; provider cleanup,
+if any, goes through the app's deletion queue.
+
+1. Open `http://localhost:5173/admin/settings` and note the current banner
+   title, image and alt text. Also note phone, WhatsApp and email.
+2. Save once with no changes to confirm the current row loads and saves.
+3. Upload the synthetic PNG, set alt text to `بنر اختبار القبول`, and save.
+   Confirm the banner preview updates and the public home banner changes.
+4. Try saving with a stale page: open the settings page in a second tab,
+   save there, then save in the first tab. Expect the Arabic stale message
+   and that the published banner stays the one from the successful save.
+5. Remove the banner image and save. Confirm the public banner disappears.
+6. Restore the original banner (re-upload the original image or paste back
+   the original title/alt) and re-enter the original phone, WhatsApp, email
+   and social links exactly as noted in step 1, then save.
+7. Reload the settings page and the public home page; confirm the original
+   values are back. If the restored image differs (re-upload), note it in
+   the acceptance reply; do not delete assets manually.
+
+Results (2026-12-14): upload, verification, save and persistence passed; a
+repeated save and metadata-only edits kept the same asset `attached`/1 with
+reference `settings`/`site` and the latest title/alt public; restoration passed
+5/5 and left public and admin settings empty.
+
+### Banner cleanup lifecycle
+
+Banner assets now follow the same cleanup policy as product uploads:
+
+- `media.cleanupDetachedBanner` runs through the existing deletion-request
+  worker after a 24-hour grace period (`UPLOAD_GRACE_MS`) measured from the last
+  use. It only acts on banner assets that are unreferenced, not published by
+  settings and past the grace period; active reservations, the published banner
+  and assets referenced by value are left untouched.
+- `media.authorizeUpload` schedules the banner cleanup path for abandoned banner
+  tickets, like product tickets.
+- After a successful settings replacement or removal, `settings.saveAdmin`
+  detaches the previous banner through `catalogDomain.detachSettingsBanner` and
+  schedules `cleanupDetachedBanner`. Failed or stale saves throw before that
+  block, so the published banner is never queued for deletion.
+- Cleanup is idempotent and retry-safe: an existing deletion request short
+  circuits, a `deleting` asset is not eligible again, and the worker keeps its
+  existing retry/backoff behaviour.
+
+Status on 2026-12-14 (~02:25 local, read-only): settings are empty and no asset
+is attached. Both live test assets are detached (`verified`, referenceCount 0,
+no references, no deletion requests). Automatic cleanup is scheduled but still
+pending, because the grace period is measured from the most recent use:
+
+- Old banner `richtime/dev/k17es4e1fbnspm5p4910r7zh5x8m0tg4` → eligible
+  `2026-12-15 01:45:49` local (`1797291949013`).
+- Second banner `richtime/dev/k17e1fhw34vw3s3szqv921rbh58m3qva` → eligible
+  `2026-12-15 02:20:31` local (`1797294031062`); its earlier upload-grace job
+  reschedules to the same due.
+
+Record provider deletion as pending until an exact-asset lookup (HEAD on each
+delivery URL) confirms removal after both timestamps. Do not delete manually.
+
+## 07.7B checkpoint
+
+Phase 07.7B approved and checkpointed at `a465057`
+(`feat: implement website settings administration interface`).
 
 - `src/pages/admin-settings-page.tsx` is the Arabic RTL settings form wired at
   `/admin/settings` (lazy route, nav description updated). It loads

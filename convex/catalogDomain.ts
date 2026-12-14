@@ -63,6 +63,34 @@ function catalogWrites(db: DatabaseWriter) {
       await db.replace("siteSettings", id, doc);
       return id;
     },
+    // Called only after settings successfully stopped publishing a banner.
+    async detachSettingsBanner(publicId: string, ownerUserId: Id<"users">) {
+      const asset = await db
+        .query("mediaAssets")
+        .withIndex("by_public_id", (q) => q.eq("publicId", publicId))
+        .unique();
+      if (
+        !asset ||
+        asset.assetType !== "banner" ||
+        asset.ownerUserId !== ownerUserId
+      )
+        return null;
+      if (
+        asset.referenceCount > 0 &&
+        asset.referenceType === "settings" &&
+        asset.referenceId === "site"
+      ) {
+        const remaining = asset.referenceCount - 1;
+        await db.patch("mediaAssets", asset._id, {
+          status: remaining === 0 ? "verified" : "attached",
+          referenceCount: remaining,
+          referenceType: remaining === 0 ? undefined : "settings",
+          referenceId: remaining === 0 ? undefined : "site",
+          updatedAt: Date.now(),
+        });
+      }
+      return asset._id;
+    },
   };
 }
 

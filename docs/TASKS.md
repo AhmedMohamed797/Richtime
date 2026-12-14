@@ -283,7 +283,7 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
       duplicate guard. `npm run typecheck` and `npm run lint` passed. No UI,
       schema change, live mutation, Cloudinary, full regression, commit or
       deployment. 07.7B not started.
-- [x] 07.7B Website settings UI (2026-12-14, base `a628703`). Arabic RTL form at
+- [x] 07.7B Website settings UI approved at `a465057`. Arabic RTL form at
       `/admin/settings` for banner title/alt, phone, WhatsApp, email and dynamic
       social links, reusing server validators client-side and
       `settings.saveAdmin` with `expectedUpdatedAt` optimistic concurrency
@@ -297,6 +297,47 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       at 360 px dark and 1440 px light (temporary config removed). No live
       mutation, real Cloudinary call, schema change, full regression, commit or
       deployment. 07.7C not started.
+- [x] 07.7C Settings verification (2026-12-14, base `a465057`). Added two
+      focused domain regressions proving admin/public consistency, the exact
+      seven-field public DTO, banner preservation on invalid and stale saves,
+      reference protection on deletion, release-after-replacement and abandoned
+      reservation cleanup. Complete validation passed: format, lint, strict
+      typecheck, build (558.78 kB tracked warning), domain 133/133, backend 37
+      checks plus 2/2 browser, public-local 37/37, development E2E 47/47 and
+      production preview 26 passed with 21 intentional development-only skips.
+      Owner fixture acceptance: steps 1–5, 7 and 8 passed manually (7/8) in
+      external Edge; step 6 (banner upload) is automated fixture acceptance via
+      the existing Playwright interception (2/2) because the manual harness has
+      no `/fixture-upload/*` interceptor — a harness limitation, not an app bug,
+      and no request reached Cloudinary. Owner live banner lifecycle then exposed
+      a reference-integrity bug (ordinary saves released the retained banner
+      asset); fixed minimally in the settings-page release condition plus a
+      server-side `releaseAttachment` guard for the published banner, with
+      before/after regression evidence. A read-only follow-up found the cleanup
+      lifecycle gap: detached banners were never deleted. Implemented the
+      smallest fix: `media.cleanupDetachedBanner` reuses the existing
+      deletion-request worker with the shared 24-hour upload grace, abandoned
+      banner tickets are scheduled from `authorizeUpload`, and a successful
+      settings replacement/removal detaches the previous banner through
+      `catalogDomain.detachSettingsBanner` and schedules cleanup while
+      failed/stale saves never queue it. The worker guards active reservations,
+      the published banner and assets referenced by value; product media
+      behaviour is unchanged and cleanup is idempotent/retry-safe. Focused
+      domain regressions added: replacement/removal queued only after grace with
+      idempotent repeats, protection of reservations/published/referenced assets
+      and abandoned banner-ticket grace. Owner live retest passed 5/5 for upload,
+      save, persistence, repeated save plus metadata edits (asset stayed
+      `attached`/1 `settings`/`site`) and restoration 5/5. Read-only state:
+      settings empty, no attached assets, both test assets `verified`/0 with no
+      deletion requests; provider deletion pending until exact-asset lookups —
+      old banner eligible `2026-12-15 01:45:49` local, second banner
+      `2026-12-15 02:20:31` local. Final validation after both fixes: format,
+      lint, strict typecheck, build (558.78 kB tracked warning), domain 136/136,
+      backend 37 checks plus 2/2 browser, public-local 37/37, development E2E
+      47/47, production preview 26 passed with 21 intentional development-only
+      skips. Local Checkpoint recorded in Git history. No live mutation, forced
+      cleanup, manual Cloudinary deletion, schema change, push or deployment.
+      07.7D and 07.8 not started.
 - [ ] Product listing and banner/contact settings (UI).
 
 ## 08 — Storefront

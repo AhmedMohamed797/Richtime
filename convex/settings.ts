@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { query } from "./_generated/server";
 import { publicSettings } from "./publicRead";
 import { readMode } from "./readState";
@@ -70,6 +71,24 @@ export const saveAdmin = protectedCatalogMutation({
     const id = await saveSettingsDomain(ctx, {
       data: { ...data, bannerImage },
     });
+    const previousBannerPublicId = current?.bannerImage?.publicId;
+    // A successful replacement or removal detaches the previous banner. Release
+    // its settings reservation and hand it to the shared banner cleanup worker,
+    // which deletes it only after the upload grace period and only while it is
+    // unreferenced. Failed saves throw above and never reach this block.
+    if (
+      previousBannerPublicId &&
+      previousBannerPublicId !== bannerImage?.publicId
+    ) {
+      const detached = await ctx.write.detachSettingsBanner(
+        previousBannerPublicId,
+        adminId,
+      );
+      if (detached)
+        await ctx.scheduler.runAfter(0, internal.media.cleanupDetachedBanner, {
+          assetId: detached,
+        });
+    }
     const saved = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "site"))
