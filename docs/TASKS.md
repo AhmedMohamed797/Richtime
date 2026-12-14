@@ -400,6 +400,20 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 ## 08 — Storefront
 
+- [x] 08.1 — Storefront primitives and helpers (2026-12-14, base `49d34a3` on `feature/storefront-integration`).
+      Implemented `ProductCard`/`ProductCardSkeleton`, reusable 20-item cursor
+      pagination (`PaginatedProductGrid` + `src/lib/pagination.ts`) handling
+      empty non-final pages, duplicate load-more guards, `INVALID_CURSOR`
+      recovery, errors and unavailable backend, shared WhatsApp/tel helpers
+      (`src/lib/whatsapp.ts`), basic document metadata helpers
+      (`src/lib/document-meta.ts`) and optional `aspectRatio`/`fit` container
+      support on `ProductImage` without inventing intrinsic dimensions. Added
+      focused regressions in `tests/domain/storefront-helpers.test.ts` (5/5)
+      and `tests/storefront-primitives.spec.ts` (3/3 in Edge at 360 px dark,
+      1440 px light, and edge states). Verified `typecheck`, `lint`,
+      `format:check`, targeted Vitest and targeted Playwright. No page
+      integration, 08.2 work, live mutations, Cloudinary operations, full
+      regression, commit, push or deployment.
 - [ ] Home, category images and descriptions, virtual offers, paginated product grids, product details, gallery, marketplace links, WhatsApp, stock, footer, and basic SEO. Hide marketplace buttons at zero stock and keep configured WhatsApp inquiries available. Gate: public navigation and content visibility work.
 
 ## 09 — Additional features

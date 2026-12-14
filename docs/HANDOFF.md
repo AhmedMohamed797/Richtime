@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+Phase 08.1 (storefront primitives and helpers) is implemented locally on 2026-12-14 on `feature/storefront-integration` (base `49d34a3`, following Phase 07 checkpoint `32c80cf` and the approved Phase 08.1 read-only storefront audit). Phase 08.2 has not started; no public pages were integrated yet.
+
+- Reusable primitives & helpers:
+  - `src/components/media/product-image.tsx`: supports optional `aspectRatio` and `fit` (`"contain" | "cover"`) without inventing intrinsic HTML `width`/`height` attributes when source dimensions are omitted, while keeping `key={src}` status reset and existing Cloudinary URL validation.
+  - `src/components/storefront/product-card.tsx`: Arabic RTL `ProductCard` and `ProductCardSkeleton` reusing `ProductImage`, `formatEgp`, `discountPercent`, offer/discount badges and stock availability (`متوفر` / `غير متوفر`), with zero per-card queries.
+  - `src/components/storefront/paginated-product-grid.tsx` and `src/lib/pagination.ts`: bounded 20-item `usePaginatedQuery` grid (`STOREFRONT_PAGE_SIZE = 20`) handling `LoadingFirstPage`, `CanLoadMore`, `LoadingMore`, `Exhausted`, empty non-final pages (`results.length === 0 && status === "CanLoadMore"` with bounded user-driven «تحميل المزيد»), duplicate load-more click guards, `INVALID_CURSOR` single auto-recovery + manual retry (`PaginationErrorBoundary`), error fallback (`ErrorState`), and offline/no-backend fallback via `useBackendAvailability()` (`BackendAvailabilityProvider` added in `src/providers/backend-provider.tsx`).
+  - `src/lib/whatsapp.ts` and `src/lib/document-meta.ts`: shared WhatsApp/tel normalization (`normalizeWhatsappNumber`, `buildWhatsappUrl`, `buildProductInquiryText`, `buildTelHref`) and basic document SEO helpers (`useDocumentMeta`, `applyDocumentMeta`, `formatDocumentTitle`, `formatDocumentDescription`).
+- Verification (2026-12-14): `npm run typecheck`, `npm run lint`, `npm run format:check`, targeted Vitest `tests/domain/storefront-helpers.test.ts` (5/5) and targeted Edge Playwright `tests/storefront-primitives.spec.ts` (3/3 at 360 px dark, 1440 px light, and edge-case pagination/error states, reusing the local Vite dev server via an external scratch config). No live mutations, Cloudinary operations, full regression, commit, push or deployment.
+- Preserved pending items: banner cleanup verification after `2026-12-15 01:45:49` and `2026-12-15 02:20:31` local (exact HEAD lookups only, no manual deletion) and Phase 10 bundle/optimization work.
+
+### Phase 07 completion checkpoint (`32c80cf`)
+
 Phase 07 is complete on 2026-12-14 on `feature/admin-dashboard`. Final owner
 acceptance passed 8/8 functional and 4/4 visual checks, including the shared
 input height/padding and 8 px label-to-field spacing. The completion checkpoint
