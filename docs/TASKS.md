@@ -542,7 +542,9 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.5D Header, search, navigation and footer. On 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. Targeted Playwright Edge passed 22/22 plus 15/15 with overlap, including both themes at 320/375/768/1024/1440px. Admin isolation checked with disconnected login and development preview.
 - [x] 09.5D focused fixes. Verified search group focus, neutral dark palette and compact category wrapping. npm run typecheck, lint and format:check passed. Local Edge 22/22 passed including both themes at 320/360/375/768/1024/1440px.
 - [x] 09.5D owner visual acceptance passed 8/8 after the four-column mobile grid fix. Targeted Edge 15/15, typecheck, lint and format check passed.
-- [ ] 09.5E Homepage and banner.
+- [x] 09.5E Homepage and banner implementation over 9b1a907. npm run typecheck, npm run lint and npm run format:check passed. Targeted isolated Edge passed 28/28 including six widths in both themes, optional banner fields and independent 20-item pagination.
+- [x] 09.5E image-only banner and compact category fixes. Targeted Edge 37/37 at 320/360/375/768/1024/1440 in both themes. npm run typecheck, lint and format:check passed.
+- [x] 09.5E owner approved the banner, 8px mobile navigation top padding and compact category headers without public category images.
 - [ ] 09.5F Product cards and listing pages.
 - [ ] 09.5G Product details and gallery.
 - [ ] 09.5H Final visual and functional acceptance.

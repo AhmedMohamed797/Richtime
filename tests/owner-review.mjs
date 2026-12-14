@@ -33,6 +33,25 @@ await context.route("**/*", async (route) => {
       <rect x="123" y="183" width="154" height="106" fill="#fffaf1"/>
       <g text-anchor="middle" fill="#342b28" font-family="Georgia" x="200"><text x="200" y="225" font-size="22">Richtime</text><text x="200" y="261" font-size="15">${size ? size + " ml" : "DEMO"}</text></g>
     </svg>`;
+    if (url.pathname.endsWith("/home-banner.webp")) {
+      const banner = body
+        .replace('viewBox="0 0 400 400"', 'viewBox="0 0 800 450"')
+        .replace(
+          '<rect width="400" height="400" fill="#f5eee4"/>',
+          `
+          <rect width="800" height="450" fill="#f5eee4"/>
+          <defs><g id="sample">`,
+        )
+        .replace(
+          "</svg>",
+          `</g></defs>
+          <use href="#sample" transform="translate(10 87) scale(.8)" opacity=".8"/>
+          <use href="#sample" transform="translate(470 87) scale(.8)" opacity=".8"/>
+          <use href="#sample" transform="translate(200 16)"/>
+          </svg>`,
+        );
+      return route.fulfill({ contentType: "image/svg+xml", body: banner });
+    }
     return route.fulfill({ contentType: "image/svg+xml", body });
   }
   if (url.origin !== origin || request.method() !== "GET") return route.abort();
@@ -75,9 +94,29 @@ try {
   await favorites.goto(origin + "/favorites");
   await expect(favorites.getByText("المفضلة فارغة")).toBeVisible();
   favorites.on("close", closeIfEmpty);
-  await page.goto(origin + "/search?q=عطر");
-  await expect(page.getByRole("article")).toHaveCount(20);
-  await page.bringToFront();
+  if (process.argv.includes("--home")) {
+    const imageOnly = await context.newPage();
+    await imageOnly.goto(origin + "/?image-only");
+    await expect(
+      imageOnly.locator(
+        '[aria-labelledby="home-title"] [data-image-status="loaded"]',
+      ),
+    ).toBeVisible();
+    await expect(
+      imageOnly.locator('[aria-labelledby="products-title"] article'),
+    ).toHaveCount(20);
+    imageOnly.on("close", closeIfEmpty);
+    await page.goto(origin);
+    await expect(page.locator("#home-title")).toBeVisible();
+    await expect(
+      page.locator('[aria-labelledby="products-title"] article'),
+    ).toHaveCount(20);
+    await imageOnly.bringToFront();
+  } else {
+    await page.goto(origin + "/search?q=عطر");
+    await expect(page.getByRole("article")).toHaveCount(20);
+    await page.bringToFront();
+  }
   console.log("Owner review ready");
   context.on("page", (p) => p.on("close", closeIfEmpty));
   function closeIfEmpty() {

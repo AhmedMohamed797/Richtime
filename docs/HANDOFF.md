@@ -2,6 +2,25 @@
 
 ## Current checkpoint
 
+09.5E and final owner adjustments approved. Added 8px mobile category top padding in src/styles/storefront.css and removed category header media from src/pages/placeholder-pages.tsx. Local Edge checks passed 10/10 and 6/6 respectively. Update previous height and image expectations during the authorized 09.5F listing work.
+
+### Earlier 09.5E visual follow-up
+
+09.5E visual follow-up after 6/8 owner checks, uncommitted over 9b1a907. Await owner review of the two changes. No authorization for 09.5F.
+
+- src/pages/home-page.tsx now removes the visible title area for image-only settings while keeping the H1 accessible. Contained media can leave side margins at the height cap. src/styles/storefront.css compacts only the mobile category grid. Seven fixture links measured 119px total at 320px and 90px at 360/375/768px, down about 26–27%. Desktop unchanged.
+- Updated tests/fixtures/owner-acceptance.tsx, tests/owner-review.mjs, tests/storefront-home.spec.ts, tests/storefront-settings.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md. Added bottom clearance after Edge found Arabic text overflow. Final targeted Edge 37/37, npm run typecheck, lint and format:check passed. Reopened node tests/owner-review.mjs --home with isolated populated titled and image-only tabs. Banner cleanup, native mobile sharing and Phase 10 optimization remain pending.
+
+### Initial 09.5E implementation
+
+09.5E implemented locally over approved 09.5D checkpoint 9b1a907 on additional-features. Await owner visual acceptance. No completion commit.
+
+- src/pages/home-page.tsx now stacks the banner on phones and uses a split layout from 640px. The full 16:9 image is contained, with no reserved media area for missing images. Updated heading scale, spacing and offers link. Both original queries retain 20-item pages. ProductCard, shared shell, admin and backend untouched.
+- Updated tests/fixtures/{owner-acceptance,storefront-settings}.tsx, tests/owner-review.mjs, tests/storefront-settings.spec.ts, new tests/storefront-home.spec.ts and docs/{HANDOFF,TASKS}.md. npm run typecheck, lint and format:check passed. Targeted Edge passed 28/28 after using actual Tab navigation for focus-visible. Covered populated and optional banner states at 320/360/375/768/1024/1440px in both themes, loading and error handling, RTL, reduced motion preference, pagination and isolated admin preview. Inspected 375px dark and 1024px light screenshots.
+- Opened node tests/owner-review.mjs --home against existing local Vite with synthetic images and data. Close all review tabs to exit. No live operations, build or full regression. Keep banner cleanup, native mobile sharing and Phase 10 optimizations pending. 09.5F requires separate approval.
+
+### Approved 09.5D
+
 09.5D approved 8/8 after the final four-column RTL category grid in src/styles/storefront.css. Targeted Edge passed 15/15, with equal cell measurements at 320/360/375/768px in both themes. Typecheck, lint and format check passed. Owner authorized 09.5E only.
 
 ### Earlier 09.5D fixes

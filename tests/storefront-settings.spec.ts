@@ -31,6 +31,7 @@ for (const [width, colorScheme] of [
   [1024, "dark"],
   [1440, "dark"],
   [360, "dark"],
+  [360, "light"],
   [1440, "light"],
 ] as const) {
   test(`renders reactive settings and footer in ${colorScheme} at ${width}`, async ({
@@ -73,6 +74,25 @@ for (const [width, colorScheme] of [
     expect(bannerBox).not.toBeNull();
     expect(bannerBox!.width / bannerBox!.height).toBeCloseTo(16 / 9, 1);
 
+    await page.getByRole("button", { name: "title" }).click();
+    await expect(page.locator("#home-title")).toHaveText("عنوان تجريبي");
+    await expect(
+      page.locator('[aria-labelledby="home-title"] img'),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "image" }).click();
+    const media = page.getByAltText("بانر Richtime");
+    await expect(media).toBeVisible();
+    await expect(media).toHaveCSS("object-fit", "contain");
+    const section = page.locator('[aria-labelledby="home-title"]');
+    await expect(
+      section.getByRole("heading", { level: 1 }),
+    ).toHaveAccessibleName("كتالوج Richtime");
+    await expect(section.locator("p")).toHaveCount(0);
+    const box = (await section.boundingBox())!;
+    const picture = (await media.boundingBox())!;
+    expect(picture.height).toBeLessThanOrEqual(288);
+    expect(Math.abs(box.height - picture.height)).toBeLessThanOrEqual(2.1);
+    expect(Math.abs(box.width - picture.width)).toBeLessThanOrEqual(2.1);
     await page.getByRole("button", { name: "empty" }).click();
     await expect(footer.getByRole("link")).toHaveCount(1);
     await expect(page.getByText("تعذّر تحميل بيانات التواصل")).toHaveCount(0);

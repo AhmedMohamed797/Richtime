@@ -4,7 +4,6 @@ import { Link, useOutletContext, useParams } from "react-router";
 
 import { api } from "../../convex/_generated/api";
 import type { PublicStorefrontContext } from "@/components/layout/public-layout";
-import { ProductImage } from "@/components/media/product-image";
 import { Container } from "@/components/shared/container";
 import {
   EmptyState,
@@ -48,19 +47,16 @@ export function CategoryPage() {
   if (category === null) return <NotFoundPage />;
 
   return (
-    <Container className="space-y-6 py-7 sm:py-9">
-      <header className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(14rem,20rem)] md:items-center">
-        <PageHeading title={category.name} description={category.description} />
-        {category.imageUrl ? (
-          <ProductImage
-            src={category.imageUrl}
-            alt={category.description?.trim() || `صورة قسم ${category.name}`}
-            aspectRatio="16 / 9"
-            fit="cover"
-            sizes="(max-width: 768px) 100vw, 320px"
-            className="w-full rounded-2xl"
-          />
-        ) : null}
+    <Container className="space-y-3 pt-4 pb-7 md:space-y-4 md:pt-5">
+      <header className="space-y-1 text-start wrap-anywhere">
+        <h1 className="text-(length:--store-page) leading-snug font-bold">
+          {category.name}
+        </h1>
+        {category.description?.trim() && (
+          <p className="text-sm text-muted-foreground md:text-base">
+            {category.description}
+          </p>
+        )}
       </header>
       <PaginatedProductGrid
         query={api.products.listByCategory}

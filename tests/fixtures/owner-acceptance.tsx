@@ -227,8 +227,10 @@ const client = {
     if (name === "settings:getPublic") {
       return {
         localQueryResult: () => ({
-          bannerTitle: "كتالوج Richtime التجريبي",
-          bannerImageUrl: IMG,
+          bannerTitle: new URLSearchParams(location.search).has("image-only")
+            ? undefined
+            : "كتالوج Richtime التجريبي",
+          bannerImageUrl: IMG.replace("owner-preview", "home-banner"),
           bannerAlt: "بانر الرئيسي لعرض المنتجات",
           phone: "+20 100 123 4567",
           whatsappNumber: "+20 100 123 4567",

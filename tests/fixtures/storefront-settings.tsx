@@ -15,7 +15,15 @@ import { BackendAvailabilityProvider } from "@/providers/backend-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "@/styles/globals.css";
 
-type SettingsScenario = "loading" | "empty" | "ready" | "error";
+const scenarios = [
+  "loading",
+  "empty",
+  "ready",
+  "title",
+  "image",
+  "error",
+] as const;
+type SettingsScenario = (typeof scenarios)[number];
 
 const readySettings = {
   bannerTitle: "بانر Richtime التجريبي",
@@ -58,6 +66,9 @@ const client = {
       localQueryResult() {
         if (scenario === "loading") return undefined;
         if (scenario === "empty") return null;
+        if (scenario === "title") return { bannerTitle: "عنوان تجريبي" };
+        if (scenario === "image")
+          return { bannerImageUrl: readySettings.bannerImageUrl };
         if (scenario === "error") throw new Error("Settings unavailable");
         return readySettings;
       },
@@ -78,7 +89,7 @@ function SettingsProbe() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 py-6" dir="rtl">
-      {(["loading", "empty", "ready", "error"] as const).map((item) => (
+      {scenarios.map((item) => (
         <button
           key={item}
           type="button"
