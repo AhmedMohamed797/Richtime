@@ -39,11 +39,17 @@ function RelatedList({ productId }: Props) {
   if (!products.length) return null;
 
   return (
-    <section aria-labelledby="related-heading" className="mt-8 space-y-4">
-      <h2 id="related-heading" className="text-xl font-bold">
+    <section
+      aria-labelledby="related-heading"
+      className="mt-6 space-y-3 border-t border-border pt-5 md:mt-8 md:space-y-4"
+    >
+      <h2
+        id="related-heading"
+        className="text-(length:--store-section) font-bold"
+      >
         منتجات ذات صلة
       </h2>
-      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid auto-rows-fr grid-cols-1 gap-3 min-[320px]:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}

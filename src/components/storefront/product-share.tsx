@@ -51,7 +51,7 @@ export function ProductShare({ title, slug }: { title: string; slug: string }) {
       <Button
         type="button"
         variant="outline"
-        className="min-h-11 border-input"
+        className="h-auto min-h-11 w-full border-input px-2 whitespace-normal"
         disabled={status === "pending"}
         onClick={handleShare}
       >

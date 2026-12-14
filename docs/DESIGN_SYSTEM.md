@@ -22,6 +22,14 @@ PublicLayout owns `.storefront`. Keep overrides in `src/styles/storefront.css` u
 - Reserve two lines for the name, keeping the full name accessible. Emphasize the current EGP price and allow the struck previous price to wrap. Align explicit availability text at the bottom. Maintain logical heading levels and separate keyboard targets for product links and favorites.
 - Product details layout remains deferred to 09.5G.
 
+## 09.5G product details and gallery
+
+- Mobile stacks the gallery first, then the compact info block (category eyebrow with a visually hidden «القسم» prefix, H1 name, price row, availability line with a muted remaining-stock span), the bordered purchase-action card, colors/description and related products. From 768px the gallery and info share two columns with the action card under the info; from 1024px the gallery (1.2fr), info (1fr) and sticky action card (17rem) form the Amazon-inspired three-column layout within 90rem.
+- The gallery keeps a square contained primary image capped at min(70vw, 20rem) below 768px and 28rem on wider screens, an LTR "n / n" status chip at the inline-end bottom, 44px previous/next chevrons flanking centered contained square thumbnails (48/56/64px by breakpoint), an `aria-current` ring on the active thumbnail and ArrowLeft/ArrowRight keyboard cycling. The missing-image fallback stays in the same square frame.
+- The price row uses the 26/32px detail-price token with `tabular-nums`, the struck previous price when higher, and one badge preferring a positive discount percentage («خصم») to the generic «عرض» badge.
+- The purchase-action card groups the positive-stock Amazon/Jumia buttons (gold primary for Amazon, outline Jumia secondary, primary Jumia when Amazon is absent), the WhatsApp inquiry (outline with success text) at positive or zero stock, and the full-width favorite and share controls in one separated grid (two columns from 375px, one column at the desktop action width). Purchase links stay hidden at zero stock; all controls keep 44px targets.
+- Colors and description live under a separated «تفاصيل المنتج» region; related products keep the approved ProductCard in the shared 1/2/3/4-column grid below a top-border section heading. RTL, reduced motion, focus outlines and both themes are preserved.
+
 ## Historical Phase 03 baseline
 
 The Phase 04.1 connectivity probe runs in a separate development test fixture. The storefront retains its Phase 03 design.

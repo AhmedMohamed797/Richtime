@@ -2,11 +2,20 @@
 
 ## Current checkpoint
 
-09.5F owner visual acceptance passed 10/10. Owner authorized 09.5G only.
+09.5G implemented locally over approved 09.5F checkpoint 64e2435 on additional-features. Await owner visual acceptance. No completion commit. Owner authorized 09.5G only; 09.5H requires separate approval.
 
-### 09.5F implementation
+### 09.5G implementation (resumed after an interrupted session)
 
-09.5F implemented locally over approved 09.5E checkpoint 555bd31 on additional-features. Await owner visual acceptance. No completion commit.
+Recovered all interrupted work intact (ProductGallery, product-details-page, product-share, related-products, storefront-details spec, owner-review --details mode and the temporary .detail-local.mjs runner); only formatting of the temporary runner, documentation and owner-review verification were completed in this resume.
+
+- Redesigned src/pages/product-details-page.tsx into the Amazon-inspired mobile-first layout: stacked gallery → info → action card below 768px, two columns from 768px, and a three-column 1.2fr/1fr/17rem layout from 1024px within 90rem. Added src/components/storefront/product-gallery.tsx with a contained square primary image (capped min(70vw,20rem)/28rem), an LTR "n / n" chip, 44px flanking chevrons, contained square thumbnails at 48/56/64px with aria-current ring and ArrowLeft/ArrowRight cycling. Improved price/discount/stock hierarchy with detail tokens, moved colors/description into a separated «تفاصيل المنتج» region and grouped Amazon/Jumia/WhatsApp/favorite/share in one consistent action card (purchase links hidden at zero stock, WhatsApp kept). Updated src/components/storefront/related-products.tsx to reuse the approved ProductCard grid with section tokens and a top-border separator, and src/components/storefront/product-share.tsx for full-width wrapping. No backend, query, admin or header changes.
+- Added tests/storefront-details.spec.ts (12 tests: 320/360/375/768/1024/1440px × light/dark) covering layout order, three-column desktop geometry, RTL direction, contained images, 44px targets, gallery keyboard/click/status behavior, favorite toggle, link safety, no horizontal overflow, sold-out purchase hiding with visible WhatsApp, and 4 related cards. Updated tests/owner-review.mjs with --details mode (populated عود فاخر tab plus a sold-out toy tab and an alternate landscape second image).
+- npm run typecheck and lint passed. format:check failed on the unformatted untracked .detail-local.mjs runner; fixed with prettier --write and re-verified clean. Targeted Edge passed 12/12 details, 24/24 favorites+sharing, 4/4 catalog, 6/6 owner-acceptance+primitives (46 distinct targeted checks) at 320/360/375/768/1024/1440px in both themes using the existing localhost Vite via .detail-local.mjs.
+- Opened node tests/owner-review.mjs --details with isolated populated and sold-out product tabs in external Edge. Close all review tabs to exit. No live operations, build, full regression, commit, push or deployment. Keep banner cleanup, native mobile sharing and all Phase 10 items pending.
+
+### 09.5F implementation (approved 10/10)
+
+09.5F owner visual acceptance passed 10/10. Completion checkpoint 64e2435 (feat: redesign storefront product cards and listings) exists on additional-features.
 
 - Updated src/components/storefront/{product-card,favorite-toggle,paginated-product-grid,product-listing}.tsx and src/pages/{favorites-page,placeholder-pages,search-page}.tsx. Shared compact listing header and equal-height grids, two columns from 320px and five from 1280px. One promotional badge, square contained media and separate 44px favorite control. Queries, pagination, category image data, detail layout and admin unchanged.
 - Updated tests/fixtures/owner-acceptance.tsx, tests/owner-review.mjs, tests/storefront-{listings,catalog,home,primitives}.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md. npm run typecheck and format:check passed. Lint passed after fixing the preview script browser global. Targeted isolated Edge passed 36/36 including six widths in both themes, long Arabic names, varied prices, missing images, stock states, keyboard navigation, search, pagination and favorites. Inspected 320/375/1440 screenshots.

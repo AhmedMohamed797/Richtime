@@ -547,7 +547,7 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.5E owner approved the banner, 8px mobile navigation top padding and compact category headers without public category images.
 - [x] 09.5F Product cards and listing pages implemented. npm run typecheck, lint and format:check passed. Targeted isolated Edge passed 36/36 including 320/360/375/768/1024/1440px in both themes.
 - [x] 09.5F owner visual acceptance passed 10/10 in the populated listings fixture.
-- [ ] 09.5G Product details and gallery.
+- [x] 09.5G Product details and gallery. Resumed interrupted session over approved 09.5F checkpoint 64e2435 on additional-features; recovered all partial ProductGallery/product-details-page/product-share/related-products/storefront-details-spec changes intact and added only formatting cleanup, documentation and owner-review verification. npm run typecheck, lint and format:check passed. Targeted Edge passed 12/12 details + 24/24 favorites+sharing + 4/4 catalog + 6/6 owner-acceptance+primitives at 320/360/375/768/1024/1440px in both themes via the existing localhost Vite and the temporary untracked .detail-local.mjs runner (remove before any commit). Opened node tests/owner-review.mjs --details with isolated populated and sold-out product tabs in external Edge for owner visual acceptance; close all review tabs to exit. No completion commit, push or deployment; 09.5H requires separate approval.
 - [ ] 09.5H Final visual and functional acceptance.
 
 ## 10 — Testing/optimization
