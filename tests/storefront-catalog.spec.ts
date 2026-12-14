@@ -76,3 +76,44 @@ test("renders category detail, offers, not-found and unavailable states", async 
   await expect(page.getByText("العروض غير متاحة")).toBeVisible();
   await expect(page.getByText("الكتالوج غير متاح")).toBeVisible();
 });
+
+test("renders product gallery, commerce data, links and inquiry", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/products/product-1");
+
+  await expect(page.getByRole("heading", { name: "عطر تجريبي" })).toBeVisible();
+  await expect(page.getByText("خصم 20%", { exact: true })).toBeVisible();
+  await expect(page.getByText("ذهبي، أسود")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "شراء من أمازون" }),
+  ).toHaveAttribute("href", "https://www.amazon.eg/dp/test");
+  await expect(
+    page.getByRole("link", { name: "استفسار واتساب" }),
+  ).toHaveAttribute("href", /wa\.me/);
+
+  await page.getByRole("button", { name: "عرض الصورة 2" }).click();
+  await expect(page.getByText("2 / 2")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText("1 / 2")).toBeVisible();
+
+  await page.getByRole("button", { name: "empty" }).click();
+  await expect(page.getByText(/غير متوفر/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "شراء من أمازون" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("link", { name: "استفسار واتساب" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "missing" }).click();
+  await expect(page.getByText("الصفحة غير موجودة")).toBeVisible();
+
+  await page.getByRole("button", { name: "error" }).click();
+  await expect(page.getByText("تعذّر تحميل تفاصيل المنتج")).toBeVisible();
+
+  await page.goto("/products/product-1?unavailable=1");
+  await expect(page.getByText("المنتج غير متاح")).toBeVisible();
+});

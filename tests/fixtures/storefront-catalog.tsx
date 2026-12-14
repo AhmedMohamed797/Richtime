@@ -13,6 +13,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { DirectionProvider } from "@/components/ui/direction";
 import { HomePage } from "@/pages/home-page";
+import { ProductDetailsPage } from "@/pages/product-details-page";
 import { CategoryPage, OffersPage } from "@/pages/placeholder-pages";
 import { BackendAvailabilityProvider } from "@/providers/backend-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
@@ -91,7 +92,60 @@ const client = {
     }
     if (name === "settings:getPublic") {
       return {
-        localQueryResult: () => null,
+        localQueryResult: () =>
+          scenario === "ready" || scenario === "empty"
+            ? {
+                whatsappNumber: "01001234567",
+                phone: "+20 100 123 4567",
+                email: "hello@example.com",
+              }
+            : null,
+        onUpdate(listener: () => void) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      };
+    }
+    if (name === "products:getBySlug") {
+      return {
+        localQueryResult() {
+          if (scenario === "error") throw new Error("Product unavailable");
+          if (scenario === "missing") return null;
+          const outOfStock = scenario === "empty";
+          return {
+            id: "product-1",
+            name: "عطر تجريبي",
+            slug: "product-1",
+            price: 19900,
+            oldPrice: 25000,
+            isOffer: true,
+            available: !outOfStock,
+            category: {
+              id: category.id,
+              name: category.name,
+              slug: category.slug,
+              icon: category.icon,
+              sortOrder: 0,
+            },
+            description: "عطر فاخر للوصول اليومي.",
+            stock: outOfStock ? 0 : 8,
+            colors: ["ذهبي", "أسود"],
+            images: [
+              {
+                url: "https://res.cloudinary.com/demo/image/upload/v1/richtime/dev/product-1.webp",
+                alt: "العطر التجريبي الأمامي",
+                isPrimary: true,
+              },
+              {
+                url: "https://res.cloudinary.com/demo/image/upload/v1/richtime/dev/product-2.webp",
+                alt: "العطر التجريبي الجانبي",
+                isPrimary: false,
+              },
+            ],
+            amazonUrl: outOfStock ? undefined : "https://www.amazon.eg/dp/test",
+            jumiaUrl: outOfStock ? undefined : "https://www.jumia.com.eg/test",
+          };
+        },
         onUpdate(listener: () => void) {
           listeners.add(listener);
           return () => listeners.delete(listener);
@@ -193,6 +247,15 @@ const router = createBrowserRouter(
           <>
             <ScenarioControls />
             <CategoryPage />
+          </>
+        }
+      />
+      <Route
+        path="products/:slug"
+        element={
+          <>
+            <ScenarioControls />
+            <ProductDetailsPage />
           </>
         }
       />

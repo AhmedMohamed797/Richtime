@@ -1,4 +1,4 @@
-import { Heart, Package, Search } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
@@ -10,6 +10,7 @@ import {
 import { adminSectionRoutes } from "@/app/admin-routes";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { HomePage } from "@/pages/home-page";
+import { ProductDetailsPage } from "@/pages/product-details-page";
 import {
   CategoryPage,
   NotFoundPage,
@@ -101,16 +102,7 @@ function createAppRouter() {
           <Route index element={<HomePage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />
           <Route path="offers" element={<OffersPage />} />
-          <Route
-            path="products/:slug"
-            element={
-              <PlaceholderPage
-                title="تفاصيل المنتج"
-                description="ستتوفر تفاصيل المنتجات بعد إضافة بيانات الكتالوج."
-                icon={Package}
-              />
-            }
-          />
+          <Route path="products/:slug" element={<ProductDetailsPage />} />
           <Route
             path="search"
             element={

@@ -437,6 +437,17 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       targeted `storefront-catalog.spec.ts` (3/3). No live mutations,
       Cloudinary operations, backend changes, full regression, completion
       commit, push or deployment.
+- [x] 08.4 — Product details (2026-12-14, working tree after approved checkpoint `ee114a6` on `feature/storefront-integration`).
+      Connected `/products/:slug` to `products.getBySlug`, with an accessible
+      primary-image/thumbnail/keyboard gallery, product and commerce fields,
+      category, colors, offer/discount, stock and availability. Added positive-
+      stock Amazon/Jumia links and shared-settings WhatsApp inquiry for both
+      positive and zero stock. Reused `ProductImage`, `formatEgp`,
+      `discountPercent` and document SEO helpers with loading, error,
+      unavailable and not-found states. Verified `typecheck`, `lint`,
+      `format:check`, targeted public/storefront helpers (10/10) and targeted
+      `storefront-catalog.spec.ts` (4/4). No live mutations, Cloudinary
+      operations, full regression, completion commit, push or deployment.
 - [ ] Home, category images and descriptions, virtual offers, paginated product grids, product details, gallery, marketplace links, WhatsApp, stock, footer, and basic SEO. Hide marketplace buttons at zero stock and keep configured WhatsApp inquiries available. Gate: public navigation and content visibility work.
 
 ## 09 — Additional features
