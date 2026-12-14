@@ -2,9 +2,15 @@
 
 ## Current checkpoint
 
-Phase 08.1 (storefront primitives and helpers) is at checkpoint `ac16b7e`; Phase 08.2 (banner and public website settings) is at local checkpoint `7549337`; Phase 08.3 (storefront catalog pages) is at local checkpoint `ee114a6`; Phase 08.4 (product details) is at local checkpoint `0f1126d`. Phase 08.5 verification is implemented locally after `0f1126d`; no completion commit was created. Phase 09.1 (Arabic search) is implemented locally after `2a59668`.
+Phase 09.2A is verified locally and uncommitted on additional-features after Phase 09.1 (f211844), 2026-12-14.
 
-Phase 08.1 (storefront primitives and helpers) is at checkpoint `ac16b7e`; Phase 08.2 (banner and public website settings) is at local checkpoint `7549337`; Phase 08.3 (storefront catalog pages) is at local checkpoint `ee114a6`; Phase 08.4 (product details) is at local checkpoint `0f1126d`. Phase 08.5 verification is implemented locally after `0f1126d`; no completion commit was created. Phase 09.1 Arabic search is implemented locally after `2a59668`.
+- Recovered src/lib/favorites.ts, storefront favorite-toggle.tsx, favorites-status.tsx and product-card.tsx, layout/public-layout.tsx, pages/product-details-page.tsx and tests/domain/favorites.test.ts, tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Improved announcements, cleared stale limit feedback on sync and verified keyboard controls and real tab updates. No new queries. Blocked storage limits persistence to the current page session.
+- Typecheck, lint, format check and build passed. Favorites Vitest passed 10/10 and isolated Edge passed 6/6 using the existing localhost Vite server. Bundle size warning remains for Phase 10.
+- Await owner approval for 09.2B. Banner cleanup checks and Phase 09.5 remain pending.
+
+## Previous checkpoints
+
+Phase 08.1 (storefront primitives and helpers) is at checkpoint `ac16b7e`; Phase 08.2 (banner and public website settings) is at local checkpoint `7549337`; Phase 08.3 (storefront catalog pages) is at local checkpoint `ee114a6`; Phase 08.4 (product details) is at local checkpoint `0f1126d`. Phase 08.5 verification is implemented locally after `0f1126d`; no completion commit was created.
 
 - Reusable primitives & helpers:
   - `src/components/media/product-image.tsx`: supports optional `aspectRatio` and `fit` (`"contain" | "cover"`) without inventing intrinsic HTML `width`/`height` attributes when source dimensions are omitted, while keeping `key={src}` status reset and existing Cloudinary URL validation.

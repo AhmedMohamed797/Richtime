@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { ProductImage } from "@/components/media/product-image";
+import { FavoriteToggle } from "@/components/storefront/favorite-toggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEgp } from "@/lib/currency";
@@ -23,7 +24,7 @@ export function ProductCard({
   const alt = product.imageAlt?.trim() || product.name;
 
   return (
-    <article className="h-full" data-product-slug={product.slug}>
+    <article className="relative h-full" data-product-slug={product.slug}>
       <Link
         to={`/products/${product.slug}`}
         className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
@@ -40,7 +41,7 @@ export function ProductCard({
                 className="w-full"
               />
               {product.isOffer || discount !== undefined ? (
-                <div className="pointer-events-none absolute start-2 top-2 flex flex-wrap gap-1.5">
+                <div className="pointer-events-none absolute end-14 start-2 top-2 flex flex-wrap gap-1.5">
                   {product.isOffer ? (
                     <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-extrabold text-accent-foreground dark:bg-brand dark:text-primary-foreground">
                       عرض
@@ -86,6 +87,11 @@ export function ProductCard({
           </CardContent>
         </Card>
       </Link>
+      <FavoriteToggle
+        variant="card"
+        productId={product.id}
+        productName={product.name}
+      />
     </article>
   );
 }

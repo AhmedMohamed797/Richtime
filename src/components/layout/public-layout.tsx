@@ -10,6 +10,7 @@ import type { PublicCategories } from "@/app/catalog-sections";
 import { CategoryNavigation } from "@/components/layout/category-navigation";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { FavoritesStatus } from "@/components/storefront/favorites-status";
 import { HomeBanner } from "@/pages/home-page";
 import { useBackendAvailability } from "@/providers/backend-provider";
 
@@ -130,6 +131,7 @@ function Storefront({
         />
       </main>
       <SiteFooter settings={settings} state={settingsState} />
+      <FavoritesStatus />
     </div>
   );
 }

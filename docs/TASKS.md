@@ -513,7 +513,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 - [x] 09.1 Arabic search UI connected to `api.products.searchByName` with bounded 20-item pagination, both themes, RTL layout, and accessible results grid. Search terms persisted in URL query parameters (`/search?q=term`). Direct URLs, refresh, and browser back/forward navigation supported. Empty queries and invalid cursors handled. Debounced requests where applicable. Gate: all approved launch features tested.
 
-- [x] 09.2A Favorites state and controls using browser `localStorage` (max 20 IDs, oldest removed when full). Add/remove heart button on ProductCard.
+- [x] 09.2A Shared reactive localStorage favorites on cards and details. Reject a 21st unique ID with Arabic feedback and preserve existing IDs. Handle malformed data, memory fallback, keyboard navigation and cross-tab updates.
+  - 2026-12-14 verified npm run typecheck, lint, format:check and build (Phase 10 chunk warning). npm run test:domain -- tests/domain/favorites.test.ts passed 10/10. npm run test:e2e -- -c tests storefront-favorites.spec.ts passed 6/6 with temporary Edge and localhost overrides removed after testing. See HANDOFF.md for changed files.
 
 - [ ] 09.2B Favorites page displaying favorite products from `localStorage`.
 
