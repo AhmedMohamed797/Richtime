@@ -82,8 +82,9 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
   if (!backendAvailable) {
     return (
       <Container className="py-7 sm:py-9">
+        <PageHeading title="المنتج غير متاح" />
         <EmptyState
-          title="المنتج غير متاح"
+          title="الخادم غير متصل"
           description="تعذّر الاتصال بالخادم لعرض تفاصيل المنتج حاليًا."
         />
       </Container>
