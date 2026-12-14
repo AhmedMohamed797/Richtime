@@ -2,11 +2,20 @@
 
 ## Current checkpoint
 
-Phase 09.4A is verified locally and uncommitted on additional-features after approved 09.3 checkpoint a6bef1a (2026-12-14).
+Phase 09 through 09.4B completed on additional-features (2026-12-14). The owner approved all 12/12 manual checks. Local checkpoint `feat: finalize additional features and owner acceptance` follows 09.4A at 00f1db9.
+
+- Expanded tests/fixtures/owner-acceptance.tsx and tests/owner-acceptance.spec.ts with a connected journey across 24 fragrance results, pagination, refresh, the 20-item limit, browser history, favorites, related cards and sharing. Updated tests/frontend-foundation.spec.ts after preview exposed its obsolete disabled-search expectation. No application, backend or project configuration changes.
+- Audit confirmed submit-only search with 20-item pages, one nonempty favorites lookup up to 20 IDs and one related lookup after valid details (8 candidates, 4 results). Existing public readers enforce publication and category visibility. Cards, favorite toggles and sharing add no queries. Tests cover cross-tab updates, unavailable IDs, failures, keyboard controls, RTL and both themes.
+- Typecheck, lint, formatting, build, 151 domain tests, 37 public-local checks and backend smoke (37 checks and 2 Edge tests) passed. Edge development passed 92/92. Full preview rerun passed 26 with 66 development-only skips. Additional isolated search-to-details checks passed at 320, 768 and 1440px in both themes. No live mutations or Cloudinary operations.
+- Performance pair d4c14088-7071-41a4-b843-82c274558eea completed both isolated workloads. Windows EBUSY interrupted integrated cleanup before report export. Verified the saved result, launch hashes and all non-generated inputs, stopped only the orphan executor of the exited benchmark, removed its fixture and reconstructed the report envelope from the verified output. The unchanged comparator passed with --resume. Windows fixture cleanup remains a runner limitation.
+- tests/owner-review.mjs ran external Edge with two isolated tabs. The fixture used an in-memory query client, browser-local favorites and intercepted image responses. It made no live data changes. Both sessions were already closed at finalization. Removed temporary run logs and Playwright output, retaining reusable fixtures and benchmark evidence.
+- Verified actual clipboard contents against the canonical URL with native sharing disabled in the probe tab. Native success, cancellation and permission failures used mocks. Verify the real mobile share sheet in Phase 10 or on HTTPS staging.
+- Banner cleanup verification remains pending. Phase 09.5 Professional UI/UX Redesign requires separate scope approval. Phase 10 retains bundle optimization and launch gates.
+
+### Phase 09.4A (00f1db9)
 
 - src/pages/product-details-page.tsx and src/components/storefront/product-share.tsx share the current origin and canonical product path separately from WhatsApp. Cancellation leaves the clipboard untouched. Failed or unsupported sharing falls back to copying, then a selectable link with Arabic feedback.
 - Typecheck, lint, format check and 7/7 focused Edge tests passed in tests/storefront-sharing.spec.ts. Browser APIs were mocked. Actual device share sheets and permissions remain unverified. No live operations.
-- Await approval for 09.4B. Pending banner cleanup, Phase 09.5 and Phase 10 remain unchanged.
 
 ### Phase 09.3 (a6bef1a)
 

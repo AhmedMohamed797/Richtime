@@ -144,7 +144,9 @@ test("navigates the storefront by keyboard and marks the current section", async
   await expect(
     page.getByRole("heading", { name: "المفضلة", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByRole("searchbox")).toBeDisabled();
+  await expect(
+    page.getByRole("searchbox", { name: "البحث في الكتالوج" }),
+  ).toBeEnabled();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

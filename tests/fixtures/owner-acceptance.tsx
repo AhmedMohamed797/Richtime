@@ -2,6 +2,7 @@ import { ConvexProvider, type ConvexReactClient } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { createRoot } from "react-dom/client";
 import {
+  createBrowserRouter,
   createHashRouter,
   createRoutesFromElements,
   Route,
@@ -12,6 +13,8 @@ import { PublicLayout } from "@/components/layout/public-layout";
 import { DirectionProvider } from "@/components/ui/direction";
 import { BackendAvailabilityProvider } from "@/providers/backend-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
+import { FavoritesPage } from "@/pages/favorites-page";
+import { SearchPage } from "@/pages/search-page";
 import { HomePage } from "@/pages/home-page";
 import { ProductDetailsPage } from "@/pages/product-details-page";
 import {
@@ -70,7 +73,40 @@ const categories = [
   },
 ] as const;
 
+const scents = [
+  "العنبر",
+  "المسك الأبيض",
+  "الورد الطائفي",
+  "خشب الصندل",
+  "الياسمين",
+  "الفانيليا",
+  "اللافندر",
+  "زهرة البرتقال",
+  "العود الملكي",
+  "الليمون",
+  "الفل",
+  "البنفسج",
+];
+
+const perfumes = scents.flatMap((scent, index) =>
+  [50, 100].map((size) => {
+    const slug = `perfume-${index + 1}-${size}`;
+    const name = `عطر ${scent} – ${size} مل`;
+    return {
+      id: slug,
+      name,
+      slug,
+      price: 28000 + size * 300 + index * 1500,
+      isOffer: index % 4 === 0,
+      available: index !== 7,
+      thumbnailUrl: IMG.replace("owner-preview", slug),
+      imageAlt: name,
+    };
+  }),
+);
+
 const cards = [
+  ...perfumes,
   {
     id: "product-1",
     name: "عود فاخر",
@@ -138,11 +174,11 @@ function productDetail(slug: string) {
     description:
       slug === "learning-toy"
         ? "لعبة تعليمية للأطفال تساعد على تطوير المهارات والحركة."
-        : "منتج تجريبي فاخر تم إعدادـه لعرض رحلة المتجر قبل ربط بيانات الإنتاج.",
+        : "هذا المنتج جزء من كتالوج تجريبي معزول لاختبار المتجر.",
     stock: card.available ? (slug === "oud-premium" ? 8 : 3) : 0,
     colors: slug === "classic-bag" ? ["أسود", "بني"] : ["ذهبي", "أسود"],
     images: [
-      { url: IMG, alt: card.imageAlt, isPrimary: true },
+      { url: card.thumbnailUrl, alt: card.imageAlt, isPrimary: true },
       {
         url: "https://res.cloudinary.com/demo/image/upload/v1/richtime/dev/owner-preview-2.webp",
         alt: `${card.name} — عرض جانبي`,
@@ -209,42 +245,71 @@ const client = {
       };
     }
     if (
+      name === "products:searchByName" ||
       name === "products:listLatest" ||
       name === "products:listOffers" ||
       name === "products:listByCategory"
     ) {
-      const args = rawArgs as {
+      const { slug, text, paginationOpts } = rawArgs as {
         slug?: string;
-        paginationOpts?: { cursor?: string | null };
+        text?: string;
+        paginationOpts: { cursor: string | null; numItems: number };
+      };
+      const start = Number(paginationOpts.cursor ?? 0);
+      const end = start + paginationOpts.numItems;
+      let matches = cards;
+      if (name === "products:searchByName") {
+        if (!text || paginationOpts.numItems !== 20)
+          throw Error("Invalid search request");
+        const normalize = (value: string) =>
+          value
+            .replace(/[\u064B-\u0652\u0670\u0640]/gu, "")
+            .replace(/[أإآٱ]/gu, "ا");
+        matches = cards.filter((card) =>
+          normalize(card.name).includes(normalize(text)),
+        );
+      }
+      if (name === "products:listOffers")
+        matches = cards.filter((card) => card.isOffer);
+      if (name === "products:listByCategory")
+        matches = cards.filter(
+          (card) => productDetail(card.slug)?.category.slug === slug,
+        );
+      const result = {
+        page: matches.slice(start, end),
+        isDone: end >= matches.length,
+        continueCursor: String(end),
       };
       return {
-        localQueryResult: () => {
-          let page = cards;
-          if (name === "products:listOffers")
-            page = cards.filter((item) => item.isOffer);
-          if (name === "products:listByCategory") {
-            const categorySlug = args.slug;
-            page =
-              categorySlug === "perfumes"
-                ? cards.filter((item) => item.slug === "oud-premium")
-                : categorySlug === "toys"
-                  ? cards.filter((item) => item.slug === "learning-toy")
-                  : categorySlug === "stationery"
-                    ? cards.filter((item) => item.slug === "office-notebook")
-                    : categorySlug === "mens-bags"
-                      ? cards.filter((item) => item.slug === "classic-bag")
-                      : [];
-          }
-          return { page, isDone: true, continueCursor: "" };
-        },
-        onUpdate(listener: () => void) {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
+        localQueryResult: () => result,
+        onUpdate: () => () => undefined,
+      };
+    }
+    if (name === "products:getByIds") {
+      const { ids } = rawArgs as { ids: string[] };
+      if (!ids.length || ids.length > 20)
+        throw Error("Invalid favorites request");
+      const matches = cards.filter((card) => ids.includes(card.id));
+      return {
+        localQueryResult: () => matches,
+        onUpdate: () => () => undefined,
       };
     }
     if (name === "products:listRelated") {
-      return { localQueryResult: () => [], onUpdate: () => () => undefined };
+      const source = cards.find((card) => card.id === rawArgs.id);
+      const category = source && productDetail(source.slug)?.category.slug;
+      const matches = cards
+        .filter(
+          (card) =>
+            category &&
+            card !== source &&
+            productDetail(card.slug)?.category.slug === category,
+        )
+        .slice(0, 4);
+      return {
+        localQueryResult: () => matches,
+        onUpdate: () => () => undefined,
+      };
     }
     if (name === "products:getBySlug") {
       const slug = (rawArgs as { slug?: string }).slug ?? "";
@@ -260,7 +325,11 @@ const client = {
   },
 };
 
-const router = createHashRouter(
+const createRouter =
+  location.pathname === "/tests/owner-acceptance.html"
+    ? createHashRouter
+    : createBrowserRouter;
+const router = createRouter(
   createRoutesFromElements(
     <Route
       element={
@@ -269,6 +338,8 @@ const router = createHashRouter(
         </BackendAvailabilityProvider>
       }
     >
+      <Route path="search" element={<SearchPage />} />
+      <Route path="favorites" element={<FavoritesPage />} />
       <Route index element={<HomePage />} />
       <Route path="offers" element={<OffersPage />} />
       <Route path="categories/:slug" element={<CategoryPage />} />

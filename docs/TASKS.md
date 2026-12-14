@@ -525,7 +525,12 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.4A Product sharing with native, clipboard and manual copy paths. See HANDOFF.md for files.
   - 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. `npm run test:e2e -- -c tests storefront-sharing.spec.ts` passed 7/7 in Edge with mocked APIs, including cancellation, permission errors, canonical URLs, WhatsApp isolation and RTL at 360px dark and 1440px light. Temporary Edge and localhost overrides removed.
 
-- [ ] 09.4B Final acceptance for Phase 09 features.
+- [x] 09.4B automated audit and isolated acceptance preparation (2026-12-14). See HANDOFF.md for changed files and query bounds.
+  - npm run typecheck, lint, format:check and build passed with the known bundle warning. npm run test:domain passed 151/151, test:backend passed 37 checks plus 2/2 browser tests and test:public-local passed 37/37.
+  - npm run test:e2e via a temporary Edge runner reused local Vite. Development passed 92/92. Initial preview exposed a stale search assertion. After correction the full preview passed 26 with 66 intentional skips. Additional RTL keyboard and layout checks passed 6/6 across three widths and both themes.
+  - npm run test:performance hit EBUSY after measurement. Following verified cleanup and report recovery (HANDOFF.md), `npm run test:performance -- --resume d4c14088-7071-41a4-b843-82c274558eea` passed the original paired comparison.
+  - `node tests/owner-review.mjs --check-clipboard` verified the real clipboard fallback in external Edge and opened the isolated owner session. Native device sharing remains unverified.
+- [x] 09.4B Owner approved 12/12 manual checks on 2026-12-14. The isolated Edge fixture made no live data changes. Confirmed sessions closed and removed temporary logs and browser test output. Pending banner cleanup verification is unchanged.
 
 - [ ] 09.5 Professional UI/UX redesign & polish (pending final scope approval)
 
@@ -536,6 +541,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       require separate final owner approval before implementation.
 
 ## 10 — Testing/optimization
+
+- [ ] Verify actual native mobile sharing on a supported device in Phase 10 or on HTTPS staging. Confirm URL, cancellation and permission handling. Phase 09 verified the real clipboard fallback and mocked native outcomes.
 
 - [ ] Address the existing main-bundle warning (558.19 kB at the 07.4C
       checkpoint) through route or dependency optimization after the storefront
