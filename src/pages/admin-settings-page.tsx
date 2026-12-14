@@ -273,7 +273,7 @@ export function AdminSettingsPage() {
         <Card>
           <CardContent className="space-y-4 py-4">
             <h2 className="font-bold">البنر الرئيسي</h2>
-            <label className="block space-y-1 text-sm">
+            <label className="flex flex-col gap-2 text-sm">
               <span className="font-bold">عنوان البنر (اختياري)</span>
               <Input
                 value={fields.bannerTitle}
@@ -302,7 +302,7 @@ export function AdminSettingsPage() {
                 </div>
               </div>
             ) : null}
-            <label className="block space-y-1 text-sm">
+            <label className="flex flex-col gap-2 text-sm">
               <span className="font-bold">النص البديل للصورة (اختياري)</span>
               <Input
                 value={fields.bannerAlt}
@@ -343,7 +343,7 @@ export function AdminSettingsPage() {
           <CardContent className="space-y-4 py-4">
             <h2 className="font-bold">بيانات التواصل</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-sm">
+              <label className="flex flex-col gap-2 text-sm">
                 <span className="font-bold">رقم الهاتف (اختياري)</span>
                 <Input
                   value={fields.phone}
@@ -353,7 +353,7 @@ export function AdminSettingsPage() {
                   disabled={saving}
                 />
               </label>
-              <label className="space-y-1 text-sm">
+              <label className="flex flex-col gap-2 text-sm">
                 <span className="font-bold">رقم واتساب (اختياري)</span>
                 <Input
                   value={fields.whatsappNumber}
@@ -365,7 +365,7 @@ export function AdminSettingsPage() {
                   disabled={saving}
                 />
               </label>
-              <label className="space-y-1 text-sm sm:col-span-2">
+              <label className="flex flex-col gap-2 text-sm sm:col-span-2">
                 <span className="font-bold">البريد الإلكتروني (اختياري)</span>
                 <Input
                   value={fields.email}
@@ -411,7 +411,7 @@ export function AdminSettingsPage() {
                   key={index}
                   className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
                 >
-                  <label className="space-y-1 text-sm">
+                  <label className="flex flex-col gap-2 text-sm">
                     <span className="font-bold">الاسم</span>
                     <Input
                       value={link.label}
@@ -421,7 +421,7 @@ export function AdminSettingsPage() {
                       disabled={saving}
                     />
                   </label>
-                  <label className="space-y-1 text-sm">
+                  <label className="flex flex-col gap-2 text-sm">
                     <span className="font-bold">الرابط</span>
                     <Input
                       value={link.url}

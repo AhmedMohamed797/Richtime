@@ -105,7 +105,7 @@ export function AdminProductsPage() {
 
       <Card>
         <CardContent className="grid gap-3 py-4 sm:grid-cols-2 xl:grid-cols-6">
-          <label className="space-y-1 text-sm sm:col-span-2 xl:col-span-2">
+          <label className="flex flex-col gap-2 text-sm sm:col-span-2 xl:col-span-2">
             <span className="font-bold">البحث</span>
             <Input
               value={search}
@@ -113,7 +113,7 @@ export function AdminProductsPage() {
               placeholder="ابحث باسم المنتج"
             />
           </label>
-          <label className="space-y-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             <span className="font-bold">القسم</span>
             <select
               className="h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -136,7 +136,7 @@ export function AdminProductsPage() {
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             <span className="font-bold">النشر</span>
             <select
               className="h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -152,7 +152,7 @@ export function AdminProductsPage() {
               <option value="unpublished">غير منشور</option>
             </select>
           </label>
-          <label className="space-y-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             <span className="font-bold">المخزون</span>
             <select
               className="h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -168,7 +168,7 @@ export function AdminProductsPage() {
               <option value="out_of_stock">غير متوفر</option>
             </select>
           </label>
-          <label className="space-y-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             <span className="font-bold">العرض والترتيب</span>
             <select
               className="h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -184,7 +184,7 @@ export function AdminProductsPage() {
               <option value="not_offers">بدون عروض</option>
             </select>
           </label>
-          <label className="space-y-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             <span className="font-bold">الترتيب الزمني</span>
             <select
               className="h-10 w-full rounded-lg border border-input bg-background px-3"

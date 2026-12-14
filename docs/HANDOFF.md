@@ -2,10 +2,15 @@
 
 ## Current checkpoint
 
-Phase 07.7C (website settings and banner media lifecycle) finalized on
-2026-12-14 on `feature/admin-dashboard` at local checkpoint
-`feat: finalize website settings and banner media lifecycle`. Previous
-checkpoints: 07.7A `a628703`, 07.7B `a465057`.
+Phase 07 is complete on 2026-12-14 on `feature/admin-dashboard`. Final owner
+acceptance passed 8/8 functional and 4/4 visual checks, including the shared
+input height/padding and 8 px label-to-field spacing. The completion checkpoint
+message is `feat: finalize admin dashboard and owner acceptance`; previous
+checkpoints: 07.8B `53163a6`, 07.7C `3378f0a`, 07.7B `a465057`, 07.7A
+`a628703`. Final complete validation: format, lint, strict typecheck, build
+(558.02 kB Phase 10 warning), domain 136/136, backend 37 checks plus 2/2
+browser, public-local 37/37, development E2E 50/50 and production preview 26
+passed with 24 intentional development-only skips.
 
 - Owner fixture acceptance: steps 1–5, 7 and 8 passed manually (7/8) in
   external Edge over the temporary `settings-fixture.html` harness. Step 6
@@ -52,7 +57,7 @@ checkpoints: 07.7A `a628703`, 07.7B `a465057`.
   obsolete checklist item now closed in `TASKS.md` (delivered in 07.5B, 07.6B
   and 07.7B).
 
-### 07.8B integration polish (uncommitted)
+### 07.8B integration polish (checkpoint `53163a6`)
 
 - Product edit routes (`/admin/products/:productId/edit`) now resolve to the
   «المنتجات» destination, so the sidebar item stays highlighted and the shell
@@ -70,12 +75,98 @@ checkpoints: 07.7A `a628703`, 07.7B `a465057`.
   failure without reserve/save (`admin-settings`). Settings navigation blocking
   was already covered in the existing settings spec at both widths.
 - Verified: `format:check`, `lint`, strict `typecheck`, targeted Playwright 11/11.
-  No live mutation, Cloudinary operation, schema change, full regression,
-  commit, push or deployment.
-- Pending banner cleanup verification is unchanged and remains an acceptance
-  item.
-- Next authorized action: owner review of 07.8B. 07.8C and Phase 08 require
-  explicit approval; no commit, push or deployment was performed.
+  Local checkpoint `53163a6`; nothing pushed or deployed.
+
+### 07.8C final admin verification (completed)
+
+- Complete suite passed on the final tree: `format:check`, `lint`, strict
+  `typecheck`, build (558.02 kB main chunk, Phase 10 warning), domain 136/136,
+  backend 37 checks plus 2/2 browser, public-local 37/37, development E2E
+  50/50, production preview 26 passed with 24 intentional development-only
+  skips. Development E2E requires the local `npx convex dev` deployment
+  (`127.0.0.1:3210`) to be running; it is not a production deployment.
+- Coverage check: every Phase 07 requirement maps to implemented UI/backend and
+  automated coverage — 07.1 shell/RTL/navigation and auth gate; 07.2 categories;
+  07.3 product media gallery; 07.4 product forms/publication; 07.5 listing
+  filters/pagination; 07.6 commerce; 07.7 settings and banner lifecycle.
+  Category, product, media, commerce and settings remain integrated through
+  protected queries/mutations; domain and E2E suites cover stale revisions,
+  reference integrity, cleanup scheduling and reactive updates.
+- Routes, authentication, authorization and navigation: `adminSectionRoutes`
+  derives from `adminNavItems`, so only the five implemented destinations are
+  routed; `AdminPage` handles loading, anonymous redirect, unauthorized identity
+  and the authorized `ADMIN` outlet; the shell adds the protected layer. All
+  protected backend functions keep the shared server-side guard (auth and
+  summary-security suites). No production route exposes `AdminSectionPage`; the
+  placeholder component remains only in the development-only layout preview.
+- Two verification-driven fixes: `frontend-foundation` now derives
+  its nav/destination counts and route list from `adminNavItems` (was stale at
+  7 links and included removed offers/inventory), and the dashboard quick
+  actions mark every routed destination ready on the real admin base path
+  instead of showing «غير مكتمل» on complete pages. Dashboard metrics remain
+  deliberately pending (07.1 scope, not a Phase 07 requirement).
+- Preview skips reviewed: 24 skips are all fixture/instrumentation/dev-only
+  specs (synthetic Vite clients, source-module compression measurement and the
+  development layout preview). No production admin flow is skipped; those flows
+  run in development E2E.
+- Limitations: production-preview admin flows are covered through real read-only
+  backend tests; fixture-intercepted CRUD flows cannot run against the built
+  bundle because they replace `src/main.tsx` at the Vite source level. The local
+  anonymous Convex deployment must run for dev E2E and real-app preview checks.
+- Pending banner cleanup verification is unchanged: both test assets are
+  `verified`/0 with no references or deletion requests; verify removal by exact
+  HEAD lookups after 2026-12-15 01:45:49 and 02:20:31 local. Do not delete
+  manually.
+- Phase 10 items remain: 558.02 kB initial chunk warning, route/bundle
+  optimization and any performance review.
+
+#### Owner-operated final admin acceptance checklist
+
+1. Anonymous visit to `/admin` redirects to `/admin/login`; an unauthorized
+   Google identity sees the denial page; the provisioned admin reaches `/admin`.
+2. Sidebar/drawer shows exactly: نظرة عامة، المنتجات، منتج جديد، الأقسام،
+   الإعدادات. On a product edit route «المنتجات» stays highlighted and the
+   header shows its label. Collapse/expand, theme and logout work.
+3. Categories: initialize the six approved sections, edit/reorder/hide/show,
+   delete only an unused section; leaving with unsaved edits prompts once and
+   keeps the edits when cancelled.
+4. Products: create a draft with validated price/stock/links, upload/replace/
+   remove images, publish and verify public visibility, edit commerce quickly,
+   then filter/sort/paginate the listing. Cancel/leave prompts on unsaved edits;
+   stale saves show the Arabic conflict message.
+5. Settings: save contact/social fields, upload a banner, replace it, remove it,
+   edit banner title/alt and save again; confirm validation errors and stale
+   saves keep the previous banner. Confirm only on replacement/removal is the
+   old asset detached.
+6. Responsive/RTL: repeat the key flows at 360 px dark and 1440 px light; no
+   horizontal overflow; Arabic copy and focus states are intact.
+7. Banner cleanup acceptance: after the two grace deadlines, confirm both test
+   assets are removed via exact HEAD lookups only; record the result. No manual
+   deletion.
+8. Do not enable billing, deploy, or change provider settings during this
+   checklist.
+
+### Input comfort polish (accepted)
+
+- First visual review showed the real issue was external label-to-control
+  spacing, not internal input padding: most admin fields used a wrapping
+  `<label className="space-y-*">` whose inline `span` made the Tailwind stack
+  margin ineffective, leaving ~4 px or less before the focus ring. The product
+  creation form was correct because its `Field` wrapper uses a block `space-y-2`
+  stack.
+- Fix: the improved shared `Input` height/padding is retained (`min-h-11`,
+  `px-3 py-2`). Every wrapping field label on categories, products filters,
+  product commerce, product gallery and settings now uses
+  `flex flex-col gap-2 text-sm`, giving a reliable 8 px external gap for inputs,
+  textareas and selects. The product creation form was not changed.
+- Verified computed external gap = 8 px on settings inputs, category
+  input/select/textarea/order, product filters input/select and the product-form
+  reference fields; focus ring has 5 px clearance and no box shift; RTL and LTR;
+  360 px dark and 1440 px light. `format:check`, `lint`, strict `typecheck` and
+  targeted Playwright 21/21 passed.
+- No design-token, backend, functionality, commit, push or deployment change.
+  Owner visual acceptance passed 4/4 and the final completion checkpoint includes
+  these fixes. Phase 08 not started.
 
 ### 07.7C owner acceptance (isolated fixtures)
 

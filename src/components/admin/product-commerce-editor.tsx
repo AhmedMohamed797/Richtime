@@ -101,7 +101,7 @@ export function ProductCommerceEditor({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label className="space-y-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           <span className="font-bold">السعر (بالجنيه)</span>
           <Input
             value={values.price}
@@ -112,7 +112,7 @@ export function ProductCommerceEditor({
             required
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           <span className="font-bold">السعر السابق (اختياري)</span>
           <Input
             value={values.oldPrice}
@@ -123,7 +123,7 @@ export function ProductCommerceEditor({
             placeholder="اتركه فارغًا لمسح الخصم"
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           <span className="font-bold">المخزون</span>
           <Input
             value={values.stock}
@@ -134,7 +134,7 @@ export function ProductCommerceEditor({
             required
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           <span className="font-bold">رابط أمازون (اختياري)</span>
           <Input
             value={values.amazonUrl}
@@ -145,7 +145,7 @@ export function ProductCommerceEditor({
             placeholder="https://www.amazon.eg/..."
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           <span className="font-bold">رابط جوميا (اختياري)</span>
           <Input
             value={values.jumiaUrl}

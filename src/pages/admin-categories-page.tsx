@@ -255,7 +255,7 @@ export function AdminCategoriesPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1 text-sm">
+                    <label className="flex flex-col gap-2 text-sm">
                       <span className="font-bold">اسم القسم</span>
                       <Input
                         value={draft.name}
@@ -265,7 +265,7 @@ export function AdminCategoriesPage() {
                         }
                       />
                     </label>
-                    <label className="space-y-1 text-sm">
+                    <label className="flex flex-col gap-2 text-sm">
                       <span className="font-bold">الرمز</span>
                       <select
                         className="h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -287,7 +287,7 @@ export function AdminCategoriesPage() {
                       </select>
                     </label>
                   </div>
-                  <label className="space-y-1 text-sm">
+                  <label className="flex flex-col gap-2 text-sm">
                     <span className="font-bold">الوصف</span>
                     <textarea
                       className="min-h-24 w-full rounded-lg border border-input bg-background px-3 py-2"
@@ -299,7 +299,7 @@ export function AdminCategoriesPage() {
                     />
                   </label>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1 text-sm">
+                    <label className="flex flex-col gap-2 text-sm">
                       <span className="font-bold">الترتيب</span>
                       <Input
                         type="number"

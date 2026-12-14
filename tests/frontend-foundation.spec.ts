@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
+import { adminNavItems } from "../src/components/admin/admin-navigation";
 import { formatEgp } from "../src/lib/currency";
 
 test("formats piastres as exact Egyptian pounds in Arabic", () => {
@@ -59,7 +60,7 @@ test("renders the protected admin layout preview in development", async ({
   ).toBeVisible();
   await expect(
     drawer.getByRole("navigation", { name: "تنقل الإدارة" }).getByRole("link"),
-  ).toHaveCount(7);
+  ).toHaveCount(adminNavItems.length);
   await drawer
     .getByRole("navigation", { name: "تنقل الإدارة" })
     .getByRole("link", { name: "المنتجات" })
@@ -92,15 +93,9 @@ test("renders the protected admin layout preview in development", async ({
     )
     .toBe("collapsed");
 
-  const routes = [
-    ["", "نظرة عامة"],
-    ["products", "المنتجات"],
-    ["products/new", "منتج جديد"],
-    ["categories", "الأقسام"],
-    ["offers", "العروض"],
-    ["inventory", "المخزون"],
-    ["settings", "الإعدادات"],
-  ] as const;
+  const routes = adminNavItems.map(
+    (item) => [item.to.replace(/^\/admin\/?/, ""), item.title] as const,
+  );
   for (const [routePath, heading] of routes) {
     const path = routePath
       ? `/dev/admin-layout/${routePath}`

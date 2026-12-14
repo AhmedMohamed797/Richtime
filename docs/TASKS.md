@@ -351,7 +351,49 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       `format:check`, `lint`, strict `typecheck` and targeted Playwright
       (`admin-settings`, `admin-product-form`, `admin-category-refresh`) 11/11.
       No live mutation, Cloudinary operation, schema change, full regression,
-      commit, push or deployment. 07.8C and Phase 08 not started.
+      commit, push or deployment. Local checkpoint `53163a6`; 07.8C not started
+      at that point.
+- [x] 07.8C final admin verification (2026-12-14, base `53163a6`). Complete
+      suite passed on the final tree: `format:check`, `lint`, strict
+      `typecheck`, build (558.02 kB Phase 10 warning), domain 136/136, backend
+      37 checks plus 2/2 browser, public-local 37/37, development E2E 50/50 and
+      production preview 26 passed with 24 intentional development-only skips.
+      Verified Phase 07 coverage end to end (shell/auth/navigation, categories,
+      product media, product forms/publication, listing, commerce, settings and
+      banner lifecycle), server-side authorization on protected functions, and
+      that production admin routes expose only the five implemented
+      destinations. `AdminSectionPage` remains only in the development layout
+      preview. Reviewed all 24 preview skips: synthetic fixtures,
+      source-module measurement and the dev-only preview; no production admin
+      flow is skipped. Two verification-driven fixes:
+      `frontend-foundation` now derives nav/destination expectations from
+      `adminNavItems`, and dashboard quick actions no longer show «غير مكتمل» on
+      completed destinations. Dashboard metrics stay deliberately pending (07.1
+      scope, not required). Added a concise owner-operated acceptance checklist
+      to `HANDOFF.md`. Pending banner cleanup verification and Phase 10 bundle
+      optimization remain. No live mutation, Cloudinary operation, schema
+      change, completion commit, push or deployment. Phase 08 not started.
+- [x] Post-acceptance input comfort polish (accepted). First
+      review found the actual defect was external label-to-control spacing:
+      wrapping labels used `space-y-*` with inline spans, so the stack margin
+      did not apply and the focus ring nearly touched the label. Kept the
+      improved shared `Input` (`min-h-11 px-3 py-2`) and changed every wrapping
+      field label on categories, product filters, commerce, gallery and settings
+      to `flex flex-col gap-2 text-sm`, giving 8 px before inputs, textareas and
+      selects. Product creation form untouched. Verified computed 8 px gap, 5 px
+      ring clearance, no focus box shift, RTL/LTR, 360 px dark and 1440 px
+      light; format, lint, typecheck and targeted Playwright 21/21 passed. No
+      design token, backend, functionality, commit, push or deployment change.
+      Owner visual acceptance passed 4/4; Phase 08 not started.
+- [x] Phase 07 final owner acceptance (2026-12-14). Functional acceptance 8/8
+      and visual acceptance 4/4 passed. Final complete validation on the
+      accepted tree: format, lint, strict typecheck, build (558.02 kB Phase 10
+      warning), domain 136/136, backend 37 checks plus 2/2 browser, public-local
+      37/37, development E2E 50/50 and production preview 26 passed with 24
+      intentional development-only skips. Local completion checkpoint
+      `feat: finalize admin dashboard and owner acceptance`. Pending banner
+      cleanup verification and Phase 10 optimization remain; nothing pushed or
+      deployed and Phase 08 not started.
 - [x] Product listing and banner/contact settings (UI) — obsolete checklist
       entry: delivered in 07.5B (listing), 07.6B (commerce editor) and 07.7B
       (settings/banner). No remaining 07.7D scope; closed without a new phase.

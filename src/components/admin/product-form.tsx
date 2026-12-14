@@ -226,7 +226,7 @@ export function ProductForm({
           </CardHeader>
           <CardContent className="space-y-4">
             <Field name="name" title="اسم المنتج" error={errors.name?.message}>
-              <Input {...field("name")} required className="min-h-11" />
+              <Input {...field("name")} required />
             </Field>
             <Field
               name="categoryId"
@@ -268,7 +268,7 @@ export function ProductForm({
               }
               error={errors.slug?.message}
             >
-              <Input {...field("slug")} dir="auto" className="min-h-11" />
+              <Input {...field("slug")} dir="auto" />
             </Field>
             <Field
               name="description"

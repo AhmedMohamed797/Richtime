@@ -166,7 +166,7 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
                   </div>
                 ) : (
                   <>
-                    <label className="block space-y-1">
+                    <label className="flex flex-col gap-2">
                       وصف الصورة {n}
                       <Input
                         className="min-h-11"
