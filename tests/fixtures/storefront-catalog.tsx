@@ -106,6 +106,9 @@ const client = {
         },
       };
     }
+    if (name === "products:listRelated") {
+      return { localQueryResult: () => [], onUpdate: () => () => undefined };
+    }
     if (name === "products:getBySlug") {
       return {
         localQueryResult() {

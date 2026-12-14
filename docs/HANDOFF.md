@@ -2,10 +2,16 @@
 
 ## Current checkpoint
 
-Phase 09.2B is local and uncommitted on additional-features after approved 09.2A checkpoint fd64bf2 (2026-12-14).
+Phase 09.3 is verified locally and uncommitted on additional-features after approved 09.2B checkpoint 80eab11 (2026-12-14).
+
+- src/pages/product-details-page.tsx mounts src/components/storefront/related-products.tsx only for resolved public products. A product-keyed boundary isolates loading and errors. The existing products.listRelated query enforces category visibility, publication, exclusion and the four-card bound.
+- Added focused coverage in tests/storefront-favorites.spec.ts and tests/fixtures/storefront-favorites.tsx. Updated owner-acceptance.tsx, storefront-catalog.tsx and storefront-search.tsx fixtures with empty related results.
+- Typecheck, lint, format check, two selected public domain tests and five isolated Edge tests passed. No live checks. Await approval for 09.4A. Pending banner cleanup, Phase 09.5 and Phase 10 remain unchanged.
+
+### Phase 09.2B (80eab11) after 09.2A (fd64bf2)
 
 - src/app/app.tsx routes /favorites to src/pages/favorites-page.tsx. Shared favorites and ProductCard use one products.getByIds subscription for 1–20 saved IDs when the backend is available. Missing results retain their positions until explicit removal. The public response does not distinguish deletion, unpublished products or hidden categories.
-- Extended tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Typecheck, lint, format check, 10 favorites unit tests and 12 isolated Edge tests passed. No live backend checks. Await approval before 09.3. Banner cleanup, Phase 09.5 and Phase 10 remain pending.
+- Extended tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Typecheck, lint, format check, 10 favorites unit tests and 12 isolated Edge tests passed. No live backend checks.
 
 ### Phase 09.2A
 

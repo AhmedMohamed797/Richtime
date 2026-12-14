@@ -320,3 +320,79 @@ test("query failure supports retry without losing IDs", async ({ page }) => {
   await expect(favoriteToggle(page, "product-2")).toBeVisible();
   expect(await storedFavoriteIds(page)).toEqual(["product-2"]);
 });
+
+test.describe("related products", () => {
+  for (const [width, colorScheme] of [
+    [360, "dark"],
+    [1440, "light"],
+  ] as const) {
+    test(`one subscription, favorites and navigation at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/products/product-1?scenario=related");
+      const section = page.getByRole("region", { name: "منتجات ذات صلة" });
+      const cards = section.getByRole("article");
+      await expect(cards).toHaveCount(4);
+      await expect(section.getByRole("heading", { level: 3 })).toHaveCount(4);
+      await expect(
+        section.locator('[data-product-slug="product-1"]'),
+      ).toHaveCount(0);
+      await expect(section).toHaveCSS("direction", "rtl");
+      await expect(page.locator("html")).toHaveCSS("color-scheme", colorScheme);
+      await expectNoHorizontalOverflow(page);
+      await favoriteToggle(page, "product-2").press("Space");
+      expect(await storedFavoriteIds(page)).toEqual(["product-2"]);
+      expect(await requests(page)).toEqual([["product-1"]]);
+      await cards.first().getByRole("link").click();
+      await expect(page).toHaveURL(/\/products\/product-2$/);
+      await expect(
+        page.getByText("جاري تحميل المنتجات ذات الصلة"),
+      ).toBeAttached();
+      await expect(section).toHaveCount(0);
+      await expect(favoriteToggle(page, "product-2")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("resolve-related")),
+      );
+      await expect(cards).toHaveCount(4);
+      await expect(
+        section.locator('[data-product-slug="product-2"]'),
+      ).toHaveCount(0);
+      await expect(
+        section.locator('[data-product-slug="product-1"]'),
+      ).toHaveCount(1);
+      expect(await requests(page)).toEqual([["product-1"], ["product-2"]]);
+    });
+  }
+
+  test("missing product skips related lookup", async ({ page }) => {
+    await page.goto("/products/missing?scenario=related");
+    await expect(
+      page.getByRole("heading", { name: "الصفحة غير موجودة" }),
+    ).toBeVisible();
+    expect(await requests(page)).toEqual([]);
+  });
+
+  test("empty results hide the section", async ({ page }) => {
+    await page.goto("/products/product-1");
+    await expect(favoriteToggle(page, "product-1")).toBeVisible();
+    await expect(page.getByText("منتجات ذات صلة")).toHaveCount(0);
+    expect(await requests(page)).toEqual([["product-1"]]);
+  });
+
+  test("query error leaves details interactive", async ({ page }) => {
+    await page.goto("/products/product-1?scenario=related-error");
+    await expect(
+      page.getByText("تعذّر تحميل المنتجات ذات الصلة حاليًا."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "منتج تجريبي 1" }),
+    ).toBeVisible();
+    await favoriteToggle(page, "product-1").click();
+    expect(await storedFavoriteIds(page)).toEqual(["product-1"]);
+  });
+});

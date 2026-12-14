@@ -61,6 +61,7 @@ function FavoritesGrid() {
 
 const scenario = new URLSearchParams(location.search).get("scenario");
 const requests: string[][] = [];
+let relatedReady = false;
 Object.assign(window, { requests });
 const client = {
   logger: console,
@@ -103,6 +104,30 @@ const client = {
         onUpdate() {
           requests.push(ids);
           return () => undefined;
+        },
+      };
+    }
+    if (name === "products:listRelated") {
+      const { id } = rawArgs as { id: string };
+      const peers = [1, 2, 3, 4, 5]
+        .map(makeCard)
+        .filter((card) => card.id !== id);
+
+      return {
+        localQueryResult() {
+          if (scenario === "related-error") throw new Error("Related failure");
+          if (scenario === "related" && id === "product-2" && !relatedReady)
+            return undefined;
+          return scenario === "related" ? peers : [];
+        },
+        onUpdate(listener: () => void) {
+          requests.push([id]);
+          function resolve() {
+            relatedReady = true;
+            listener();
+          }
+          window.addEventListener("resolve-related", resolve);
+          return () => window.removeEventListener("resolve-related", resolve);
         },
       };
     }

@@ -14,6 +14,7 @@ import {
 import { Container } from "@/components/shared/container";
 import { PageHeading } from "@/components/shared/page-heading";
 import { FavoriteToggle } from "@/components/storefront/favorite-toggle";
+import { RelatedProducts } from "@/components/storefront/related-products";
 import { Button } from "@/components/ui/button";
 import { formatEgp } from "@/lib/currency";
 import { useDocumentMeta } from "@/lib/document-meta";
@@ -297,6 +298,7 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
           />
         </section>
       </div>
+      <RelatedProducts productId={product.id} />
     </Container>
   );
 }

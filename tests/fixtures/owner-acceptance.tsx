@@ -243,6 +243,9 @@ const client = {
         },
       };
     }
+    if (name === "products:listRelated") {
+      return { localQueryResult: () => [], onUpdate: () => () => undefined };
+    }
     if (name === "products:getBySlug") {
       const slug = (rawArgs as { slug?: string }).slug ?? "";
       return {

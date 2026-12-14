@@ -519,7 +519,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.2B Favorites page with saved order, explicit unavailable-item removal, bounded batch lookup, SEO, loading, empty, offline and retry states. Files listed in HANDOFF.md.
   - 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. npm run test:domain -- tests/domain/favorites.test.ts passed 10/10. npm run test:e2e -- -c tests storefront-favorites.spec.ts passed 12/12 with temporary localhost and Edge overrides removed after testing. Includes RTL at 360px dark and 1440px light.
 
-- [ ] 09.3 Related products from `api.products.listRelated` displayed on product details page.
+- [x] 09.3 Related products on valid details pages via one bounded `api.products.listRelated` subscription. See HANDOFF.md for files.
+  - 2026-12-14 passed npm run typecheck, npm run lint and npm run format:check. `npm run test:domain -- tests/domain/public.test.ts -t "drops inaccessible|continues through"` passed 2/2 selected. `npm run test:e2e -- -c tests storefront-favorites.spec.ts -g related` passed 5/5 including 360px dark and 1440px light, stale results, favorites, missing product, empty and error states. Temporary Edge and localhost overrides removed.
 
 - [ ] 09.4A Native sharing with `navigator.share` fallback to URL copy.
 
