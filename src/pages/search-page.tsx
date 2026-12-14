@@ -6,7 +6,7 @@ import { api } from "../../convex/_generated/api";
 import { PaginatedProductGrid } from "@/components/storefront/paginated-product-grid";
 import { Container } from "@/components/shared/container";
 import { EmptyState } from "@/components/shared/content-states";
-import { PageHeading } from "@/components/shared/page-heading";
+import { ProductListing } from "@/components/storefront/product-listing";
 import { Input } from "@/components/ui/input";
 import { useDocumentMeta } from "@/lib/document-meta";
 import { useBackendAvailability } from "@/providers/backend-provider";
@@ -58,41 +58,38 @@ function SearchPageContent() {
 
   if (!query) {
     return (
-      <Container className="space-y-6 py-7 sm:py-9">
-        <PageHeading title="البحث" />
+      <ProductListing title="البحث">
         <EmptyState
           title="أدخل مصطلح البحث"
           description="اكتب اسم المنتج في مربع البحث أعلى الصفحة للبدء."
         />
-      </Container>
+      </ProductListing>
     );
   }
 
   if (!backendAvailable) {
     return (
-      <Container className="py-7 sm:py-9">
-        <PageHeading title="البحث" />
+      <ProductListing title="البحث">
         <EmptyState
           title="الخادم غير متصل"
           description="تعذّر الاتصال بالخادم للبحث عن المنتجات حاليًا."
         />
-      </Container>
+      </ProductListing>
     );
   }
 
   return (
-    <Container className="space-y-6 py-7 sm:py-9">
-      <PageHeading title="نتائج البحث" description={`عن: "${query}"`} />
+    <ProductListing title="نتائج البحث" description={`عن: "${query}"`}>
       <PaginatedProductGrid
         query={api.products.searchByName}
         args={{ text: query }}
         emptyTitle="لا توجد نتائج"
         emptyDescription="لا توجد منتجات منشورة تتطابق مع هذا المصطلح."
-        headingLevel="h3"
+        headingLevel="h2"
         ariaLabel={`نتائج البحث عن ${query}`}
         pageSize={20}
       />
-    </Container>
+    </ProductListing>
   );
 }
 

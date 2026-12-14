@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+09.5F owner visual acceptance passed 10/10. Owner authorized 09.5G only.
+
+### 09.5F implementation
+
+09.5F implemented locally over approved 09.5E checkpoint 555bd31 on additional-features. Await owner visual acceptance. No completion commit.
+
+- Updated src/components/storefront/{product-card,favorite-toggle,paginated-product-grid,product-listing}.tsx and src/pages/{favorites-page,placeholder-pages,search-page}.tsx. Shared compact listing header and equal-height grids, two columns from 320px and five from 1280px. One promotional badge, square contained media and separate 44px favorite control. Queries, pagination, category image data, detail layout and admin unchanged.
+- Updated tests/fixtures/owner-acceptance.tsx, tests/owner-review.mjs, tests/storefront-{listings,catalog,home,primitives}.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md. npm run typecheck and format:check passed. Lint passed after fixing the preview script browser global. Targeted isolated Edge passed 36/36 including six widths in both themes, long Arabic names, varied prices, missing images, stock states, keyboard navigation, search, pagination and favorites. Inspected 320/375/1440 screenshots.
+- Opened node tests/owner-review.mjs --listings with a populated category and five isolated favorites. Close review tabs to exit. No live operations, build or full suite. Keep banner cleanup, native mobile sharing and all Phase 10 items pending. 09.5G requires separate approval.
+
+### Approved 09.5E
+
 09.5E and final owner adjustments approved. Added 8px mobile category top padding in src/styles/storefront.css and removed category header media from src/pages/placeholder-pages.tsx. Local Edge checks passed 10/10 and 6/6 respectively. Update previous height and image expectations during the authorized 09.5F listing work.
 
 ### Earlier 09.5E visual follow-up

@@ -16,6 +16,7 @@ import { EmptyState, ErrorState } from "@/components/shared/content-states";
 import {
   ProductCard,
   ProductCardSkeleton,
+  productGridClass,
 } from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
 import {
@@ -119,9 +120,6 @@ class PaginationErrorBoundary extends Component<
   }
 }
 
-const GRID_CLASS =
-  "grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
-
 function ConnectedPaginatedGrid<Query extends PaginatedQueryReference>({
   query,
   args,
@@ -173,7 +171,7 @@ function ConnectedPaginatedGrid<Query extends PaginatedQueryReference>({
     return (
       <div role="status" aria-label="جارٍ تحميل المنتجات">
         <span className="sr-only">جارٍ تحميل المنتجات</span>
-        <div className={GRID_CLASS}>
+        <div className={productGridClass}>
           {Array.from({ length: 4 }, (_, index) => (
             <ProductCardSkeleton key={index} />
           ))}
@@ -234,7 +232,7 @@ function ConnectedPaginatedGrid<Query extends PaginatedQueryReference>({
 
   return (
     <div className="space-y-6">
-      <div aria-label={ariaLabel} className={GRID_CLASS}>
+      <div aria-label={ariaLabel} className={productGridClass}>
         {cards.map((product, index) => (
           <ProductCard
             key={product.id}

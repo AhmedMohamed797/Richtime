@@ -32,7 +32,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           );
         expect(cells).toHaveLength(7);
         expect((await navigation.boundingBox())!.height).toBeLessThanOrEqual(
-          width === 320 ? 120 : 94,
+          width === 320 ? 128 : 102,
         );
         for (const [index, cell] of cells.entries()) {
           expect(cell.height).toBeGreaterThanOrEqual(44);

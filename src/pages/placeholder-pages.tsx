@@ -11,6 +11,7 @@ import {
   LoadingState,
 } from "@/components/shared/content-states";
 import { PageHeading } from "@/components/shared/page-heading";
+import { ProductListing } from "@/components/storefront/product-listing";
 import { PaginatedProductGrid } from "@/components/storefront/paginated-product-grid";
 import { Button } from "@/components/ui/button";
 import { useDocumentMeta } from "@/lib/document-meta";
@@ -47,17 +48,7 @@ export function CategoryPage() {
   if (category === null) return <NotFoundPage />;
 
   return (
-    <Container className="space-y-3 pt-4 pb-7 md:space-y-4 md:pt-5">
-      <header className="space-y-1 text-start wrap-anywhere">
-        <h1 className="text-(length:--store-page) leading-snug font-bold">
-          {category.name}
-        </h1>
-        {category.description?.trim() && (
-          <p className="text-sm text-muted-foreground md:text-base">
-            {category.description}
-          </p>
-        )}
-      </header>
+    <ProductListing title={category.name} description={category.description}>
       <PaginatedProductGrid
         query={api.products.listByCategory}
         args={{ slug: category.slug }}
@@ -69,7 +60,7 @@ export function CategoryPage() {
         ariaLabel={`منتجات قسم ${category.name}`}
         pageSize={20}
       />
-    </Container>
+    </ProductListing>
   );
 }
 
@@ -80,8 +71,7 @@ export function OffersPage() {
   });
 
   return (
-    <Container className="space-y-5 py-7 sm:py-9">
-      <PageHeading title="العروض" />
+    <ProductListing title="العروض">
       <PaginatedProductGrid
         query={api.products.listOffers}
         args={{}}
@@ -94,7 +84,7 @@ export function OffersPage() {
         ariaLabel="قائمة العروض"
         pageSize={20}
       />
-    </Container>
+    </ProductListing>
   );
 }
 

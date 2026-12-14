@@ -94,7 +94,18 @@ try {
   await favorites.goto(origin + "/favorites");
   await expect(favorites.getByText("المفضلة فارغة")).toBeVisible();
   favorites.on("close", closeIfEmpty);
-  if (process.argv.includes("--home")) {
+  if (process.argv.includes("--listings")) {
+    await page.goto(origin + "/categories/perfumes?listings");
+    const cards = page.getByRole("article");
+    await expect(cards).toHaveCount(20);
+    for (const index of [0, 1, 2, 3, 8]) {
+      await cards.nth(index).getByRole("button").click();
+    }
+    await favorites.goto(origin + "/favorites?listings");
+    await expect(favorites.getByRole("article")).toHaveCount(5);
+    await page.evaluate(() => globalThis.scrollTo(0, 0));
+    await page.bringToFront();
+  } else if (process.argv.includes("--home")) {
     const imageOnly = await context.newPage();
     await imageOnly.goto(origin + "/?image-only");
     await expect(

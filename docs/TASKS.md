@@ -545,7 +545,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.5E Homepage and banner implementation over 9b1a907. npm run typecheck, npm run lint and npm run format:check passed. Targeted isolated Edge passed 28/28 including six widths in both themes, optional banner fields and independent 20-item pagination.
 - [x] 09.5E image-only banner and compact category fixes. Targeted Edge 37/37 at 320/360/375/768/1024/1440 in both themes. npm run typecheck, lint and format:check passed.
 - [x] 09.5E owner approved the banner, 8px mobile navigation top padding and compact category headers without public category images.
-- [ ] 09.5F Product cards and listing pages.
+- [x] 09.5F Product cards and listing pages implemented. npm run typecheck, lint and format:check passed. Targeted isolated Edge passed 36/36 including 320/360/375/768/1024/1440px in both themes.
+- [x] 09.5F owner visual acceptance passed 10/10 in the populated listings fixture.
 - [ ] 09.5G Product details and gallery.
 - [ ] 09.5H Final visual and functional acceptance.
 

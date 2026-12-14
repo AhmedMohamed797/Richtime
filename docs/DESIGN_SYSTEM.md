@@ -9,11 +9,18 @@ PublicLayout owns `.storefront`. Keep overrides in `src/styles/storefront.css` u
 - Light/dark canvas #F3F4F6/#212121, cards #FFFFFF/#2F2F2F, shell #E9DCC9/#171717, navigation #203247/#292929 with white text. Dark decorative borders use #505050, field boundaries #A0A0A0 and hover surfaces #383838.
 - Text #172333/#ECECEC, secondary text #526070/#C4C4C4, links #155682/#F2D6A6. Gold #F2C66D actions use #172333/#171717 text. Discounts use #B42336/#FF8997 and stock uses #176B43/#70D6A2.
 - Search uses one 2px focus-within outline around both controls, blue in light mode and gold in dark mode. Keep 48px height, 8px by 12px input padding and a distinct keyboard cue on submit.
-- Below 64rem, use four equal grid columns with aligned RTL rows, including incomplete rows. Use 18px icons above balanced 13px labels, a 2px row gap and 6px column gap. Keep offers first, reactive ordering, active underline and at least 44px targets. Desktop keeps the horizontal bar.
+- Below 64rem, use four equal grid columns with aligned RTL rows, including incomplete rows. Use 8px top padding, 18px icons above balanced 13px labels, a 2px row gap and 6px column gap. Keep offers first, reactive ordering, active underline and at least 44px targets. Desktop keeps the horizontal bar.
 - A published homepage image with no nonblank title occupies the full banner area. Keep the catalog H1 visually hidden in this case. Use the configured alt text with a descriptive fallback. Titled banners stack below 640px and reserve up to 52% (448px) for media on wider screens. Contain the complete image in a responsive 16:9 frame capped at 288px high. Side space is expected for narrower artwork.
 - Cairo 400–800. Mobile/48rem+ page 22/28, section 18/22, product name 14/16, price 18/22, detail price 26/32, body 16 and metadata 13 px at default zoom. Page-specific sizes and 90rem maximum are tokens for later layouts.
 - Use 4px units, 6/8/10px badge/control/card radii and subtle card shadows. Use `.store-field` for 8px label gaps and `.store-badge` for discounts. Retain Input 12px inline and 8px block padding plus reserved icon space. Keep 44px primary targets, visible keyboard outlines and global reduced motion. Target WCAG 2.2 AA including 4.5:1 normal text and 3:1 control boundaries.
-- Later layouts use 1/2/3/4/5 columns at 0/360/768/1024/1280px. Mobile stacks search and gallery above content. Desktop places gallery, details and actions side by side in RTL order.
+
+## 09.5F product cards and listings
+
+- Use a compact RTL heading and optional wrapping description for categories, offers, search and favorites. Category images stay out of public headers. Keep listing width within 90rem.
+- Shared listing and loading grids use 1/2/3/4/5 columns at 0/320/768/1024/1280px. Two columns were verified at 320px. Use equal row heights and 12px gaps, increasing to 16px at 768px.
+- Contain the full product image in a square. Keep the missing-image fallback in the same frame. Place the independent 44px favorite toggle at the top inline end. Show one badge at inline start, preferring a positive discount percentage to the generic offer label.
+- Reserve two lines for the name, keeping the full name accessible. Emphasize the current EGP price and allow the struck previous price to wrap. Align explicit availability text at the bottom. Maintain logical heading levels and separate keyboard targets for product links and favorites.
+- Product details layout remains deferred to 09.5G.
 
 ## Historical Phase 03 baseline
 
