@@ -1,7 +1,8 @@
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import { Link, useOutletContext, useParams } from "react-router";
 
-import { categoryIcon, type PublicCategories } from "@/app/catalog-sections";
+import { categoryIcon } from "@/app/catalog-sections";
+import type { PublicStorefrontContext } from "@/components/layout/public-layout";
 import { Container } from "@/components/shared/container";
 import {
   EmptyState,
@@ -30,7 +31,7 @@ export function PlaceholderPage({
 
 export function CategoryPage() {
   const { slug } = useParams();
-  const categories = useOutletContext<PublicCategories | undefined>();
+  const { categories } = useOutletContext<PublicStorefrontContext>();
   if (!categories) return <LoadingState label="جارٍ تحميل القسم" />;
   const category = categories.find((item) => item.slug === slug);
 

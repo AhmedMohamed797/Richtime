@@ -414,6 +414,17 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       `format:check`, targeted Vitest and targeted Playwright. No page
       integration, 08.2 work, live mutations, Cloudinary operations, full
       regression, commit, push or deployment.
+- [x] 08.2 — Banner and public website settings (2026-12-14, working tree after approved checkpoint `ac16b7e` on `feature/storefront-integration`).
+      Connected `HomeBanner` and `SiteFooter` to one reactive
+      `settings.getPublic` subscription owned by `PublicLayout`, exposed it to
+      storefront routes through the outlet context, and reused `ProductImage`
+      plus shared phone/WhatsApp helpers. Added loading, empty, error and
+      unavailable-backend fallbacks with hidden optional fields and stable
+      16:9 banner layout. Verified `typecheck`, `lint`, `format:check`,
+      targeted `tests/domain/public.test.ts` (5/5) and targeted
+      `tests/storefront-settings.spec.ts` (3/3 at 360 px dark, 1440 px light,
+      and unavailable backend). No live database mutations, Cloudinary
+      operations, full regression, commit, push or deployment.
 - [ ] Home, category images and descriptions, virtual offers, paginated product grids, product details, gallery, marketplace links, WhatsApp, stock, footer, and basic SEO. Hide marketplace buttons at zero stock and keep configured WhatsApp inquiries available. Gate: public navigation and content visibility work.
 
 ## 09 — Additional features

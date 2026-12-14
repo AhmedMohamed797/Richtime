@@ -1,9 +1,11 @@
 import { useQuery } from "convex/react";
+import { Component, type ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 
 import { api } from "../../../convex/_generated/api";
 import { initialCategories } from "../../../shared/categories";
+import type { FunctionReturnType } from "convex/server";
 import type { PublicCategories } from "@/app/catalog-sections";
 import { CategoryNavigation } from "@/components/layout/category-navigation";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -11,23 +13,81 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { HomeBanner } from "@/pages/home-page";
 import { useBackendAvailability } from "@/providers/backend-provider";
 
+export type PublicSettings =
+  FunctionReturnType<typeof api.settings.getPublic> | undefined;
+export type PublicSettingsState =
+  "loading" | "empty" | "ready" | "error" | "unavailable";
+export type PublicStorefrontContext = {
+  categories: PublicCategories | undefined;
+  settings: PublicSettings;
+  settingsState: PublicSettingsState;
+};
+
+class PublicLayoutErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <Storefront
+          categories={initialCategories}
+          settings={null}
+          settingsState="error"
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function PublicLayout() {
-  return useBackendAvailability() ? (
-    <ConnectedLayout />
+  const available = useBackendAvailability();
+  return available ? (
+    <PublicLayoutErrorBoundary>
+      <ConnectedLayout />
+    </PublicLayoutErrorBoundary>
   ) : (
-    <Storefront categories={initialCategories} />
+    <Storefront
+      categories={initialCategories}
+      settings={null}
+      settingsState="unavailable"
+    />
   );
 }
 
 function ConnectedLayout() {
   const categories = useQuery(api.categories.listPublic, {});
-  return <Storefront categories={categories} />;
+  const settings = useQuery(api.settings.getPublic, {});
+  return (
+    <Storefront
+      categories={categories}
+      settings={settings}
+      settingsState={
+        settings === undefined
+          ? "loading"
+          : settings === null
+            ? "empty"
+            : "ready"
+      }
+    />
+  );
 }
 
 function Storefront({
   categories,
+  settings,
+  settingsState,
 }: {
   categories: PublicCategories | undefined;
+  settings: PublicSettings;
+  settingsState: PublicSettingsState;
 }) {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
@@ -55,11 +115,21 @@ function Storefront({
         ref={main}
         tabIndex={-1}
       >
-        {pathname === "/" && <HomeBanner />}
+        {pathname === "/" && (
+          <HomeBanner settings={settings} state={settingsState} />
+        )}
         <CategoryNavigation categories={categories ?? []} />
-        <Outlet context={categories} />
+        <Outlet
+          context={
+            {
+              categories,
+              settings,
+              settingsState,
+            } satisfies PublicStorefrontContext
+          }
+        />
       </main>
-      <SiteFooter />
+      <SiteFooter settings={settings} state={settingsState} />
     </div>
   );
 }

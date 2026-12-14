@@ -2,8 +2,24 @@ import { Image as ImageIcon } from "lucide-react";
 
 import { Container } from "@/components/shared/container";
 import { EmptyState } from "@/components/shared/content-states";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ProductImage } from "@/components/media/product-image";
+import type {
+  PublicSettings,
+  PublicSettingsState,
+} from "@/components/layout/public-layout";
 
-export function HomeBanner() {
+export function HomeBanner({
+  settings,
+  state,
+}: {
+  settings: PublicSettings;
+  state: PublicSettingsState;
+}) {
+  const title = settings?.bannerTitle?.trim();
+  const imageUrl = settings?.bannerImageUrl?.trim();
+  const alt = settings?.bannerAlt?.trim();
+
   return (
     <section
       aria-labelledby="home-title"
@@ -15,16 +31,47 @@ export function HomeBanner() {
             id="home-title"
             className="text-4xl font-extrabold leading-tight lg:text-6xl"
           >
-            كتالوج <bdi dir="ltr">Richtime</bdi>
+            {state === "loading" ? (
+              <Skeleton className="h-12 w-64 max-w-full motion-reduce:animate-none" />
+            ) : state === "error" || state === "unavailable" ? (
+              "تعذّر تحميل البانر"
+            ) : title ? (
+              title
+            ) : (
+              <>
+                كتالوج <bdi dir="ltr">Richtime</bdi>
+              </>
+            )}
           </h1>
           <p className="max-w-md text-base leading-relaxed sm:text-lg">
-            اختَر قسمًا لتصفّح الكتالوج.
+            {state === "loading"
+              ? "جارٍ تحميل إعدادات الموقع..."
+              : state === "error" || state === "unavailable"
+                ? "يتوفر الكتالوج، وقد تتأخر بيانات التواصل مؤقتًا."
+                : "اختَر قسمًا لتصفّح الكتالوج."}
           </p>
         </div>
-        <div className="flex min-h-24 items-center justify-center gap-2 rounded-2xl border border-dashed border-input bg-secondary px-4 py-4 text-center text-sm font-semibold text-secondary-foreground sm:min-h-32 md:flex-col">
-          <ImageIcon className="size-6" aria-hidden="true" />
-          <span>مساحة البانر قيد التجهيز</span>
-        </div>
+        {state === "loading" ? (
+          <Skeleton
+            aria-hidden="true"
+            className="aspect-video w-full rounded-2xl motion-reduce:animate-none"
+          />
+        ) : state === "ready" && imageUrl ? (
+          <ProductImage
+            src={imageUrl}
+            alt={alt || title || "بانر Richtime"}
+            aspectRatio="16 / 9"
+            fit="contain"
+            priority
+            sizes="(max-width: 768px) 100vw, 40vw"
+            className="w-full rounded-2xl"
+          />
+        ) : state === "ready" ? null : state === "empty" ? null : (
+          <div className="flex aspect-video items-center justify-center gap-2 rounded-2xl border border-dashed border-input bg-secondary px-4 py-4 text-center text-sm font-semibold text-secondary-foreground">
+            <ImageIcon className="size-6" aria-hidden="true" />
+            <span>البانر غير متاح حاليًا</span>
+          </div>
+        )}
       </Container>
     </section>
   );
