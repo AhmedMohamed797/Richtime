@@ -400,11 +400,124 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 ## 08 — Storefront
 
+- [x] 08.1 — Storefront primitives and helpers (2026-12-14, base `49d34a3` on `feature/storefront-integration`).
+      Implemented `ProductCard`/`ProductCardSkeleton`, reusable 20-item cursor
+      pagination (`PaginatedProductGrid` + `src/lib/pagination.ts`) handling
+      empty non-final pages, duplicate load-more guards, `INVALID_CURSOR`
+      recovery, errors and unavailable backend, shared WhatsApp/tel helpers
+      (`src/lib/whatsapp.ts`), basic document metadata helpers
+      (`src/lib/document-meta.ts`) and optional `aspectRatio`/`fit` container
+      support on `ProductImage` without inventing intrinsic dimensions. Added
+      focused regressions in `tests/domain/storefront-helpers.test.ts` (5/5)
+      and `tests/storefront-primitives.spec.ts` (3/3 in Edge at 360 px dark,
+      1440 px light, and edge states). Verified `typecheck`, `lint`,
+      `format:check`, targeted Vitest and targeted Playwright. No page
+      integration, 08.2 work, live mutations, Cloudinary operations, full
+      regression, commit, push or deployment.
+- [x] 08.2 — Banner and public website settings (2026-12-14, working tree after approved checkpoint `ac16b7e` on `feature/storefront-integration`).
+      Connected `HomeBanner` and `SiteFooter` to one reactive
+      `settings.getPublic` subscription owned by `PublicLayout`, exposed it to
+      storefront routes through the outlet context, and reused `ProductImage`
+      plus shared phone/WhatsApp helpers. Added loading, empty, error and
+      unavailable-backend fallbacks with hidden optional fields and stable
+      16:9 banner layout. Verified `typecheck`, `lint`, `format:check`,
+      targeted `tests/domain/public.test.ts` (5/5) and targeted
+      `tests/storefront-settings.spec.ts` (3/3 at 360 px dark, 1440 px light,
+      and unavailable backend). No live database mutations, Cloudinary
+      operations, full regression, commit, push or deployment.
+- [x] 08.3 — Storefront catalog integration (2026-12-14, working tree after approved checkpoint `7549337` on `feature/storefront-integration`).
+      Connected homepage latest and offers grids to `listLatest` and
+      `listOffers`, implemented the cursor-paginated offers route, and
+      implemented category detail pages with `getBySlug` plus
+      `listByCategory`. Reused shared product cards/images and document SEO
+      helpers, with optional category images/descriptions and reactive 20-item
+      pagination. Added focused responsive/fallback regressions for ready,
+      empty, error, not-found and unavailable-backend states. Verified
+      `typecheck`, `lint`, `format:check`, targeted `public.test.ts` (5/5) and
+      targeted `storefront-catalog.spec.ts` (3/3). No live mutations,
+      Cloudinary operations, backend changes, full regression, completion
+      commit, push or deployment.
+- [x] 08.4 — Product details (2026-12-14, working tree after approved checkpoint `ee114a6` on `feature/storefront-integration`).
+      Connected `/products/:slug` to `products.getBySlug`, with an accessible
+      primary-image/thumbnail/keyboard gallery, product and commerce fields,
+      category, colors, offer/discount, stock and availability. Added positive-
+      stock Amazon/Jumia links and shared-settings WhatsApp inquiry for both
+      positive and zero stock. Reused `ProductImage`, `formatEgp`,
+      `discountPercent` and document SEO helpers with loading, error,
+      unavailable and not-found states. Verified `typecheck`, `lint`,
+      `format:check`, targeted public/storefront helpers (10/10) and targeted
+      `storefront-catalog.spec.ts` (4/4). No live mutations, Cloudinary
+      operations, full regression, completion commit, push or deployment.
+- [x] 08.5 — Phase 08 storefront acceptance verification (2026-12-14, working tree after approved checkpoint `0f1126d` on `feature/storefront-integration`).
+      Updated isolated fixtures for the final public layout query surface and
+      verified the complete public route integration without live mutations.
+      Full validation passed: `typecheck`, `lint`, `format:check`, production
+      build, 12 domain test files/141 tests and 60 Playwright Edge-capable
+      fixtures. Verified reactive settings/categories/products, 20-item bounded
+      pagination, visibility/publication, commerce/stock/purchase behavior,
+      gallery keyboard navigation, SEO, RTL, themes and fallback states.
+      Interactive owner acceptance and live read-only integration steps are
+      prepared below for external Edge; neither is automated by this phase.
+
+- [x] Remaining Phase 08 validation (2026-12-14): Backend smoke passed
+      37 public checks plus 2/2 Edge browser checks. Public-local passed
+      37/37. Production preview passed 26/26 applicable checks with 36
+      intentional fixture/development skips. Owner acceptance passed 12/12
+      after the fixture refresh fix; targeted refresh regressions passed 2/2.
+      Existing local Convex read-only smoke returned health `ok`, six public
+      categories, empty public settings and an empty bounded latest page.
+      Read-only browser smoke confirmed home/category/offers/not-found routes.
+      No live mutation, upload or Cloudinary operation was performed.
+- [x] Final Phase 08 owner acceptance (2026-12-14): Isolated external Edge
+      acceptance passed 12/12. Live owner-operated admin-to-storefront
+      acceptance passed 12/12 for draft/publish/price/stock/offer/category/
+      unpublish/deletion and banner/contact restoration. Final read-only Convex
+      checks confirmed original settings restored, six categories present and
+      no published products remaining from the temporary test. Preserved 36
+      intentional production-preview skips, pending banner cleanup, Phase 09.5
+      scope approval and Phase 10 bundle optimization.
+
+### Owner acceptance preparation
+
+- Interactive isolated acceptance: run
+  `PLAYWRIGHT_CHANNEL=msedge npx playwright test tests/storefront-catalog.spec.ts tests/storefront-settings.spec.ts tests/storefront-primitives.spec.ts tests/public-category-visibility.spec.ts --headed --reporter=line`.
+  Inspect 360 px/dark and 1440 px/light, category visibility, offers,
+  product gallery keyboard controls, settings/footer, empty/error/offline
+  states and 20-item pagination. All fixtures are synthetic and perform no
+  database or Cloudinary writes.
+- Separate live read-only integration: open the approved local or hosted
+  storefront only after backend access is confirmed. Verify `/`, `/offers`,
+  one visible category, one published product and `/products/:slug` with
+  existing owner data. Confirm banner/settings update reactively, inactive
+  categories and drafts stay hidden, purchase links appear only above zero
+  stock, WhatsApp appears when configured, and direct refresh works. Do not
+  edit, upload, publish, delete or restore data in this step.
+
+### Minimal owner-operated live admin-to-storefront checklist
+
+- Open `/admin` and the public storefront in separate tabs after owner
+  authorization.
+- Make one non-destructive real-content edit: change a category or publish one
+  existing prepared product, and optionally update existing settings text.
+- Verify in the storefront tab that the published/category change appears
+  reactively and an unpublished/draft record remains hidden.
+- Open `/categories/:slug` and `/products/:slug`, including direct refresh,
+  for the changed record. Verify price/discount/stock, WhatsApp and purchase
+  links only match the live stock state.
+- Revert or restore the real record and settings after verification if the
+  owner wants the original state. Do not upload or delete Cloudinary assets
+  in this checklist. Stop after one record/category/settings pass.
 - [ ] Home, category images and descriptions, virtual offers, paginated product grids, product details, gallery, marketplace links, WhatsApp, stock, footer, and basic SEO. Hide marketplace buttons at zero stock and keep configured WhatsApp inquiries available. Gate: public navigation and content visibility work.
 
 ## 09 — Additional features
 
 - [ ] Connect the paginated Arabic search UI to the Phase 04 queries. Add simple related products, browser `localStorage` favorites, and native sharing with a copy fallback. Verify both themes across the completed screens. Gate: all approved launch features tested.
+
+## 09.5 — Professional UI/UX redesign & polish (pending final scope approval)
+
+- [ ] Professional UI/UX redesign and polish proposal only after Phase 09 is
+      complete. Scope, route coverage, visual assets and acceptance criteria
+      require separate final owner approval before implementation.
 
 ## 10 — Testing/optimization
 

@@ -11,6 +11,20 @@ export function useBackendAvailability() {
   return useContext(BackendAvailabilityContext);
 }
 
+export function BackendAvailabilityProvider({
+  available,
+  children,
+}: {
+  available: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <BackendAvailabilityContext.Provider value={available}>
+      {children}
+    </BackendAvailabilityContext.Provider>
+  );
+}
+
 export function BackendProvider({ children }: { children: ReactNode }) {
   if (!client) {
     return (

@@ -160,7 +160,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       ["/categories/mens-bags", "شنط رجالي"],
       ["/categories/womens-bags", "شنط حريمي"],
       ["/offers", "العروض"],
-      ["/products/sample", "تفاصيل المنتج"],
+      ["/products/sample", "الصفحة غير موجودة"],
       ["/search?q=sample", "البحث"],
       ["/favorites", "المفضلة"],
       ["/categories/missing", "الصفحة غير موجودة"],
