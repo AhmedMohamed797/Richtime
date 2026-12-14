@@ -2,6 +2,39 @@
 
 ## Current checkpoint
 
+Phase 09 through 09.4B completed on additional-features (2026-12-14). The owner approved all 12/12 manual checks. Local checkpoint `feat: finalize additional features and owner acceptance` follows 09.4A at 00f1db9.
+
+- Expanded tests/fixtures/owner-acceptance.tsx and tests/owner-acceptance.spec.ts with a connected journey across 24 fragrance results, pagination, refresh, the 20-item limit, browser history, favorites, related cards and sharing. Updated tests/frontend-foundation.spec.ts after preview exposed its obsolete disabled-search expectation. No application, backend or project configuration changes.
+- Audit confirmed submit-only search with 20-item pages, one nonempty favorites lookup up to 20 IDs and one related lookup after valid details (8 candidates, 4 results). Existing public readers enforce publication and category visibility. Cards, favorite toggles and sharing add no queries. Tests cover cross-tab updates, unavailable IDs, failures, keyboard controls, RTL and both themes.
+- Typecheck, lint, formatting, build, 151 domain tests, 37 public-local checks and backend smoke (37 checks and 2 Edge tests) passed. Edge development passed 92/92. Full preview rerun passed 26 with 66 development-only skips. Additional isolated search-to-details checks passed at 320, 768 and 1440px in both themes. No live mutations or Cloudinary operations.
+- Performance pair d4c14088-7071-41a4-b843-82c274558eea completed both isolated workloads. Windows EBUSY interrupted integrated cleanup before report export. Verified the saved result, launch hashes and all non-generated inputs, stopped only the orphan executor of the exited benchmark, removed its fixture and reconstructed the report envelope from the verified output. The unchanged comparator passed with --resume. Windows fixture cleanup remains a runner limitation.
+- tests/owner-review.mjs ran external Edge with two isolated tabs. The fixture used an in-memory query client, browser-local favorites and intercepted image responses. It made no live data changes. Both sessions were already closed at finalization. Removed temporary run logs and Playwright output, retaining reusable fixtures and benchmark evidence.
+- Verified actual clipboard contents against the canonical URL with native sharing disabled in the probe tab. Native success, cancellation and permission failures used mocks. Verify the real mobile share sheet in Phase 10 or on HTTPS staging.
+- Banner cleanup verification remains pending. Phase 09.5 Professional UI/UX Redesign requires separate scope approval. Phase 10 retains bundle optimization and launch gates.
+
+### Phase 09.4A (00f1db9)
+
+- src/pages/product-details-page.tsx and src/components/storefront/product-share.tsx share the current origin and canonical product path separately from WhatsApp. Cancellation leaves the clipboard untouched. Failed or unsupported sharing falls back to copying, then a selectable link with Arabic feedback.
+- Typecheck, lint, format check and 7/7 focused Edge tests passed in tests/storefront-sharing.spec.ts. Browser APIs were mocked. Actual device share sheets and permissions remain unverified. No live operations.
+
+### Phase 09.3 (a6bef1a)
+
+- src/pages/product-details-page.tsx mounts src/components/storefront/related-products.tsx only for resolved public products. A product-keyed boundary isolates loading and errors. The existing products.listRelated query enforces category visibility, publication, exclusion and the four-card bound.
+- Added focused coverage in tests/storefront-favorites.spec.ts and tests/fixtures/storefront-favorites.tsx. Updated owner-acceptance.tsx, storefront-catalog.tsx and storefront-search.tsx fixtures with empty related results.
+- Typecheck, lint, format check, two selected public domain tests and five isolated Edge tests passed. No live checks.
+
+### Phase 09.2B (80eab11) after 09.2A (fd64bf2)
+
+- src/app/app.tsx routes /favorites to src/pages/favorites-page.tsx. Shared favorites and ProductCard use one products.getByIds subscription for 1–20 saved IDs when the backend is available. Missing results retain their positions until explicit removal. The public response does not distinguish deletion, unpublished products or hidden categories.
+- Extended tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Typecheck, lint, format check, 10 favorites unit tests and 12 isolated Edge tests passed. No live backend checks.
+
+### Phase 09.2A
+
+- Recovered src/lib/favorites.ts, storefront favorite-toggle.tsx, favorites-status.tsx and product-card.tsx, layout/public-layout.tsx, pages/product-details-page.tsx and tests/domain/favorites.test.ts, tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Improved announcements, cleared stale limit feedback on sync and verified keyboard controls and real tab updates. No new queries. Blocked storage limits persistence to the current page session.
+- Typecheck, lint, format check and build passed. Favorites Vitest passed 10/10 and isolated Edge passed 6/6 using the existing localhost Vite server. Bundle size warning remains for Phase 10.
+
+## Previous checkpoints
+
 Phase 08.1 (storefront primitives and helpers) is at checkpoint `ac16b7e`; Phase 08.2 (banner and public website settings) is at local checkpoint `7549337`; Phase 08.3 (storefront catalog pages) is at local checkpoint `ee114a6`; Phase 08.4 (product details) is at local checkpoint `0f1126d`. Phase 08.5 verification is implemented locally after `0f1126d`; no completion commit was created.
 
 - Reusable primitives & helpers:
@@ -15,6 +48,7 @@ Phase 08.1 (storefront primitives and helpers) is at checkpoint `ac16b7e`; Phase
 - Phase 08.3 connects the home latest/offers grids, the offers route, and category detail routes to the existing bounded public queries. Category pages use `categories.getBySlug` and `products.listByCategory`; optional descriptions/images and 20-item reactive pagination reuse shared cards, images and SEO helpers. Loading, empty, unavailable, error and not-found states remain in the existing storefront shells. No live mutations, Cloudinary operations or backend changes.
 - Phase 08.4 connects product routes to `products.getBySlug` and adds an accessible RTL gallery with primary image, thumbnails and keyboard navigation. It shows commerce, category, colors, stock and availability fields, approved marketplace links only for positive stock, and WhatsApp inquiries at positive or zero stock through shared settings/helpers. Loading, error, unavailable and not-found states are preserved without related products, favorites, sharing or search. No live mutations, Cloudinary operations or backend changes.
 - Phase 08.5 verifies the complete approved Phase 08 route integration. Existing fixtures were updated for the final public-layout query surface. Reactive settings/category/product paths, bounded 20-item pagination, publication/visibility rules, SEO, both themes, RTL, keyboard and responsive states are covered by the isolated suite. Owner acceptance uses only synthetic Edge fixtures; live integration remains a separate owner-operated read-only check.
+- Phase 09.1 Arabic search: added `src/pages/search-page.tsx` connecting `/search` route to `api.products.searchByName` with 20-item bounded pagination. Search terms persisted in URL query parameters (`/search?q=term`). Direct URLs, refresh, and browser back/forward navigation supported. Enabled header search input in `SiteHeader` to navigate to search page on form submit. Reused `PaginatedProductGrid`, `useDocumentMeta`, and `useBackendAvailability` helpers. Handle loading, empty results, unavailable backend states. SEO title/description follows search query. Regression: `tests/storefront-search.spec.ts` (5/5 at 360 px dark, 1440 px light) and fixture `tests/fixtures/storefront-search.tsx`. No backend changes, live mutations, Cloudinary operations, full regression, commit, push or deployment.
 - Refresh investigation: owner fixture direct category/product refresh failed because it used `BrowserRouter` for a nested URL while the fixture HTML is served at `/tests/owner-acceptance.html`. The actual storefront `BrowserRouter` direct refresh is application-wide supported. Switched only the isolated owner fixture to `HashRouter`, preserving the application and all UI behavior.
 - Remaining Phase 08 validation (2026-12-14): `npm run test:backend` passed 37 public checks plus 2/2 browser smoke; `npm run test:public-local` passed 37/37. Production Edge preview passed 26 and skipped 36 development/fixture-only checks; no production gate failed. Existing local Convex on `127.0.0.1:3210` returned `health.ping = "ok"`, six public categories and public settings with an empty social-link array; `listLatest` was bounded 20 items, terminal and empty. Read-only browser smoke reached `/`, `/categories/perfumes`, `/offers` and `/products/sample`; category/offers/home rendered, while the absent sample product showed the approved not-found state.
 - Final owner acceptance (2026-12-14): isolated storefront acceptance passed 12/12 and live admin-to-storefront acceptance passed 12/12. Read-only final checks confirmed the original settings were restored, the six public categories remained visible, and `listLatest` was bounded, terminal and empty after the temporary product was deleted. Preserved pending banner cleanup, Phase 09.5 redesign scope and Phase 10 optimization items. No live mutations or Cloudinary operations were performed by this automation.

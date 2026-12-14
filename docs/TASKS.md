@@ -511,7 +511,28 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 ## 09 — Additional features
 
-- [ ] Connect the paginated Arabic search UI to the Phase 04 queries. Add simple related products, browser `localStorage` favorites, and native sharing with a copy fallback. Verify both themes across the completed screens. Gate: all approved launch features tested.
+- [x] 09.1 Arabic search UI connected to `api.products.searchByName` with bounded 20-item pagination, both themes, RTL layout, and accessible results grid. Search terms persisted in URL query parameters (`/search?q=term`). Direct URLs, refresh, and browser back/forward navigation supported. Empty queries and invalid cursors handled. Debounced requests where applicable. Gate: all approved launch features tested.
+
+- [x] 09.2A Shared reactive localStorage favorites on cards and details. Reject a 21st unique ID with Arabic feedback and preserve existing IDs. Handle malformed data, memory fallback, keyboard navigation and cross-tab updates.
+  - 2026-12-14 verified npm run typecheck, lint, format:check and build (Phase 10 chunk warning). npm run test:domain -- tests/domain/favorites.test.ts passed 10/10. npm run test:e2e -- -c tests storefront-favorites.spec.ts passed 6/6 with temporary Edge and localhost overrides removed after testing. See HANDOFF.md for changed files.
+
+- [x] 09.2B Favorites page with saved order, explicit unavailable-item removal, bounded batch lookup, SEO, loading, empty, offline and retry states. Files listed in HANDOFF.md.
+  - 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. npm run test:domain -- tests/domain/favorites.test.ts passed 10/10. npm run test:e2e -- -c tests storefront-favorites.spec.ts passed 12/12 with temporary localhost and Edge overrides removed after testing. Includes RTL at 360px dark and 1440px light.
+
+- [x] 09.3 Related products on valid details pages via one bounded `api.products.listRelated` subscription. See HANDOFF.md for files.
+  - 2026-12-14 passed npm run typecheck, npm run lint and npm run format:check. `npm run test:domain -- tests/domain/public.test.ts -t "drops inaccessible|continues through"` passed 2/2 selected. `npm run test:e2e -- -c tests storefront-favorites.spec.ts -g related` passed 5/5 including 360px dark and 1440px light, stale results, favorites, missing product, empty and error states. Temporary Edge and localhost overrides removed.
+
+- [x] 09.4A Product sharing with native, clipboard and manual copy paths. See HANDOFF.md for files.
+  - 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. `npm run test:e2e -- -c tests storefront-sharing.spec.ts` passed 7/7 in Edge with mocked APIs, including cancellation, permission errors, canonical URLs, WhatsApp isolation and RTL at 360px dark and 1440px light. Temporary Edge and localhost overrides removed.
+
+- [x] 09.4B automated audit and isolated acceptance preparation (2026-12-14). See HANDOFF.md for changed files and query bounds.
+  - npm run typecheck, lint, format:check and build passed with the known bundle warning. npm run test:domain passed 151/151, test:backend passed 37 checks plus 2/2 browser tests and test:public-local passed 37/37.
+  - npm run test:e2e via a temporary Edge runner reused local Vite. Development passed 92/92. Initial preview exposed a stale search assertion. After correction the full preview passed 26 with 66 intentional skips. Additional RTL keyboard and layout checks passed 6/6 across three widths and both themes.
+  - npm run test:performance hit EBUSY after measurement. Following verified cleanup and report recovery (HANDOFF.md), `npm run test:performance -- --resume d4c14088-7071-41a4-b843-82c274558eea` passed the original paired comparison.
+  - `node tests/owner-review.mjs --check-clipboard` verified the real clipboard fallback in external Edge and opened the isolated owner session. Native device sharing remains unverified.
+- [x] 09.4B Owner approved 12/12 manual checks on 2026-12-14. The isolated Edge fixture made no live data changes. Confirmed sessions closed and removed temporary logs and browser test output. Pending banner cleanup verification is unchanged.
+
+- [ ] 09.5 Professional UI/UX redesign & polish (pending final scope approval)
 
 ## 09.5 — Professional UI/UX redesign & polish (pending final scope approval)
 
@@ -520,6 +541,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       require separate final owner approval before implementation.
 
 ## 10 — Testing/optimization
+
+- [ ] Verify actual native mobile sharing on a supported device in Phase 10 or on HTTPS staging. Confirm URL, cancellation and permission handling. Phase 09 verified the real clipboard fallback and mocked native outcomes.
 
 - [ ] Address the existing main-bundle warning (558.19 kB at the 07.4C
       checkpoint) through route or dependency optimization after the storefront

@@ -13,6 +13,9 @@ import {
 } from "@/components/shared/content-states";
 import { Container } from "@/components/shared/container";
 import { PageHeading } from "@/components/shared/page-heading";
+import { FavoriteToggle } from "@/components/storefront/favorite-toggle";
+import { ProductShare } from "@/components/storefront/product-share";
+import { RelatedProducts } from "@/components/storefront/related-products";
 import { Button } from "@/components/ui/button";
 import { formatEgp } from "@/lib/currency";
 import { useDocumentMeta } from "@/lib/document-meta";
@@ -288,8 +291,22 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
               </a>
             </Button>
           ) : null}
+
+          <div className="flex flex-wrap items-start gap-3">
+            <FavoriteToggle
+              productId={product.id}
+              productName={product.name}
+              variant="details"
+            />
+            <ProductShare
+              key={product.slug}
+              title={product.name}
+              slug={product.slug}
+            />
+          </div>
         </section>
       </div>
+      <RelatedProducts productId={product.id} />
     </Container>
   );
 }
