@@ -1,5 +1,19 @@
 # Design system
 
+## Approved storefront foundation (09.5B–C)
+
+Use Amazon-inspired search prominence, category discovery, dense product grids and clear external purchase actions. Keep Richtime logos, Arabic RTL, local Cairo, both themes and existing catalog behavior. Exclude admin and login. No marketplace branding, new commerce flows, invented ratings or paid assets.
+
+PublicLayout owns `.storefront`. Keep overrides in `src/styles/storefront.css` under that boundary. The shared UI defaults and portaled menus outside it retain their original styling. Use explicit local scoping for future storefront portals.
+
+- Light/dark canvas #F3F4F6/#121820, cards #FFFFFF/#1E2835, shell #E9DCC9/#171717, navigation #203247/#243449 with white text.
+- Text #172333/#F1F5F9, secondary text #526070/#B8C4D2, links #155682/#8DCEFF. Gold #F2C66D actions use navy #172333. Reserve dark neutral accent for hover. Discounts use #B42336/#FF8997 and stock uses #176B43/#70D6A2.
+- Cairo 400–800. Mobile/48rem+ page 22/28, section 18/22, product name 14/16, price 18/22, detail price 26/32, body 16 and metadata 13 px at default zoom. Page-specific sizes and 90rem maximum are tokens for later layouts.
+- Use 4px units, 6/8/10px badge/control/card radii and subtle card shadows. Use `.store-field` for 8px label gaps and `.store-badge` for discounts. Retain Input 12px inline and 8px block padding plus reserved icon space. Keep 44px primary targets, visible keyboard outlines and global reduced motion. Target WCAG 2.2 AA including 4.5:1 normal text and 3:1 control boundaries.
+- Later layouts use 1/2/3/4/5 columns at 0/360/768/1024/1280px. Mobile stacks search and gallery above content. Desktop places gallery, details and actions side by side in RTL order.
+
+## Historical Phase 03 baseline
+
 The Phase 04.1 connectivity probe runs in a separate development test fixture. The storefront retains its Phase 03 design.
 
 ## Identity

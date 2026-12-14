@@ -2,6 +2,14 @@
 
 ## Current checkpoint
 
+09.5C on additional-features, uncommitted over a8f38e3 (2026-12-14). Owner approved 09.5A and the revised Amazon-inspired 09.5B direction. Admin and login excluded.
+
+- Added src/styles/storefront.css, scoped via src/components/layout/public-layout.tsx. Added neutral state hooks in src/components/shared/content-states.tsx. Updated docs/DESIGN_SYSTEM.md, docs/TASKS.md and this handoff. No page redesign.
+- Added tests/fixtures/storefront-foundation.tsx and tests/storefront-foundation.spec.ts. Typecheck, lint and format check passed. Edge passed 4/4 at 320 and 1440 in both themes. After sandbox spawn denial and Vite lock, used the existing localhost server with a temporary Playwright config, then removed the config. Compared out-of-scope component styles before and after CSS loading. Full page visual acceptance and complete accessibility review remain for 09.5H. No build or full regression requested.
+- Await owner approval before 09.5D. Preserve pending banner cleanup verification, real mobile sharing and Phase 10 optimization work.
+
+### Previous Phase 09 checkpoint
+
 Phase 09 through 09.4B completed on additional-features (2026-12-14). The owner approved all 12/12 manual checks. Local checkpoint `feat: finalize additional features and owner acceptance` follows 09.4A at 00f1db9.
 
 - Expanded tests/fixtures/owner-acceptance.tsx and tests/owner-acceptance.spec.ts with a connected journey across 24 fragrance results, pagination, refresh, the 20-item limit, browser history, favorites, related cards and sharing. Updated tests/frontend-foundation.spec.ts after preview exposed its obsolete disabled-search expectation. No application, backend or project configuration changes.

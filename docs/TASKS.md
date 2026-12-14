@@ -534,11 +534,16 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 - [ ] 09.5 Professional UI/UX redesign & polish (pending final scope approval)
 
-## 09.5 — Professional UI/UX redesign & polish (pending final scope approval)
+## 09.5 — Storefront only (admin and login excluded)
 
-- [ ] Professional UI/UX redesign and polish proposal only after Phase 09 is
-      complete. Scope, route coverage, visual assets and acceptance criteria
-      require separate final owner approval before implementation.
+- [x] 09.5A Audit approved with revised scope.
+- [x] 09.5B Amazon-inspired visual direction approved.
+- [x] 09.5C Storefront tokens and components. On 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. Targeted npm run test:e2e with storefront-foundation.spec.ts passed 4/4 in Edge against local Vite. Verified scoped component styles, contrast pairs, target sizes, input spacing, RTL and reduced motion.
+- [ ] 09.5D Header, search, navigation and footer.
+- [ ] 09.5E Homepage and banner.
+- [ ] 09.5F Product cards and listing pages.
+- [ ] 09.5G Product details and gallery.
+- [ ] 09.5H Final visual and functional acceptance.
 
 ## 10 — Testing/optimization
 
