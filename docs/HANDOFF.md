@@ -2,11 +2,15 @@
 
 ## Current checkpoint
 
-Phase 09.2A is verified locally and uncommitted on additional-features after Phase 09.1 (f211844), 2026-12-14.
+Phase 09.2B is local and uncommitted on additional-features after approved 09.2A checkpoint fd64bf2 (2026-12-14).
+
+- src/app/app.tsx routes /favorites to src/pages/favorites-page.tsx. Shared favorites and ProductCard use one products.getByIds subscription for 1–20 saved IDs when the backend is available. Missing results retain their positions until explicit removal. The public response does not distinguish deletion, unpublished products or hidden categories.
+- Extended tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Typecheck, lint, format check, 10 favorites unit tests and 12 isolated Edge tests passed. No live backend checks. Await approval before 09.3. Banner cleanup, Phase 09.5 and Phase 10 remain pending.
+
+### Phase 09.2A
 
 - Recovered src/lib/favorites.ts, storefront favorite-toggle.tsx, favorites-status.tsx and product-card.tsx, layout/public-layout.tsx, pages/product-details-page.tsx and tests/domain/favorites.test.ts, tests/fixtures/storefront-favorites.tsx and tests/storefront-favorites.spec.ts. Improved announcements, cleared stale limit feedback on sync and verified keyboard controls and real tab updates. No new queries. Blocked storage limits persistence to the current page session.
 - Typecheck, lint, format check and build passed. Favorites Vitest passed 10/10 and isolated Edge passed 6/6 using the existing localhost Vite server. Bundle size warning remains for Phase 10.
-- Await owner approval for 09.2B. Banner cleanup checks and Phase 09.5 remain pending.
 
 ## Previous checkpoints
 

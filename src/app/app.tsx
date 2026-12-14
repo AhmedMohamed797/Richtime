@@ -1,4 +1,3 @@
-import { Heart } from "lucide-react";
 import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
@@ -9,6 +8,7 @@ import {
 
 import { adminSectionRoutes } from "@/app/admin-routes";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { FavoritesPage } from "@/pages/favorites-page";
 import { HomePage } from "@/pages/home-page";
 import { ProductDetailsPage } from "@/pages/product-details-page";
 import { SearchPage } from "@/pages/search-page";
@@ -16,7 +16,6 @@ import {
   CategoryPage,
   NotFoundPage,
   OffersPage,
-  PlaceholderPage,
 } from "@/pages/placeholder-pages";
 const AdminLoginPage = lazy(() =>
   import("@/pages/admin-login-page").then((m) => ({
@@ -112,16 +111,7 @@ function createAppRouter() {
               </Suspense>
             }
           />
-          <Route
-            path="favorites"
-            element={
-              <PlaceholderPage
-                title="المفضلة"
-                description="سيُتاح حفظ المنتجات المفضلة في مرحلة لاحقة."
-                icon={Heart}
-              />
-            }
-          />
+          <Route path="favorites" element={<FavoritesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </>,

@@ -221,3 +221,102 @@ test("keeps favorites in memory when storage is unavailable", async ({
 
   expect(pageErrors).toEqual([]);
 });
+
+async function openFavorites(page: Page, ids: string[], scenario = "") {
+  await page.addInitScript(
+    ({ key, ids }) => localStorage.setItem(key, JSON.stringify(ids)),
+    { key: FAVORITES_KEY, ids },
+  );
+  await page.goto("/favorites?scenario=" + scenario);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "المفضلة" }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle("المفضلة | Richtime");
+}
+
+function requests(page: Page) {
+  return page.evaluate(
+    () => (window as unknown as Window & { requests: string[][] }).requests,
+  );
+}
+
+test("empty favorites skip product queries", async ({ page }) => {
+  await openFavorites(page, []);
+  await expect(page.getByText("المفضلة فارغة")).toBeVisible();
+  expect(await requests(page)).toEqual([]);
+});
+
+for (const [width, colorScheme] of [
+  [360, "dark"],
+  [1440, "light"],
+] as const) {
+  test(`favorites preserve order and remove only selected entries at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme });
+    const ids = [
+      "product-3",
+      "deleted",
+      "product-1",
+      "unpublished",
+      "hidden-category",
+    ];
+    await openFavorites(page, ids);
+    await expect(page.locator("html")).toHaveCSS("direction", "rtl");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", colorScheme);
+    const items = page
+      .getByRole("list", { name: "المنتجات المفضلة" })
+      .getByRole("listitem");
+    await expect(items).toHaveCount(5);
+    await expect(items.nth(0)).toContainText("منتج تجريبي 3");
+    await expect(items.nth(2)).toContainText("منتج تجريبي 1");
+    await expect(
+      page.getByRole("heading", { name: "منتج غير متاح" }),
+    ).toHaveCount(3);
+    expect(await requests(page)).toEqual([ids]);
+    expect(await storedFavoriteIds(page)).toEqual(ids);
+    await expectNoHorizontalOverflow(page);
+    await items.nth(1).getByRole("button").press("Enter");
+    await expect(items).toHaveCount(4);
+    expect(await storedFavoriteIds(page)).toEqual(
+      ids.filter((id) => id !== "deleted"),
+    );
+    await favoriteToggle(page, "product-3").click();
+    await expect(items).toHaveCount(3);
+    await favoriteToggle(page, "product-1").click();
+    await expect(items).toHaveCount(2);
+    await items.first().getByRole("button").click();
+    await expect(items).toHaveCount(1);
+    await items.first().getByRole("button").click();
+    await expect(page.getByText("المفضلة فارغة")).toBeVisible();
+    expect(await storedFavoriteIds(page)).toEqual([]);
+    expect((await requests(page)).map((ids) => ids.length)).toEqual([
+      5, 4, 3, 2, 1,
+    ]);
+  });
+}
+
+test("one bounded subscription while loading", async ({ page }) => {
+  const ids = Array.from({ length: 25 }, (_, i) => `product-${i}`);
+  await openFavorites(page, ids, "loading");
+  await expect(page.getByText("جاري تحميل المفضلة")).toBeAttached();
+  expect(await requests(page)).toEqual([ids.slice(0, 20)]);
+  expect(await storedFavoriteIds(page)).toEqual(ids);
+});
+
+test("offline favorites skip the query and retain IDs", async ({ page }) => {
+  await openFavorites(page, ["product-2"], "offline");
+  await expect(page.getByText("الخادم غير متصل")).toBeVisible();
+  expect(await requests(page)).toEqual([]);
+  expect(await storedFavoriteIds(page)).toEqual(["product-2"]);
+});
+
+test("query failure supports retry without losing IDs", async ({ page }) => {
+  await openFavorites(page, ["product-2"], "error");
+  await expect(page.getByText("تعذّر تحميل المفضلة")).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("retry", "1"));
+  await page.getByRole("button", { name: "إعادة المحاولة" }).click();
+  await expect(favoriteToggle(page, "product-2")).toBeVisible();
+  expect(await storedFavoriteIds(page)).toEqual(["product-2"]);
+});

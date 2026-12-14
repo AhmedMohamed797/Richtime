@@ -516,7 +516,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.2A Shared reactive localStorage favorites on cards and details. Reject a 21st unique ID with Arabic feedback and preserve existing IDs. Handle malformed data, memory fallback, keyboard navigation and cross-tab updates.
   - 2026-12-14 verified npm run typecheck, lint, format:check and build (Phase 10 chunk warning). npm run test:domain -- tests/domain/favorites.test.ts passed 10/10. npm run test:e2e -- -c tests storefront-favorites.spec.ts passed 6/6 with temporary Edge and localhost overrides removed after testing. See HANDOFF.md for changed files.
 
-- [ ] 09.2B Favorites page displaying favorite products from `localStorage`.
+- [x] 09.2B Favorites page with saved order, explicit unavailable-item removal, bounded batch lookup, SEO, loading, empty, offline and retry states. Files listed in HANDOFF.md.
+  - 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. npm run test:domain -- tests/domain/favorites.test.ts passed 10/10. npm run test:e2e -- -c tests storefront-favorites.spec.ts passed 12/12 with temporary localhost and Edge overrides removed after testing. Includes RTL at 360px dark and 1440px light.
 
 - [ ] 09.3 Related products from `api.products.listRelated` displayed on product details page.
 

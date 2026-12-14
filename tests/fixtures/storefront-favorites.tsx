@@ -9,6 +9,7 @@ import {
 } from "react-router";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { FavoritesPage } from "@/pages/favorites-page";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { ProductCard } from "@/components/storefront/product-card";
 import { ProductDetailsPage } from "@/pages/product-details-page";
@@ -58,6 +59,9 @@ function FavoritesGrid() {
   );
 }
 
+const scenario = new URLSearchParams(location.search).get("scenario");
+const requests: string[][] = [];
+Object.assign(window, { requests });
 const client = {
   logger: console,
   watchQuery(
@@ -81,6 +85,23 @@ const client = {
           email: "hello@example.com",
         }),
         onUpdate() {
+          return () => undefined;
+        },
+      };
+    }
+    if (name === "products:getByIds") {
+      const ids = rawArgs.ids as string[];
+      const products = [1, 2, 3, 4]
+        .map(makeCard)
+        .filter((product) => ids.includes(product.id));
+      return {
+        localQueryResult() {
+          if (scenario === "error" && !sessionStorage.getItem("retry"))
+            throw new Error("Fixture failure");
+          return scenario === "loading" ? undefined : products;
+        },
+        onUpdate() {
+          requests.push(ids);
           return () => undefined;
         },
       };
@@ -123,11 +144,12 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route
       element={
-        <BackendAvailabilityProvider available>
+        <BackendAvailabilityProvider available={scenario !== "offline"}>
           <PublicLayout />
         </BackendAvailabilityProvider>
       }
     >
+      <Route path="favorites" element={<FavoritesPage />} />
       <Route index element={<FavoritesGrid />} />
       <Route path="products/:slug" element={<ProductDetailsPage />} />
     </Route>,
