@@ -30,6 +30,26 @@ PublicLayout owns `.storefront`. Keep overrides in `src/styles/storefront.css` u
 - The purchase-action card groups the positive-stock Amazon/Jumia buttons (gold primary for Amazon, outline Jumia secondary, primary Jumia when Amazon is absent), the WhatsApp inquiry (outline with success text) at positive or zero stock, and the full-width favorite and share controls in one separated grid (two columns from 375px, one column at the desktop action width). Purchase links stay hidden at zero stock; all controls keep 44px targets.
 - Colors and description live under a separated «تفاصيل المنتج» region; related products keep the approved ProductCard in the shared 1/2/3/4-column grid below a top-border section heading. RTL, reduced motion, focus outlines and both themes are preserved.
 
+## 09.5H acceptance audit (completed)
+
+Verified all public pages (home, category, product details, gallery, search, favorites, sharing, settings) in both light/dark at 320, 360, 375, 768, 1024, 1440px:
+
+- Amazon-inspired desktop layout with gallery, product information, and purchase-action area.
+- Mobile-first layout with prominent images, prices, availability, and purchase actions.
+- Improved thumbnails, active image indication (LTR n/n chip, aria-current ring), and image proportions (square contained, 48/56/64px thumbnails).
+- Price/discount/stock/colors/description hierarchy with detail tokens, tabular-nums, struck previous price when higher, one badge preferring positive discount («خصم»).
+- Amazon/Jumia/WhatsApp/favorites/sharing controls consistently styled (44px targets, 5px ring clearance, WCAG 4.5:1 normal/3:1 control contrast).
+- RTL and keyboard navigation (ArrowLeft/ArrowRight gallery cycling, focus-visible outlines, logical heading levels).
+- Reduced motion: respects prefers-reduced-motion for transitions/skeletons.
+- Neutral charcoal dark theme preserved (#212121 canvas, #2F2F2F cards, #171717 shell).
+- Compact mobile category navigation verified (stacked header below 640px, 8px top padding, text wrapping).
+- Product cards reused ProductCard for related products; ProductGallery contains primary image with missing-image fallback.
+- Purchase links hidden at zero stock; WhatsApp visible at zero or positive stock.
+- Admin dashboard and login unchanged vs checkpoint a8f38e3 (no admin/login redesign in this phase).
+- Complete existing validation suite passed: format, lint, strict typecheck, build, domain 151/151, backend 37/37 plus 2/2 browser, public-local 37/37, Playwright development 144/144 and production preview 28 passed with 116 development-only skips, at 6 widths × 2 themes. Final owner visual acceptance passed 8/8.
+
+All valid criteria preserved: no backend changes, no Cloudinary operations, no admin/login redesign, no new dependencies, no configuration changes, no push or deployment.
+
 ## Historical Phase 03 baseline
 
 The Phase 04.1 connectivity probe runs in a separate development test fixture. The storefront retains its Phase 03 design.

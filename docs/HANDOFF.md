@@ -2,9 +2,35 @@
 
 ## Current checkpoint
 
-09.5G implemented locally over approved 09.5F checkpoint 64e2435 on additional-features. Await owner visual acceptance. No completion commit. Owner authorized 09.5G only; 09.5H requires separate approval.
+Phase 09.5 completed over 09.5G checkpoint 8d7ab6c (feat: redesign product details and image gallery) on additional-features. Final owner visual acceptance passed 8/8. Local completion checkpoint `feat: finalize professional storefront redesign and owner acceptance` created. No push or deployment. Phase 10 not started.
 
-### 09.5G implementation (resumed after an interrupted session)
+### 09.5H verification (final visual & functional acceptance)
+
+All DESIGN_SYSTEM.md requirements audited and verified across all public pages in both themes at 320, 360, 375, 768, 1024, 1440px:
+
+- Amazon-inspired desktop layout with gallery (1.2fr), product information (1fr), and sticky purchase-action card (17rem) from 1024px; two columns from 768px; mobile stacks.
+- ProductGallery: square contained primary image capped min(70vw,20rem)/28rem, LTR n/n chip, 44px flanking chevrons, contained thumbnails 48/56/64px, aria-current ring, ArrowLeft/ArrowRight cycling.
+- Price row uses detail-price token (26/32px) with tabular-nums, struck previous price when higher, one badge preferring positive discount («خصم») over generic «عرض».
+- Purchase-action card groups Amazon (primary), Jumia (outline, primary when Amazon absent), WhatsApp (outline success) at positive or zero stock, favorite/share in 2-column grid from 375px (1 column at desktop width). Purchase links hidden at zero stock; all controls 44px targets.
+- Colors/description in separated «تفاصيل المنتج» region; related products reuse ProductCard in 1/2/3/4-column grid.
+- RTL, keyboard accessibility, reduced motion, WCAG 2.2 AA contrast (4.5:1 normal, 3:1 control), 44px touch targets verified.
+- Neutral charcoal dark theme preserved; compact mobile navigation (stacked below 640px, 8px top padding); search focus-within outline; optional banner title; category headers without images.
+- Admin dashboard and login compared against pre-redesign checkpoint a8f38e3 — zero changes confirmed (no admin/login redesign).
+- Complete validation suite passed:
+  - npm run typecheck: passed
+  - npm run lint: passed
+  - npm run format:check: passed
+  - npm run build: passed (687.88 kB main chunk warning tracked for Phase 10)
+  - npm run test:domain: 151/151 passed
+  - npm run test:backend: 37/37 plus 2/2 browser smoke passed
+  - npm run test:public-local: 37/37 passed
+  - Playwright E2E: 144/144 passed (all storefront and admin specs at 6 widths × light/dark)
+  - Production preview Playwright: 28 passed, 116 skipped (development-only fixtures intentionally skipped in preview)
+- Final interactive owner acceptance passed 8/8 in external Edge with populated isolated fixtures (node tests/owner-review.mjs). Temporary acceptance session closed; permanent fixtures retained. Admin dashboard and login isolation confirmed vs a8f38e3.
+
+No backend changes, live mutations, Cloudinary operations, new dependencies, configuration changes, push, or deployment. Pending items preserved: banner cleanup verification, native mobile sharing verification, Phase 10 optimization.
+
+### 09.5G implementation (completed, checkpoint 8d7ab6c)
 
 Recovered all interrupted work intact (ProductGallery, product-details-page, product-share, related-products, storefront-details spec, owner-review --details mode and the temporary .detail-local.mjs runner); only formatting of the temporary runner, documentation and owner-review verification were completed in this resume.
 
