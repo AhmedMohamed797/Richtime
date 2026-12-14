@@ -95,7 +95,308 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 07 — Admin dashboard
 
-- [ ] Product/category CRUD; prices/stock/colors; multiple images/primary; offers/publication; banner/contact settings. Gate: validated CRUD and failure cases tested.
+- [x] 07.1 — Admin layout and navigation resumed and formatted on
+      `feature/admin-dashboard` after the stable
+      `60f7e847c165e479fef86f05bd9c4f9920304556` checkpoint. The reusable
+      protected admin shell, RTL sidebar/drawer, theme-aware logo, theme
+      switcher, logout, storefront link, required nested routes, active
+      navigation and honest dashboard pending states are implemented. Added
+      development E2E route/layout coverage. Verified lint, typecheck,
+      formatting and build; domain 96/96, backend 37 public checks plus 2/2
+      browser checks, public-local 37/37, development E2E 28/28 and
+      production-preview E2E 26 passed with 2 intentional skips. Working
+      changes remain uncommitted and await owner approval. No 07.2 CRUD or
+      settings implementation was started.
+- [x] 07.1 approved local checkpoint created for
+      `feat: implement responsive admin dashboard layout and navigation`.
+      Administration route modules were lazy-loaded; public storefront routes
+      no longer eagerly import the complete admin shell. The build retains a
+      494.52 kB initial chunk; route/bundle optimization remains appropriate
+      for Phase 10 review.
+- [x] 07.2 Category management implementation and verification after the
+      `1a395bb96b8255d7f9c929e7a065b1a3335feefb` checkpoint. Protected Convex
+      list/edit/delete/reorder/initialization operations and the Arabic RTL
+      page are implemented; focused authorization, integrity and responsive
+      tests and complete validation passed. Domain 100/100, lint/typecheck/
+      formatting/build passed, backend 37/37 plus 2/2 browser, public-local
+      37/37, development E2E 28/28 and production-preview 26 passed with 2
+      intentional skips. These results predate recovery. The local recovery
+      checkpoint passed typecheck, lint and domain tests (100/100).
+      See Fix 02 below for public category visibility.
+      No linked database initialization was performed.
+- [x] 07.2 Fix 01 after `c572462` corrected admin category navigation and
+      stale saved drafts. `npm run typecheck` and `npm run lint` passed.
+      `npm run test:e2e -- tests/admin-category-refresh.spec.ts` passed
+      1/1 using an isolated client. Owner confirmed 6/6 manual checks passed.
+- [x] 07.2 Fix 02 after `008b3e7` passed 8/8 owner checks. Public cards and
+      direct routes now share the visible list. `npm run typecheck` and
+      `npm run lint` passed. Targeted `npm run test:e2e` passed 1/1
+      (public category visibility, temporary Playwright config for localhost).
+      Targeted `npm run test:domain` passed 4/4 in public and catalog tests
+      covering public fields, blocked reactivation, reversal and deactivation.
+- [x] 07.2 final acceptance (2026-12-13). `npm run lint`, `npm run typecheck`,
+      `npm run format:check` and `npm run build` passed. `npm run test:domain`
+      passed 100/100, `npm run test:backend` passed 37/37 plus 2/2 browser,
+      and `npm run test:public-local` passed 37/37. `npm run test:e2e` passed
+      30/30 in development (existing localhost server) and 26 in production
+      preview with four intentional skips for the two regression fixtures,
+      synthetic compression and the admin layout preview.
+- [x] 07.3A Product CRUD foundation (2026-12-13, base `7e87d73`).
+      Protected draft creation, replacement, individual retrieval and safe
+      deletion reuse catalog validators and transactional writers. Six new
+      isolated tests cover authorization, fields, references, slugs, media
+      locks, public visibility and summary/grant integrity. `npm run typecheck`
+      and `npm run lint` passed. `npm run test:domain` passed 106/106 across
+      nine files after a sandbox spawn denial and a session fixture fix.
+- [x] 07.3B Product gallery integration (2026-12-13, approved 07.3A
+      checkpoint `201af77`). Protected transactional attachment, order,
+      primary selection, replacement, removal, draft deletion and queued
+      cleanup. Five new synthetic tests cover owner checks, invalid assets,
+      six-image limit, concurrency, publication and deletion retries.
+      `npm run typecheck`, `npm run lint` and `npm run test:domain` passed
+      (111/111 in nine files). No provider calls or linked data changes.
+- [x] 07.3C Protected publication and published CRUD (2026-12-13,
+      approved 07.3B checkpoint `2ca4378`). Verified revision checks,
+      authorization, active category and gallery eligibility, price and URL
+      validation, zero-stock visibility, withdrawal and atomic deletion.
+      `npm run typecheck`, `npm run lint`, `npm run format:check`,
+      `npm run build`, `npm run test:domain` (115/115), `npm run test:backend`
+      (37/37 plus 2/2 browser) and `npm run test:public-local` (37/37) passed.
+      After a Vite lock and unavailable linked backend, Edge Playwright ran
+      against disposable Convex with six category fixtures. Development passed
+      30/30 after clearing the preview flag. Preview passed 26 with four
+      development-only skips. Temporary runner and config removed.
+      `npm run test:performance` initially lacked Auth configuration. Added
+      synthetic values only for the disposable integrated arm. Both arms
+      passed on rerun with 5,000 products and 15,000 image references
+      (pair `c9411ab5-3b72-4941-b263-a05be71e63d5`).
+- [x] 07.4A Arabic RTL product create/edit forms (2026-12-13, approved
+      07.3C checkpoint `6c5bdec`). React Hook Form and Zod, shared catalog
+      validation, exact EGP conversion, draft creation, revision-aware edits,
+      duplicate submission and unsaved changes protection. Resumed verified
+      linked local synchronization without inserting products.
+      `npm run typecheck` and `npm run lint` passed.
+      `npm run test:domain -- tests/domain/product-form.test.ts` passed 2/2.
+      Targeted `npm run test:e2e` passed 7/7 in Edge including five isolated
+      form tests (360 px dark and 1440 px light, navigation, logout, missing
+      product) plus existing login and layout tests. Temporary Playwright
+      configuration used a separate Vite port and was removed.
+- [x] 07.4B Product editor gallery (2026-12-13, base `2bdda2f`). Verified
+      compression, progress, six-image limit, primary selection, reorder,
+      partial failures, retry, cancellation, replacement, removal, draft
+      preservation, protected previews and delayed orphan checks.
+      `npm run typecheck` and `npm run lint` passed. Targeted
+      `npm run test:domain` passed 36/36 (product-management, media,
+      product-form). Targeted `npm run test:e2e` passed 10/10 in Edge
+      (admin-product-gallery, admin-product-form, image-compression),
+      including 360 px dark and 1440 px light. Temporary Playwright config
+      removed. Provider responses were simulated and scheduled jobs frozen.
+- [x] 07.4C Publication controls, live-edit confirmation, deletion, eligibility
+      and active editor protection (2026-12-13, base `4a1e420`). Automated
+      verification passed `npm run typecheck`, `npm run lint`, `npm run build`
+      (558.19 kB main chunk warning), `npm run test:domain` 119/119,
+      `npm run test:backend` 37/37 plus 2/2 browser, `npm run test:public-local`
+      37/37 and `npm run test:e2e` 41/41 development on a temporary Vite port,
+      26 passed and 15 development-only skips in production preview.
+      `npm run test:performance` completed both workloads but failed Windows
+      cleanup with EBUSY. Preserved the raw integrated result, checked every
+      non-generated application input and both fingerprints, stopped the
+      run's orphan executor, removed its fixture and reconstructed the report
+      envelope. `npm run test:performance -- --resume 94e2ce55-0deb-4fce-adc3-a2c97ca08d21`
+      passed the paired comparison. No workload or assertion was changed.
+      `npm run format:check` and `git diff --check` passed.
+- [x] Owner accepted [07.4C live verification](PRODUCT_SMOKE.md): 13/13
+      checks passed. Both synthetic assets were deleted automatically; exact
+      Cloudinary lookups returned 404 and no dangling references remain.
+- [x] Cloudinary signing mismatch fixed and covered by a red/green media
+      regression (19/19). Full public ID preservation is unchanged. No live
+      upload or database mutation was performed during the fix.
+- [x] Final validation passed after the fix: format, lint and strict typecheck;
+      domain 120/120; backend 37/37 plus 2/2 browser; public-local 37/37;
+      development E2E 41/41; production preview 26 passed with 15 intentional
+      development-only skips. Build passed; the 558.19 kB main-chunk warning
+      remains tracked for Phase 10.
+- [x] 07.5A Protected admin product listing queries (2026-12-13)
+      with authorization, search, category/publication/stock/offers filters,
+      cursor pagination and compact listing DTOs.
+- [x] 07.5B Admin product listing UI implemented locally. RTL mobile/desktop
+      listing uses `listAdmin`, debounced search, filters, sorting and cursor
+      pagination. Targeted UI regressions passed at 360 px dark and 1440 px
+      light.
+- [x] 07.5C Listing verification passed with isolated fixtures: 19/19 targeted
+      product tests, 5,000 synthetic rows, combined filters/search/sorting,
+      cursor pagination, lifecycle/reactive expectations and no duplicate/missing
+      sparse matches. Complete validation passed; build retained the 558.39 kB
+      warning for Phase 10. No live mutations or Cloudinary operations.
+- [x] Owner visual acceptance passed 8/8 in external Chrome on 2026-12-13.
+- [x] 07.6A Offers, stock and pricing backend approved at `8f40254`.
+      Added protected `products.updateCommerceAdmin`: a revision-checked,
+      transactional partial patch for price, oldPrice (nullable), stock,
+      isOffer and optional Amazon/Jumia links. It reuses the existing media
+      guard, publication context, `normalizeProduct`/`saveProductDomain`
+      validators and the summary/grant projection, so integer piastres,
+      oldPrice > price, HTTPS marketplace hosts, stock-based availability
+      and virtual offers stay unchanged. Focused authorization, validation,
+      stale-revision, missing-product and projection/offers consistency tests
+      were added. `npm run typecheck` and `npm run lint` passed; targeted
+      `npm run test:domain -- tests/domain/product-management.test.ts` passed
+      21/21. No UI, live database, Cloudinary, full regression or 07.6B work.
+- [x] 07.6B Quick commerce editing in the admin listing (2026-12-14, base
+      `8f40254`). Inline editor reuses `getAdmin`, the shared EGP/piastre
+      parsing and `updateCommerceAdmin` for price, old price, stock, offer flag
+      and optional links, with clearing via blank values, disabled submission,
+      Arabic validation/stale messages and reactive row updates. The listing
+      now shows discount percentage and stock status. Filters, search, sorting
+      and cursor pagination are unchanged; no bulk actions or new backend
+      logic. `npm run typecheck` and `npm run lint` passed. Targeted Playwright
+      `admin-product-commerce` plus `admin-product-list` passed 4/4 at 360 px
+      dark and 1440 px light using the existing local Vite server through a
+      temporary config that was removed. No live mutations, Cloudinary, build,
+      full regression, commit or deployment. 07.6C not started.
+- [x] 07.6C Quick commerce verification (2026-12-14, base `98baa16`).
+      Added two focused domain regressions proving quick edits match full-editor
+      results for product, summary and grant; update listing stock/offers
+      filters, `productSummaries`, `publicationGrants` and public `listOffers`
+      reactively; hide links at zero stock; and keep gallery images and media
+      reference counts unchanged on success and on stale rejection.
+      Complete validation passed: format, lint, strict typecheck, build
+      (558.39 kB tracked warning), domain 126/126, backend 37 checks plus 2/2
+      browser, public-local 37/37, development E2E 45/45, production preview 26
+      passed with 19 intentional development-only skips. Owner acceptance in an
+      external browser over the synthetic fixture passed 8/8 on 2026-12-14
+      (external Edge because Chrome was not installed); the temporary harness
+      was removed and no live data or provider state changed. No live mutation,
+      Cloudinary operation, schema change, commit, push or deployment. 07.7 not
+      started.
+- [x] 07.7A Website settings backend approved at `a628703`. Added the
+      missing protected `settings.getAdmin` (read of the single `site` row) and
+      `settings.saveAdmin` (write through `protectedCatalogMutation`, so
+      `requireAdmin` and the catalog-writable gate apply). `saveSettingsDomain`
+      was extracted in `catalog.ts` so the internal pipeline and the new admin
+      mutation run identical trimming plus `settingsEmail`/`normalizeSocialLink`
+      (extracted unchanged in `validation.ts`), HTTPS/social-link and phone
+      validation, singleton duplicate guard and banner-image validation. Public
+      `settings.getPublic` and its DTO are untouched, so public reads stay
+      reactive and expose only public fields. Focused tests (4/4) cover
+      authorization and empty defaults, normalization, public separation,
+      clearing optional values, invalid contact/link/banner inputs and the
+      duplicate guard. `npm run typecheck` and `npm run lint` passed. No UI,
+      schema change, live mutation, Cloudinary, full regression, commit or
+      deployment. 07.7B not started.
+- [x] 07.7B Website settings UI approved at `a465057`. Arabic RTL form at
+      `/admin/settings` for banner title/alt, phone, WhatsApp, email and dynamic
+      social links, reusing server validators client-side and
+      `settings.saveAdmin` with `expectedUpdatedAt` optimistic concurrency
+      (`STALE_SETTINGS` + reload). Banner uploads reuse the approved media
+      lifecycle (authorize `banner`, direct upload, finalize, reserve as
+      settings/site); the server binds `bannerAssetId` to verified metadata and
+      clears on `null`, with reservation release on abandon/replace and
+      replaced-asset release only after save. Unsaved changes are guarded and
+      submissions are single-flight. Verified `npm run typecheck`, `npm run
+lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
+      at 360 px dark and 1440 px light (temporary config removed). No live
+      mutation, real Cloudinary call, schema change, full regression, commit or
+      deployment. 07.7C not started.
+- [x] 07.7C Settings verification (2026-12-14, base `a465057`). Added two
+      focused domain regressions proving admin/public consistency, the exact
+      seven-field public DTO, banner preservation on invalid and stale saves,
+      reference protection on deletion, release-after-replacement and abandoned
+      reservation cleanup. Complete validation passed: format, lint, strict
+      typecheck, build (558.78 kB tracked warning), domain 133/133, backend 37
+      checks plus 2/2 browser, public-local 37/37, development E2E 47/47 and
+      production preview 26 passed with 21 intentional development-only skips.
+      Owner fixture acceptance: steps 1–5, 7 and 8 passed manually (7/8) in
+      external Edge; step 6 (banner upload) is automated fixture acceptance via
+      the existing Playwright interception (2/2) because the manual harness has
+      no `/fixture-upload/*` interceptor — a harness limitation, not an app bug,
+      and no request reached Cloudinary. Owner live banner lifecycle then exposed
+      a reference-integrity bug (ordinary saves released the retained banner
+      asset); fixed minimally in the settings-page release condition plus a
+      server-side `releaseAttachment` guard for the published banner, with
+      before/after regression evidence. A read-only follow-up found the cleanup
+      lifecycle gap: detached banners were never deleted. Implemented the
+      smallest fix: `media.cleanupDetachedBanner` reuses the existing
+      deletion-request worker with the shared 24-hour upload grace, abandoned
+      banner tickets are scheduled from `authorizeUpload`, and a successful
+      settings replacement/removal detaches the previous banner through
+      `catalogDomain.detachSettingsBanner` and schedules cleanup while
+      failed/stale saves never queue it. The worker guards active reservations,
+      the published banner and assets referenced by value; product media
+      behaviour is unchanged and cleanup is idempotent/retry-safe. Focused
+      domain regressions added: replacement/removal queued only after grace with
+      idempotent repeats, protection of reservations/published/referenced assets
+      and abandoned banner-ticket grace. Owner live retest passed 5/5 for upload,
+      save, persistence, repeated save plus metadata edits (asset stayed
+      `attached`/1 `settings`/`site`) and restoration 5/5. Read-only state:
+      settings empty, no attached assets, both test assets `verified`/0 with no
+      deletion requests; provider deletion pending until exact-asset lookups —
+      old banner eligible `2026-12-15 01:45:49` local, second banner
+      `2026-12-15 02:20:31` local. Final validation after both fixes: format,
+      lint, strict typecheck, build (558.78 kB tracked warning), domain 136/136,
+      backend 37 checks plus 2/2 browser, public-local 37/37, development E2E
+      47/47, production preview 26 passed with 21 intentional development-only
+      skips. Local Checkpoint recorded in Git history. No live mutation, forced
+      cleanup, manual Cloudinary deletion, schema change, push or deployment.
+      07.7D and 07.8 not started.
+- [x] 07.8B integration polish (2026-12-14, base `3378f0a`). Product edit routes
+      now keep «المنتجات» highlighted and show its label in the shell header;
+      category editing gained the same `useBlocker`/`useBeforeUnload` guard as
+      the product and settings forms; the stale «منتج جديد» description was
+      corrected. The redundant incomplete «العروض» and «المخزون» navigation
+      entries and their placeholder routes were removed (commerce editing stays
+      in the products listing and commerce editor). Added targeted Playwright
+      regressions for product edit navigation/shell, category unsaved-change
+      blocking and banner upload failure; settings navigation blocking remains
+      covered by the existing settings spec at both widths. Verified
+      `format:check`, `lint`, strict `typecheck` and targeted Playwright
+      (`admin-settings`, `admin-product-form`, `admin-category-refresh`) 11/11.
+      No live mutation, Cloudinary operation, schema change, full regression,
+      commit, push or deployment. Local checkpoint `53163a6`; 07.8C not started
+      at that point.
+- [x] 07.8C final admin verification (2026-12-14, base `53163a6`). Complete
+      suite passed on the final tree: `format:check`, `lint`, strict
+      `typecheck`, build (558.02 kB Phase 10 warning), domain 136/136, backend
+      37 checks plus 2/2 browser, public-local 37/37, development E2E 50/50 and
+      production preview 26 passed with 24 intentional development-only skips.
+      Verified Phase 07 coverage end to end (shell/auth/navigation, categories,
+      product media, product forms/publication, listing, commerce, settings and
+      banner lifecycle), server-side authorization on protected functions, and
+      that production admin routes expose only the five implemented
+      destinations. `AdminSectionPage` remains only in the development layout
+      preview. Reviewed all 24 preview skips: synthetic fixtures,
+      source-module measurement and the dev-only preview; no production admin
+      flow is skipped. Two verification-driven fixes:
+      `frontend-foundation` now derives nav/destination expectations from
+      `adminNavItems`, and dashboard quick actions no longer show «غير مكتمل» on
+      completed destinations. Dashboard metrics stay deliberately pending (07.1
+      scope, not required). Added a concise owner-operated acceptance checklist
+      to `HANDOFF.md`. Pending banner cleanup verification and Phase 10 bundle
+      optimization remain. No live mutation, Cloudinary operation, schema
+      change, completion commit, push or deployment. Phase 08 not started.
+- [x] Post-acceptance input comfort polish (accepted). First
+      review found the actual defect was external label-to-control spacing:
+      wrapping labels used `space-y-*` with inline spans, so the stack margin
+      did not apply and the focus ring nearly touched the label. Kept the
+      improved shared `Input` (`min-h-11 px-3 py-2`) and changed every wrapping
+      field label on categories, product filters, commerce, gallery and settings
+      to `flex flex-col gap-2 text-sm`, giving 8 px before inputs, textareas and
+      selects. Product creation form untouched. Verified computed 8 px gap, 5 px
+      ring clearance, no focus box shift, RTL/LTR, 360 px dark and 1440 px
+      light; format, lint, typecheck and targeted Playwright 21/21 passed. No
+      design token, backend, functionality, commit, push or deployment change.
+      Owner visual acceptance passed 4/4; Phase 08 not started.
+- [x] Phase 07 final owner acceptance (2026-12-14). Functional acceptance 8/8
+      and visual acceptance 4/4 passed. Final complete validation on the
+      accepted tree: format, lint, strict typecheck, build (558.02 kB Phase 10
+      warning), domain 136/136, backend 37 checks plus 2/2 browser, public-local
+      37/37, development E2E 50/50 and production preview 26 passed with 24
+      intentional development-only skips. Local completion checkpoint
+      `feat: finalize admin dashboard and owner acceptance`. Pending banner
+      cleanup verification and Phase 10 optimization remain; nothing pushed or
+      deployed and Phase 08 not started.
+- [x] Product listing and banner/contact settings (UI) — obsolete checklist
+      entry: delivered in 07.5B (listing), 07.6B (commerce editor) and 07.7B
+      (settings/banner). No remaining 07.7D scope; closed without a new phase.
 
 ## 08 — Storefront
 
@@ -107,6 +408,9 @@ On 2026-12-12 Convex support confirmed that Richtime can launch commercially on 
 
 ## 10 — Testing/optimization
 
+- [ ] Address the existing main-bundle warning (558.19 kB at the 07.4C
+      checkpoint) through route or dependency optimization after the storefront
+      is complete; preserve behavior and verify every bundle gate.
 - [ ] Unit/integration/security tests; responsive, RTL, accessibility, performance, quota estimates; remove fixtures. Gate: lint/typecheck/tests/build pass; limitations documented.
 
 ## 11 — Production deployment

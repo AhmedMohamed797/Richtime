@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
+import { adminNavItems } from "../src/components/admin/admin-navigation";
 import { formatEgp } from "../src/lib/currency";
 
 test("formats piastres as exact Egyptian pounds in Arabic", () => {
@@ -28,6 +29,82 @@ test("renders the Arabic admin login and redirects anonymous protection safely",
   ).toHaveAttribute("href", "/");
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toBeVisible();
+});
+
+test("renders the protected admin layout preview in development", async ({
+  page,
+}) => {
+  test.skip(
+    Boolean(process.env.RICHTIME_PREVIEW),
+    "the development-only layout preview is not mounted in the production preview",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/dev/admin-layout");
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(
+    page.getByRole("button", { name: "فتح قائمة الإدارة" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "العودة إلى المتجر" }),
+  ).toHaveAttribute("href", "/");
+  await expect(page.getByRole("button", { name: /^المظهر:/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "فتح قائمة الإدارة" }).click();
+  const drawer = page.getByRole("dialog", { name: "قائمة الإدارة" });
+  await expect(drawer).toBeVisible();
+  await expect(
+    drawer.getByRole("navigation", { name: "تنقل الإدارة" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("navigation", { name: "تنقل الإدارة" }).getByRole("link"),
+  ).toHaveCount(adminNavItems.length);
+  await drawer
+    .getByRole("navigation", { name: "تنقل الإدارة" })
+    .getByRole("link", { name: "المنتجات" })
+    .click();
+  await expect(page).toHaveURL(/\/dev\/admin-layout\/products$/);
+  await expect(
+    page.getByRole("heading", { name: "المنتجات", level: 1 }),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(
+    page.getByRole("navigation", { name: "تنقل الإدارة" }),
+  ).toHaveCount(1);
+  await expect(
+    page
+      .getByRole("navigation", { name: "تنقل الإدارة" })
+      .getByRole("link", { name: "المنتجات" }),
+  ).toHaveAttribute("aria-current", "page");
+
+  const collapse = page.getByRole("button", {
+    name: "طي الشريط الجانبي",
+  });
+  await collapse.click();
+  await expect(
+    page.getByRole("button", { name: "توسيع الشريط الجانبي" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("richtime-admin-sidebar")),
+    )
+    .toBe("collapsed");
+
+  const routes = adminNavItems.map(
+    (item) => [item.to.replace(/^\/admin\/?/, ""), item.title] as const,
+  );
+  for (const [routePath, heading] of routes) {
+    const path = routePath
+      ? `/dev/admin-layout/${routePath}`
+      : "/dev/admin-layout";
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { name: heading, level: 1 }),
+    ).toBeVisible();
+  }
 });
 
 test("keeps public catalog routes accessible without authentication", async ({

@@ -30,11 +30,20 @@ The catalog category, product and public-settings queries remain anonymous.
 The maintenance mutations and catalog writer exports remain internal where
 required. The public administrative status query returns only fixed status
 labels. There is no public registration endpoint, public user-record endpoint,
-catalog-maintenance endpoint or public administrative write endpoint.
+catalog-maintenance endpoint or unauthenticated administrative write endpoint.
+Phase 07.2 category writes are protected mutations, not public registration or
+unrestricted catalog endpoints.
 
 The public `getAdminStatus` query is intentionally the only status surface used
 by the protected routes. It does not expose the configured subject, email,
 application user ID or authentication-record contents.
+
+Administrative category list, initialization, edit, reorder and delete
+operations call `requireAdmin` before any catalog write. Initialization is
+owner-triggered and bounded to the six approved slugs. Deletion is
+reference-checked and never cascades products. Category visibility is
+transactionally immediate for public reads, while the existing bounded worker
+synchronizes summaries and publication permits.
 
 The public catalog remains independent from authentication. The protected route
 waits for auth and status loading, redirects anonymous visitors to

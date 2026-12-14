@@ -4,6 +4,7 @@ import type { image } from "./fields";
 
 export type DomainErrorCode =
   | "CATEGORY_REFERENCED"
+  | "CATEGORY_NOT_VISIBLE"
   | "COLOR_LIMIT"
   | "DUPLICATE_IMAGE"
   | "DUPLICATE_SETTINGS"
@@ -12,6 +13,7 @@ export type DomainErrorCode =
   | "INVALID_EMAIL"
   | "INVALID_INTEGER"
   | "INVALID_NAME"
+  | "INVALID_ORDER"
   | "INVALID_PHONE"
   | "INVALID_SLUG"
   | "INVALID_URL"
@@ -19,8 +21,10 @@ export type DomainErrorCode =
   | "NOT_FOUND"
   | "OLD_PRICE"
   | "PRIMARY_IMAGE"
+  | "PRODUCT_HAS_MEDIA"
   | "RESERVED_SLUG"
   | "SLUG_TAKEN"
+  | "STALE_SETTINGS"
   | "TEXT_LENGTH";
 
 export function fail(code: DomainErrorCode, field: string): never {
@@ -192,6 +196,20 @@ export function phone(value: string | undefined, field: string) {
   if (s && !/^\d{7,15}$/.test(s.replace(/[^0-9]/g, "")))
     fail("INVALID_PHONE", field);
   return s;
+}
+
+export function settingsEmail(value: string | undefined) {
+  const s = optionalText(value, "email", 254);
+  if (s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))
+    fail("INVALID_EMAIL", "email");
+  return s;
+}
+
+export function normalizeSocialLink(link: { label: string; url: string }) {
+  return {
+    label: trimmed(link.label, "label", 1, 80),
+    url: socialUrl(link.url),
+  };
 }
 export function socialUrl(value: string) {
   return https(value, "socialLinks");

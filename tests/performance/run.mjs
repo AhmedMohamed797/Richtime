@@ -167,6 +167,27 @@ try {
     RICHTIME_PERF_HASH: workloadHash,
     ...(detailSlug && { RICHTIME_PERF_DETAIL: detailSlug }),
   });
+  // The integrated app requires Auth configuration even for anonymous reads.
+  // Target only this arm's disposable local instance.
+  if (variant === "integrated") {
+    for (const name of ["AUTH_GOOGLE_CLIENT_ID", "AUTH_GOOGLE_CLIENT_SECRET"]) {
+      execFileSync(
+        process.execPath,
+        [
+          join(root, "node_modules/convex/bin/main.js"),
+          "env",
+          "set",
+          name,
+          "fixture-local",
+        ],
+        {
+          cwd: dir,
+          env: { ...env, CONVEX_DEPLOYMENT: `local:${deploymentName}` },
+          stdio: "pipe",
+        },
+      );
+    }
+  }
   try {
     execFileSync(
       process.execPath,

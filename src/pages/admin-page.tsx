@@ -1,24 +1,20 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
-import { LogOut, RotateCcw } from "lucide-react";
+import { Link, Navigate, Outlet } from "react-router";
+import { RotateCcw } from "lucide-react";
 
 import { api } from "../../convex/_generated/api";
-import { BrandLogo } from "@/components/shared/brand-logo";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { AdminShell } from "@/components/admin/admin-shell";
 import { useBackendAvailability } from "@/providers/backend-provider";
 
 function ProtectedAdmin() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const status = useQuery(api.users.getAdminStatus, {});
-  const { signOut } = useAuthActions();
-  const [isSigningOut, setIsSigningOut] = useState(false);
 
   if (isLoading || status === undefined) {
     return (
-      <main className="grid min-h-dvh place-items-center px-4" dir="rtl">
+      <main className="grid min-h-dvh place-items-center px-4">
         <div
           role="status"
           aria-live="polite"
@@ -55,48 +51,12 @@ function ProtectedAdmin() {
 
   if (status?.status !== "ADMIN") return null;
 
-  async function handleLogout() {
-    setIsSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setIsSigningOut(false);
-    }
-  }
-
-  return (
-    <main className="min-h-dvh bg-background text-foreground" dir="rtl">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <BrandLogo />
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleLogout}
-              disabled={isSigningOut}
-              aria-busy={isSigningOut}
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              {isSigningOut ? "جارٍ تسجيل الخروج..." : "تسجيل الخروج"}
-            </Button>
-          </div>
-        </div>
-      </header>
-      <section className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="text-2xl font-bold">لوحة الإدارة</h1>
-        <p className="mt-2 text-muted-foreground">
-          تم التحقق من هوية المسؤول. ميزات لوحة الإدارة تأتي في مرحلة لاحقة.
-        </p>
-      </section>
-    </main>
-  );
+  return <Outlet />;
 }
 
 function StatusPage({ title, message }: { title: string; message: string }) {
   return (
-    <main className="grid min-h-dvh place-items-center px-4" dir="rtl">
+    <main className="grid min-h-dvh place-items-center px-4">
       <section className="w-full max-w-md rounded-xl border border-destructive/40 bg-card p-6 text-center">
         <h1 className="text-xl font-bold text-destructive">{title}</h1>
         <p className="mt-3 text-sm text-muted-foreground">{message}</p>
@@ -108,6 +68,32 @@ function StatusPage({ title, message }: { title: string; message: string }) {
         </Link>
       </section>
     </main>
+  );
+}
+
+export function ProtectedAdminShell() {
+  const { signOut } = useAuthActions();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
+
+  async function handleLogout() {
+    setIsSigningOut(true);
+    setLogoutNotice(null);
+    try {
+      await signOut();
+    } catch {
+      setLogoutNotice("تعذّر تسجيل الخروج. أعد المحاولة.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
+  return (
+    <AdminShell
+      onLogout={handleLogout}
+      isSigningOut={isSigningOut}
+      logoutNotice={logoutNotice}
+    />
   );
 }
 

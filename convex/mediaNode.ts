@@ -176,18 +176,23 @@ export const reconcileFailedAssets = internalAction({
 });
 
 export const processDeletionRequests = internalAction({
-  args: {},
-  handler: async (ctx): Promise<{ processed: number }> => {
+  args: { requestId: v.optional(v.id("mediaDeletionRequests")) },
+  handler: async (ctx, args): Promise<{ processed: number }> => {
     const requests = await ctx.runQuery(
       internal.media.listDeletionRequests,
-      {},
+      args,
     );
+    if (!requests.length) return { processed: 0 };
     const provider = await ctx.runQuery(
       internal.media.deletionProviderContext,
       {},
     );
     let processed = 0;
     for (const request of requests) {
+      const safe = await ctx.runQuery(internal.media.canProcessDeletion, {
+        id: request._id,
+      });
+      if (!safe) continue;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
       try {

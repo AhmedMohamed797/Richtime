@@ -1,6 +1,7 @@
 import {
   Blocks,
   BriefcaseBusiness,
+  Folder,
   ShoppingBag,
   Gift,
   NotebookPen,
@@ -8,7 +9,7 @@ import {
   Tag,
 } from "lucide-react";
 
-import { categoryIconIds, initialCategories } from "../../shared/categories";
+import type { categoryIconIds } from "../../shared/categories";
 import type { LucideIcon } from "lucide-react";
 
 const icons = {
@@ -19,18 +20,25 @@ const icons = {
   briefcase: BriefcaseBusiness,
   "shopping-bag": ShoppingBag,
 } satisfies Record<(typeof categoryIconIds)[number], LucideIcon>;
-export const categories = initialCategories.map(({ slug, name, icon }) => ({
-  slug,
-  label: name,
-  icon: icons[icon],
-}));
 
-export const catalogSections = [
-  { path: "/offers", label: "عروض", icon: Tag, featured: true },
-  ...categories.map(({ slug, label, icon }) => ({
-    path: `/categories/${slug}`,
-    label,
-    icon,
-    featured: false,
-  })),
-];
+export type PublicCategories = readonly {
+  slug: string;
+  name: string;
+  icon?: keyof typeof icons;
+}[];
+
+export function categoryIcon(icon?: keyof typeof icons) {
+  return icon ? icons[icon] : Folder;
+}
+
+export function catalogSections(categories: PublicCategories) {
+  return [
+    { path: "/offers", label: "عروض", icon: Tag, featured: true },
+    ...categories.map(({ slug, name, icon }) => ({
+      path: `/categories/${slug}`,
+      label: name,
+      icon: categoryIcon(icon),
+      featured: false,
+    })),
+  ];
+}

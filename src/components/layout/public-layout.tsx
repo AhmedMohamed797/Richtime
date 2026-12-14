@@ -1,12 +1,34 @@
+import { useQuery } from "convex/react";
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 
+import { api } from "../../../convex/_generated/api";
+import { initialCategories } from "../../../shared/categories";
+import type { PublicCategories } from "@/app/catalog-sections";
 import { CategoryNavigation } from "@/components/layout/category-navigation";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { HomeBanner } from "@/pages/home-page";
+import { useBackendAvailability } from "@/providers/backend-provider";
 
 export function PublicLayout() {
+  return useBackendAvailability() ? (
+    <ConnectedLayout />
+  ) : (
+    <Storefront categories={initialCategories} />
+  );
+}
+
+function ConnectedLayout() {
+  const categories = useQuery(api.categories.listPublic, {});
+  return <Storefront categories={categories} />;
+}
+
+function Storefront({
+  categories,
+}: {
+  categories: PublicCategories | undefined;
+}) {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
@@ -34,8 +56,8 @@ export function PublicLayout() {
         tabIndex={-1}
       >
         {pathname === "/" && <HomeBanner />}
-        <CategoryNavigation />
-        <Outlet />
+        <CategoryNavigation categories={categories ?? []} />
+        <Outlet context={categories} />
       </main>
       <SiteFooter />
     </div>

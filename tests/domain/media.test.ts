@@ -230,6 +230,26 @@ describe("Cloudinary media security", () => {
     expect(first).toBe(repeat);
   });
 
+  it("signs the exact public_id suffix sent in browser FormData", () => {
+    const timestamp = 1_700_000_000;
+    const browserPublicId = cloudinaryUploadPublicId(
+      expected.folder,
+      expected.publicId,
+    );
+    const canonical =
+      `allowed_formats=jpg,png,webp,jpeg&folder=${expected.folder}` +
+      `&overwrite=false&public_id=${browserPublicId}&timestamp=${timestamp}`;
+
+    expect(
+      signCloudinaryUpload(
+        "secret",
+        timestamp,
+        expected.folder,
+        expected.publicId,
+      ),
+    ).toBe(sha1Hex(`${canonical}secret`));
+  });
+
   it("verifies trusted provider metadata", () => {
     expect(verifyCloudinaryAsset(expected, provider())).toEqual({
       providerPublicId: expected.publicId,
