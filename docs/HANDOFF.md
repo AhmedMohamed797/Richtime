@@ -2,11 +2,17 @@
 
 ## Current checkpoint
 
-Phase 09.3 is verified locally and uncommitted on additional-features after approved 09.2B checkpoint 80eab11 (2026-12-14).
+Phase 09.4A is verified locally and uncommitted on additional-features after approved 09.3 checkpoint a6bef1a (2026-12-14).
+
+- src/pages/product-details-page.tsx and src/components/storefront/product-share.tsx share the current origin and canonical product path separately from WhatsApp. Cancellation leaves the clipboard untouched. Failed or unsupported sharing falls back to copying, then a selectable link with Arabic feedback.
+- Typecheck, lint, format check and 7/7 focused Edge tests passed in tests/storefront-sharing.spec.ts. Browser APIs were mocked. Actual device share sheets and permissions remain unverified. No live operations.
+- Await approval for 09.4B. Pending banner cleanup, Phase 09.5 and Phase 10 remain unchanged.
+
+### Phase 09.3 (a6bef1a)
 
 - src/pages/product-details-page.tsx mounts src/components/storefront/related-products.tsx only for resolved public products. A product-keyed boundary isolates loading and errors. The existing products.listRelated query enforces category visibility, publication, exclusion and the four-card bound.
 - Added focused coverage in tests/storefront-favorites.spec.ts and tests/fixtures/storefront-favorites.tsx. Updated owner-acceptance.tsx, storefront-catalog.tsx and storefront-search.tsx fixtures with empty related results.
-- Typecheck, lint, format check, two selected public domain tests and five isolated Edge tests passed. No live checks. Await approval for 09.4A. Pending banner cleanup, Phase 09.5 and Phase 10 remain unchanged.
+- Typecheck, lint, format check, two selected public domain tests and five isolated Edge tests passed. No live checks.
 
 ### Phase 09.2B (80eab11) after 09.2A (fd64bf2)
 

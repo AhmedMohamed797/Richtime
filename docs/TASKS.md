@@ -522,7 +522,8 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.3 Related products on valid details pages via one bounded `api.products.listRelated` subscription. See HANDOFF.md for files.
   - 2026-12-14 passed npm run typecheck, npm run lint and npm run format:check. `npm run test:domain -- tests/domain/public.test.ts -t "drops inaccessible|continues through"` passed 2/2 selected. `npm run test:e2e -- -c tests storefront-favorites.spec.ts -g related` passed 5/5 including 360px dark and 1440px light, stale results, favorites, missing product, empty and error states. Temporary Edge and localhost overrides removed.
 
-- [ ] 09.4A Native sharing with `navigator.share` fallback to URL copy.
+- [x] 09.4A Product sharing with native, clipboard and manual copy paths. See HANDOFF.md for files.
+  - 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. `npm run test:e2e -- -c tests storefront-sharing.spec.ts` passed 7/7 in Edge with mocked APIs, including cancellation, permission errors, canonical URLs, WhatsApp isolation and RTL at 360px dark and 1440px light. Temporary Edge and localhost overrides removed.
 
 - [ ] 09.4B Final acceptance for Phase 09 features.
 
