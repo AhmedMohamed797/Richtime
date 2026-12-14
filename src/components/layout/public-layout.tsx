@@ -111,6 +111,7 @@ function Storefront({
         تخطَّ إلى المحتوى
       </a>
       <SiteHeader />
+      <CategoryNavigation categories={categories ?? []} />
       <main
         id="main-content"
         className="flex-1 focus:outline-none"
@@ -120,7 +121,6 @@ function Storefront({
         {pathname === "/" && (
           <HomeBanner settings={settings} state={settingsState} />
         )}
-        <CategoryNavigation categories={categories ?? []} />
         <Outlet
           context={
             {

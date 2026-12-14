@@ -539,7 +539,9 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 - [x] 09.5A Audit approved with revised scope.
 - [x] 09.5B Amazon-inspired visual direction approved.
 - [x] 09.5C Storefront tokens and components. On 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. Targeted npm run test:e2e with storefront-foundation.spec.ts passed 4/4 in Edge against local Vite. Verified scoped component styles, contrast pairs, target sizes, input spacing, RTL and reduced motion.
-- [ ] 09.5D Header, search, navigation and footer.
+- [x] 09.5D Header, search, navigation and footer. On 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. Targeted Playwright Edge passed 22/22 plus 15/15 with overlap, including both themes at 320/375/768/1024/1440px. Admin isolation checked with disconnected login and development preview.
+- [x] 09.5D focused fixes. Verified search group focus, neutral dark palette and compact category wrapping. npm run typecheck, lint and format:check passed. Local Edge 22/22 passed including both themes at 320/360/375/768/1024/1440px.
+- [x] 09.5D owner visual acceptance passed 8/8 after the four-column mobile grid fix. Targeted Edge 15/15, typecheck, lint and format check passed.
 - [ ] 09.5E Homepage and banner.
 - [ ] 09.5F Product cards and listing pages.
 - [ ] 09.5G Product details and gallery.

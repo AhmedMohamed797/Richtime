@@ -56,7 +56,7 @@ for (const dark of [false, true])
       const main = page.locator("main");
       await expect(main).toHaveCSS(
         "background-color",
-        dark ? "rgb(18, 24, 32)" : "rgb(243, 244, 246)",
+        dark ? "rgb(33, 33, 33)" : "rgb(243, 244, 246)",
       );
       expect(await outside()).toEqual(before);
       const tokens = await main.evaluate((el) => {
@@ -89,6 +89,7 @@ for (const dark of [false, true])
       }
       check("destructive-foreground", "destructive");
       check("accent-foreground", "accent");
+      check("store-action", "store-nav");
       if (dark) check("foreground", "accent");
       for (const bg of ["store-action", "store-action-hover"])
         check("primary-foreground", bg);

@@ -21,6 +21,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const [width, colorScheme] of [
+  [320, "light"],
+  [320, "dark"],
+  [375, "light"],
+  [375, "dark"],
+  [768, "light"],
+  [768, "dark"],
+  [1024, "light"],
+  [1024, "dark"],
+  [1440, "dark"],
   [360, "dark"],
   [1440, "light"],
 ] as const) {
@@ -46,6 +55,16 @@ for (const [width, colorScheme] of [
       "https://example.com/instagram",
     );
 
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.locator('a[href^="tel:"]')).toBeVisible();
+    await expect(footer.locator('a[href^="mailto:"]')).toBeVisible();
+    for (const link of await footer.getByRole("link").all()) {
+      const box = (await link.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+    expect(
+      await footer.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
     const bannerBox = await page
       .getByRole("heading", { name: "بانر Richtime التجريبي" })
       .locator("xpath=ancestor::section")
@@ -55,6 +74,7 @@ for (const [width, colorScheme] of [
     expect(bannerBox!.width / bannerBox!.height).toBeCloseTo(16 / 9, 1);
 
     await page.getByRole("button", { name: "empty" }).click();
+    await expect(footer.getByRole("link")).toHaveCount(1);
     await expect(page.getByText("تعذّر تحميل بيانات التواصل")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: /Richtime/ })).toBeVisible();
 

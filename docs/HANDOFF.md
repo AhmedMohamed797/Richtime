@@ -2,6 +2,26 @@
 
 ## Current checkpoint
 
+09.5D approved 8/8 after the final four-column RTL category grid in src/styles/storefront.css. Targeted Edge passed 15/15, with equal cell measurements at 320/360/375/768px in both themes. Typecheck, lint and format check passed. Owner authorized 09.5E only.
+
+### Earlier 09.5D fixes
+
+09.5D visual fixes, still uncommitted over 7317767. Functional checks accepted. Owner visual acceptance pending. Changed src/styles/storefront.css, tests/frontend-foundation.spec.ts, tests/storefront-foundation.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md only in this pass.
+
+- Edge inspection showed a 2px input outline plus 3px ring shadow. Verified a single group outline, stable 48px height and 8px/12px padding. Restored neutral charcoal based on a8f38e3, warm dark links and focus, and wrapping category icons below 1024px. Desktop layout, light palette, semantic colors and admin code unchanged.
+- npm run typecheck, lint and format:check passed. Targeted local Edge passed 22/22 after waiting for menu opening to settle before measuring 44px. Both themes at 320/360/375/768/1024/1440, keyboard, reduced motion, contrast pairs, overflow and isolated admin preview/disconnected login covered. Opened node tests/owner-review.mjs on existing localhost Vite for owner review. Close all review tabs to end the fixture.
+- Await visual sign-off and separate 09.5E authorization. Banner cleanup, native sharing and Phase 10 work remain pending.
+
+### Initial 09.5D implementation
+
+09.5D on additional-features, uncommitted over approved local 09.5C checkpoint 7317767. Updated src/components/layout/{public-layout,site-header,category-navigation,theme-toggle,site-footer}.tsx, src/pages/search-page.tsx and src/styles/{storefront,globals}.css. Removed obsolete category grid rules. Navigation now precedes main. Search submits explicitly and restores q on history navigation. Only the storefront opts into larger theme menu targets. Footer uses reactive public contact and social settings.
+
+- Updated tests/{frontend-foundation,storefront-search,storefront-settings,storefront-foundation}.spec.ts and docs/{HANDOFF,TASKS}.md. Typecheck and format check passed. Lint passed on rerun after temporary runner config removal raced ESLint. Targeted Edge via local Vite passed 22/22 and expanded footer/contrast 15/15 (31 distinct). Covered both themes at 320/375/768/1024/1440, RTL keyboard navigation, touch sizing, contrast pairs, overflow, reactive visibility/settings, URL history and admin isolation.
+- Initial offline provider returned disconnected screens for category and login tests. Switched category checks to the local reactive fixture. Checked disconnected login and admin preview isolation separately. Connected login acceptance remains unverified this phase. No live operations, build or full suite.
+- Await owner approval for 09.5E. Keep pending banner cleanup, native mobile sharing and Phase 10 optimization open.
+
+### Previous 09.5C checkpoint
+
 09.5C on additional-features, uncommitted over a8f38e3 (2026-12-14). Owner approved 09.5A and the revised Amazon-inspired 09.5B direction. Admin and login excluded.
 
 - Added src/styles/storefront.css, scoped via src/components/layout/public-layout.tsx. Added neutral state hooks in src/components/shared/content-states.tsx. Updated docs/DESIGN_SYSTEM.md, docs/TASKS.md and this handoff. No page redesign.

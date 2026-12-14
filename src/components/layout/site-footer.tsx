@@ -1,3 +1,4 @@
+import { ExternalLink, Mail, MessageCircle, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Container } from "@/components/shared/container";
 import { buildTelHref, buildWhatsappUrl } from "@/lib/whatsapp";
@@ -19,53 +20,58 @@ export function SiteFooter({
   const phoneHref = buildTelHref(phone);
   const whatsappHref = buildWhatsappUrl(whatsapp);
 
+  const social = settings?.socialLinks?.filter(({ url }) => {
+    try {
+      return new URL(url).protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
   return (
-    <footer className="border-t border-border bg-secondary text-secondary-foreground dark:bg-shell">
-      <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-5">
+    <footer className="store-footer">
+      <Container>
         <BrandLogo />
-        {state === "loading" ? null : state === "ready" ? (
-          <address className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm not-italic">
-            {phoneHref ? (
-              <a className="hover:underline" href={phoneHref}>
-                {phone}
-              </a>
-            ) : null}
-            {whatsappHref ? (
-              <a
-                className="hover:underline"
-                href={whatsappHref}
-                target="_blank"
-                rel="noreferrer"
-              >
-                واتساب
-              </a>
-            ) : null}
-            {email ? (
-              <a className="hover:underline" href={`mailto:${email}`}>
-                {email}
-              </a>
-            ) : null}
-            {settings?.socialLinks?.map((link) => {
-              try {
-                const url = new URL(link.url);
-                if (url.protocol !== "https:") return null;
-                return (
-                  <a
-                    key={`${link.label}-${link.url}`}
-                    className="hover:underline"
-                    href={url.toString()}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {link.label}
+        {state === "ready" && (phoneHref || whatsappHref || email) && (
+          <section>
+            <h2>تواصل معنا</h2>
+            <address>
+              {phoneHref && (
+                <a href={phoneHref}>
+                  <Phone aria-hidden="true" />
+                  <bdi dir="ltr">{phone}</bdi>
+                </a>
+              )}
+              {whatsappHref && (
+                <a href={whatsappHref} target="_blank" rel="noreferrer">
+                  <MessageCircle aria-hidden="true" />
+                  واتساب
+                </a>
+              )}
+              {email && (
+                <a href={`mailto:${email}`}>
+                  <Mail aria-hidden="true" />
+                  <bdi dir="ltr">{email}</bdi>
+                </a>
+              )}
+            </address>
+          </section>
+        )}
+        {state === "ready" && !!social?.length && (
+          <section>
+            <h2>تابعنا</h2>
+            <ul>
+              {social.map(({ label, url }) => (
+                <li key={`${label}-${url}`}>
+                  <a href={new URL(url).href} target="_blank" rel="noreferrer">
+                    <ExternalLink aria-hidden="true" />
+                    <bdi>{label}</bdi>
                   </a>
-                );
-              } catch {
-                return null;
-              }
-            })}
-          </address>
-        ) : state === "empty" ? null : (
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {(state === "error" || state === "unavailable") && (
           <p className="text-sm text-muted-foreground">
             تعذّر تحميل بيانات التواصل.
           </p>
