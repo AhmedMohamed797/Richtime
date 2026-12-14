@@ -1,10 +1,10 @@
-import { Heart, Search } from "lucide-react";
+import { Heart } from "lucide-react";
 import { NavLink } from "react-router";
 
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Container } from "@/components/shared/container";
-import { Input } from "@/components/ui/input";
+import { HeaderSearchBox } from "@/pages/search-page";
 
 export function SiteHeader() {
   return (
@@ -13,17 +13,7 @@ export function SiteHeader() {
         <BrandLogo />
 
         <div className="relative col-span-2 row-start-2 mx-auto w-full max-w-lg md:col-span-1 md:row-auto">
-          <Search
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            aria-label="البحث في الكتالوج، قيد التجهيز"
-            placeholder="البحث قيد التجهيز"
-            className="h-11 rounded-xl border-input bg-card ps-9 text-card-foreground disabled:bg-secondary disabled:opacity-100 dark:disabled:bg-popover"
-            disabled
-          />
+          <HeaderSearchBox />
         </div>
 
         <div className="flex items-center justify-end gap-2">

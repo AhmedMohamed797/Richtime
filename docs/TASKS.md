@@ -511,7 +511,19 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 ## 09 — Additional features
 
-- [ ] Connect the paginated Arabic search UI to the Phase 04 queries. Add simple related products, browser `localStorage` favorites, and native sharing with a copy fallback. Verify both themes across the completed screens. Gate: all approved launch features tested.
+- [x] 09.1 Arabic search UI connected to `api.products.searchByName` with bounded 20-item pagination, both themes, RTL layout, and accessible results grid. Search terms persisted in URL query parameters (`/search?q=term`). Direct URLs, refresh, and browser back/forward navigation supported. Empty queries and invalid cursors handled. Debounced requests where applicable. Gate: all approved launch features tested.
+
+- [x] 09.2A Favorites state and controls using browser `localStorage` (max 20 IDs, oldest removed when full). Add/remove heart button on ProductCard.
+
+- [ ] 09.2B Favorites page displaying favorite products from `localStorage`.
+
+- [ ] 09.3 Related products from `api.products.listRelated` displayed on product details page.
+
+- [ ] 09.4A Native sharing with `navigator.share` fallback to URL copy.
+
+- [ ] 09.4B Final acceptance for Phase 09 features.
+
+- [ ] 09.5 Professional UI/UX redesign & polish (pending final scope approval)
 
 ## 09.5 — Professional UI/UX redesign & polish (pending final scope approval)
 

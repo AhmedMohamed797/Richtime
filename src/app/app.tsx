@@ -1,4 +1,4 @@
-import { Heart, Search } from "lucide-react";
+import { Heart } from "lucide-react";
 import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
@@ -11,6 +11,7 @@ import { adminSectionRoutes } from "@/app/admin-routes";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { HomePage } from "@/pages/home-page";
 import { ProductDetailsPage } from "@/pages/product-details-page";
+import { SearchPage } from "@/pages/search-page";
 import {
   CategoryPage,
   NotFoundPage,
@@ -106,11 +107,9 @@ function createAppRouter() {
           <Route
             path="search"
             element={
-              <PlaceholderPage
-                title="البحث"
-                description="سيُتاح البحث بعد إضافة بيانات الكتالوج."
-                icon={Search}
-              />
+              <Suspense fallback={<SearchPage />}>
+                <SearchPage />
+              </Suspense>
             }
           />
           <Route
