@@ -1,12 +1,12 @@
 import { Component, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Search } from "lucide-react";
 
 import { api } from "../../convex/_generated/api";
 import { PaginatedProductGrid } from "@/components/storefront/paginated-product-grid";
 import { Container } from "@/components/shared/container";
 import { EmptyState } from "@/components/shared/content-states";
-import { PageHeading } from "@/components/shared/page-heading";
+import { ProductListing } from "@/components/storefront/product-listing";
 import { Input } from "@/components/ui/input";
 import { useDocumentMeta } from "@/lib/document-meta";
 import { useBackendAvailability } from "@/providers/backend-provider";
@@ -58,41 +58,38 @@ function SearchPageContent() {
 
   if (!query) {
     return (
-      <Container className="space-y-6 py-7 sm:py-9">
-        <PageHeading title="البحث" />
+      <ProductListing title="البحث">
         <EmptyState
           title="أدخل مصطلح البحث"
           description="اكتب اسم المنتج في مربع البحث أعلى الصفحة للبدء."
         />
-      </Container>
+      </ProductListing>
     );
   }
 
   if (!backendAvailable) {
     return (
-      <Container className="py-7 sm:py-9">
-        <PageHeading title="البحث" />
+      <ProductListing title="البحث">
         <EmptyState
           title="الخادم غير متصل"
           description="تعذّر الاتصال بالخادم للبحث عن المنتجات حاليًا."
         />
-      </Container>
+      </ProductListing>
     );
   }
 
   return (
-    <Container className="space-y-6 py-7 sm:py-9">
-      <PageHeading title="نتائج البحث" description={`عن: "${query}"`} />
+    <ProductListing title="نتائج البحث" description={`عن: "${query}"`}>
       <PaginatedProductGrid
         query={api.products.searchByName}
         args={{ text: query }}
         emptyTitle="لا توجد نتائج"
         emptyDescription="لا توجد منتجات منشورة تتطابق مع هذا المصطلح."
-        headingLevel="h3"
+        headingLevel="h2"
         ariaLabel={`نتائج البحث عن ${query}`}
         pageSize={20}
       />
-    </Container>
+    </ProductListing>
   );
 }
 
@@ -105,7 +102,14 @@ export function SearchPage() {
 }
 
 export function HeaderSearchBox() {
-  const [query, setQuery] = useState("");
+  const { pathname, search } = useLocation();
+  const initial =
+    pathname === "/search" ? (new URLSearchParams(search).get("q") ?? "") : "";
+  return <SearchForm key={pathname + search} initial={initial} />;
+}
+
+function SearchForm({ initial }: { initial: string }) {
+  const [query, setQuery] = useState(initial);
   const navigate = useNavigate();
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -120,23 +124,18 @@ export function HeaderSearchBox() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      role="search"
-      className="relative col-span-2 row-start-2 mx-auto w-full max-w-lg md:col-span-1 md:row-auto"
-    >
-      <Search
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
+    <form onSubmit={handleSubmit} role="search" className="store-search">
       <Input
         type="search"
         aria-label="البحث في الكتالوج"
         placeholder="ابحث عن منتج..."
         value={query}
         onChange={handleChange}
-        className="h-11 rounded-xl border-input bg-card ps-9 text-card-foreground dark:disabled:bg-popover"
+        className="h-12 border-input text-card-foreground"
       />
+      <button type="submit" aria-label="بحث">
+        <Search size={22} aria-hidden="true" />
+      </button>
     </form>
   );
 }

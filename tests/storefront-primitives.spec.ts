@@ -62,7 +62,7 @@ for (const [width, colorScheme] of [
     const singleCard = page
       .getByLabel("بطاقة مفردة")
       .locator('[data-product-slug="product-1"]');
-    await expect(singleCard.getByText("عرض", { exact: true })).toBeVisible();
+    await expect(singleCard.getByText("عرض", { exact: true })).toHaveCount(0);
     await expect(
       singleCard.getByText("خصم 20%", { exact: true }),
     ).toBeVisible();

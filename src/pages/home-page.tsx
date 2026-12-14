@@ -1,4 +1,5 @@
-import { Image as ImageIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router";
 
 import { Container } from "@/components/shared/container";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,60 +23,83 @@ export function HomeBanner({
   const imageUrl = settings?.bannerImageUrl?.trim();
   const alt = settings?.bannerAlt?.trim();
 
+  const loading = state === "loading";
+  const unavailable = state === "error" || state === "unavailable";
+  const showMedia = loading || (state === "ready" && !!imageUrl);
+  const imageOnly = state === "ready" && !!imageUrl && !title;
+
   return (
-    <section
-      aria-labelledby="home-title"
-      className="bg-primary text-primary-foreground dark:bg-shell dark:text-foreground"
-    >
-      <Container className="grid items-center gap-5 py-7 sm:py-10 md:grid-cols-[1fr_minmax(16rem,0.64fr)] md:gap-10 lg:py-12">
-        <div className="space-y-2 sm:space-y-3">
-          <h1
-            id="home-title"
-            className="text-4xl font-extrabold leading-tight lg:text-6xl"
-          >
-            {state === "loading" ? (
-              <Skeleton className="h-12 w-64 max-w-full motion-reduce:animate-none" />
-            ) : state === "error" || state === "unavailable" ? (
-              "تعذّر تحميل البانر"
-            ) : title ? (
-              title
-            ) : (
-              <>
-                كتالوج <bdi dir="ltr">Richtime</bdi>
-              </>
-            )}
+    <Container className="max-w-(--store-max) pt-3 md:pt-5">
+      <section
+        aria-labelledby="home-title"
+        className={`grid items-center rounded-lg border border-border bg-primary text-foreground dark:bg-shell ${showMedia && !imageOnly ? "sm:grid-cols-[minmax(0,1fr)_min(52%,28rem)]" : ""}`}
+      >
+        {imageOnly ? (
+          <h1 id="home-title" className="sr-only">
+            كتالوج Richtime
           </h1>
-          <p className="max-w-md text-base leading-relaxed sm:text-lg">
-            {state === "loading"
-              ? "جارٍ تحميل إعدادات الموقع..."
-              : state === "error" || state === "unavailable"
-                ? "يتوفر الكتالوج، وقد تتأخر بيانات التواصل مؤقتًا."
-                : "اختَر قسمًا لتصفّح الكتالوج."}
-          </p>
-        </div>
-        {state === "loading" ? (
+        ) : (
+          <div className="min-w-0 space-y-1 px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
+            <h1
+              id="home-title"
+              aria-label={loading ? "كتالوج Richtime" : undefined}
+              className="text-(length:--store-page) font-extrabold leading-snug text-balance wrap-anywhere"
+            >
+              {loading ? (
+                <Skeleton
+                  aria-hidden="true"
+                  className="h-8 w-56 max-w-full motion-reduce:animate-none"
+                />
+              ) : unavailable ? (
+                "تعذّر تحميل البانر"
+              ) : (
+                title || (
+                  <>
+                    كتالوج <bdi dir="ltr">Richtime</bdi>
+                  </>
+                )
+              )}
+            </h1>
+            {loading ? (
+              <p role="status" className="text-sm">
+                جارٍ تحميل إعدادات الموقع...
+              </p>
+            ) : unavailable ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                يتوفر الكتالوج، وقد تتأخر بيانات التواصل مؤقتًا.
+              </p>
+            ) : (
+              <p
+                className={`text-sm leading-relaxed text-muted-foreground md:text-base ${showMedia ? "hidden sm:block" : ""}`}
+              >
+                اختَر قسمًا لتصفّح الكتالوج.
+              </p>
+            )}
+          </div>
+        )}
+        {loading ? (
           <Skeleton
             aria-hidden="true"
-            className="aspect-video w-full rounded-2xl motion-reduce:animate-none"
+            className="aspect-video max-h-72 w-full motion-reduce:animate-none"
           />
-        ) : state === "ready" && imageUrl ? (
+        ) : showMedia ? (
           <ProductImage
             src={imageUrl}
             alt={alt || title || "بانر Richtime"}
+            fallbackLabel="البانر غير متاح حاليًا"
             aspectRatio="16 / 9"
             fit="contain"
             priority
-            sizes="(max-width: 768px) 100vw, 40vw"
-            className="w-full rounded-2xl"
+            sizes={
+              imageOnly
+                ? "(max-width: 1440px) 100vw, 1376px"
+                : "(max-width: 639px) calc(100vw - 2rem), (max-width: 920px) 52vw, 448px"
+            }
+            className={`w-full max-h-72 border-none ${imageOnly ? "" : "rounded-t-none sm:rounded-s-none sm:rounded-e-lg"}`}
           />
-        ) : state === "ready" ? null : state === "empty" ? null : (
-          <div className="flex aspect-video items-center justify-center gap-2 rounded-2xl border border-dashed border-input bg-secondary px-4 py-4 text-center text-sm font-semibold text-secondary-foreground">
-            <ImageIcon className="size-6" aria-hidden="true" />
-            <span>البانر غير متاح حاليًا</span>
-          </div>
-        )}
-      </Container>
-    </section>
+        ) : null}
+      </section>
+    </Container>
   );
 }
 
@@ -86,14 +110,26 @@ export function HomePage() {
   });
 
   return (
-    <Container className="space-y-8 py-7 sm:py-9">
+    <Container className="max-w-(--store-max) space-y-6 pb-8 pt-3 md:space-y-8 md:pb-10 md:pt-4">
       <section
         aria-labelledby="offers-title"
-        className="space-y-3 sm:space-y-4"
+        className="space-y-2 md:space-y-3"
       >
-        <h2 id="offers-title" className="text-xl font-extrabold sm:text-2xl">
-          العروض
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h2
+            id="offers-title"
+            className="text-(length:--store-section) font-bold"
+          >
+            العروض
+          </h2>
+          <Link
+            to="/offers"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-bold text-(--store-link) hover:underline"
+          >
+            كل العروض
+            <ArrowLeft aria-hidden="true" size={16} />
+          </Link>
+        </div>
         <PaginatedProductGrid
           query={api.products.listOffers}
           args={{}}
@@ -109,9 +145,12 @@ export function HomePage() {
       </section>
       <section
         aria-labelledby="products-title"
-        className="space-y-3 sm:space-y-4"
+        className="space-y-3 border-t border-border pt-5 md:space-y-4 md:pt-6"
       >
-        <h2 id="products-title" className="text-xl font-extrabold sm:text-2xl">
+        <h2
+          id="products-title"
+          className="text-(length:--store-section) font-bold"
+        >
           أحدث المنتجات
         </h2>
         <PaginatedProductGrid

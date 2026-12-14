@@ -39,7 +39,7 @@ export function FavoriteToggle({
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         "hover:text-destructive",
         variant === "card"
-          ? "absolute end-5 top-5 z-10 size-10 rounded-full border-input bg-background/90 shadow-sm backdrop-blur sm:top-6"
+          ? "absolute end-2 top-2 z-10 size-11 border-input bg-card shadow-sm"
           : "min-h-11 border-input bg-background px-3 text-sm font-bold",
         active ? "text-destructive" : "text-muted-foreground",
         className,

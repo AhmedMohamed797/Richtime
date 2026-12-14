@@ -9,12 +9,10 @@ import { HeaderSearchBox } from "@/pages/search-page";
 export function SiteHeader() {
   return (
     <header className="border-b border-border bg-primary text-primary-foreground dark:bg-shell dark:text-foreground">
-      <Container className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-8 md:py-4">
+      <Container className="store-top">
         <BrandLogo />
 
-        <div className="relative col-span-2 row-start-2 mx-auto w-full max-w-lg md:col-span-1 md:row-auto">
-          <HeaderSearchBox />
-        </div>
+        <HeaderSearchBox />
 
         <div className="flex items-center justify-end gap-2">
           <NavLink
@@ -26,7 +24,7 @@ export function SiteHeader() {
             <Heart className="size-5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">المفضلة</span>
           </NavLink>
-          <ThemeToggle />
+          <ThemeToggle storefront />
         </div>
       </Container>
     </header>

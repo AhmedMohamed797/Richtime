@@ -61,7 +61,7 @@ test("renders category detail, offers, not-found and unavailable states", async 
   await page.goto("/categories/perfumes");
   await expect(page.getByRole("heading", { name: "العطور" })).toBeVisible();
   await expect(page.getByText("مجموعة عطور مختارة بعناية")).toBeVisible();
-  await expect(page.getByRole("img", { name: /مجموعة عطور/ })).toBeVisible();
+  await expect(page.locator("main header img")).toHaveCount(0);
 
   await page.getByRole("button", { name: "missing" }).click();
   await expect(page.getByText("الصفحة غير موجودة")).toBeVisible();

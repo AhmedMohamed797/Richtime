@@ -4,7 +4,6 @@ import { Link, useOutletContext, useParams } from "react-router";
 
 import { api } from "../../convex/_generated/api";
 import type { PublicStorefrontContext } from "@/components/layout/public-layout";
-import { ProductImage } from "@/components/media/product-image";
 import { Container } from "@/components/shared/container";
 import {
   EmptyState,
@@ -12,6 +11,7 @@ import {
   LoadingState,
 } from "@/components/shared/content-states";
 import { PageHeading } from "@/components/shared/page-heading";
+import { ProductListing } from "@/components/storefront/product-listing";
 import { PaginatedProductGrid } from "@/components/storefront/paginated-product-grid";
 import { Button } from "@/components/ui/button";
 import { useDocumentMeta } from "@/lib/document-meta";
@@ -48,20 +48,7 @@ export function CategoryPage() {
   if (category === null) return <NotFoundPage />;
 
   return (
-    <Container className="space-y-6 py-7 sm:py-9">
-      <header className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(14rem,20rem)] md:items-center">
-        <PageHeading title={category.name} description={category.description} />
-        {category.imageUrl ? (
-          <ProductImage
-            src={category.imageUrl}
-            alt={category.description?.trim() || `صورة قسم ${category.name}`}
-            aspectRatio="16 / 9"
-            fit="cover"
-            sizes="(max-width: 768px) 100vw, 320px"
-            className="w-full rounded-2xl"
-          />
-        ) : null}
-      </header>
+    <ProductListing title={category.name} description={category.description}>
       <PaginatedProductGrid
         query={api.products.listByCategory}
         args={{ slug: category.slug }}
@@ -73,7 +60,7 @@ export function CategoryPage() {
         ariaLabel={`منتجات قسم ${category.name}`}
         pageSize={20}
       />
-    </Container>
+    </ProductListing>
   );
 }
 
@@ -84,8 +71,7 @@ export function OffersPage() {
   });
 
   return (
-    <Container className="space-y-5 py-7 sm:py-9">
-      <PageHeading title="العروض" />
+    <ProductListing title="العروض">
       <PaginatedProductGrid
         query={api.products.listOffers}
         args={{}}
@@ -98,7 +84,7 @@ export function OffersPage() {
         ariaLabel="قائمة العروض"
         pageSize={20}
       />
-    </Container>
+    </ProductListing>
   );
 }
 

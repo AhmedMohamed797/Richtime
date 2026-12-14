@@ -17,7 +17,7 @@ const choices = {
   system: { label: "حسب النظام", icon: Monitor },
 };
 
-export function ThemeToggle() {
+export function ThemeToggle({ storefront = false }: { storefront?: boolean }) {
   const { preference, setPreference } = useTheme();
   const { icon: SelectedIcon, label } = choices[preference];
 
@@ -43,7 +43,11 @@ export function ThemeToggle() {
         >
           {Object.entries(choices).map(
             ([value, { label: choiceLabel, icon: Icon }]) => (
-              <DropdownMenuRadioItem key={value} value={value}>
+              <DropdownMenuRadioItem
+                className={storefront ? "min-h-11" : undefined}
+                key={value}
+                value={value}
+              >
                 <Icon aria-hidden="true" />
                 {choiceLabel}
               </DropdownMenuRadioItem>

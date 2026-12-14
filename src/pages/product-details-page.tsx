@@ -1,11 +1,11 @@
 import { useQuery } from "convex/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Component, useState, type ReactNode } from "react";
+import { ExternalLink, MessageCircle } from "lucide-react";
+import { Component, type ReactNode } from "react";
 import { useOutletContext, useParams } from "react-router";
 
 import { api } from "../../convex/_generated/api";
 import type { PublicStorefrontContext } from "@/components/layout/public-layout";
-import { ProductImage } from "@/components/media/product-image";
+import { ProductGallery } from "@/components/storefront/product-gallery";
 import {
   EmptyState,
   ErrorState,
@@ -75,7 +75,6 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
     api.products.getBySlug,
     backendAvailable ? { slug } : "skip",
   );
-  const [selectedIndex, setSelectedIndex] = useState(0);
 
   useDocumentMeta({
     title: product?.name,
@@ -102,11 +101,6 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
     );
   if (product === null) return <NotFoundPage />;
 
-  const images = product.images.length
-    ? product.images
-    : [{ url: "", alt: product.name, isPrimary: true }];
-  const safeIndex = Math.min(selectedIndex, images.length - 1);
-  const selected = images[safeIndex];
   const discount = discountPercent(product.price, product.oldPrice);
   const inquiryUrl =
     typeof window === "undefined" ? undefined : window.location.href;
@@ -115,188 +109,93 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
     buildProductInquiryText(product.name, inquiryUrl),
   );
 
-  function selectRelative(delta: number) {
-    setSelectedIndex(
-      (current) =>
-        (Math.min(current, images.length - 1) + delta + images.length) %
-        images.length,
-    );
-  }
-
   return (
-    <Container className="py-7 sm:py-9">
-      <PageHeading title={product.name} />
-      <div className="mt-6 grid gap-6 md:grid-cols-2 md:items-start lg:gap-10">
-        <section
-          aria-label="معرض صور المنتج"
-          className="space-y-3"
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft") selectRelative(-1);
-            if (event.key === "ArrowRight") selectRelative(1);
-          }}
-        >
-          <ProductImage
-            src={selected.url || undefined}
-            alt={selected.alt?.trim() || product.name}
-            aspectRatio="1 / 1"
-            fit="contain"
-            priority
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="w-full rounded-2xl"
-          />
-          {images.length > 1 ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="min-h-11 min-w-11 border-input"
-                  aria-label="الصورة السابقة"
-                  onClick={() => selectRelative(-1)}
-                >
-                  <ChevronRight className="size-5" aria-hidden="true" />
-                </Button>
-                <p role="status" className="text-sm text-muted-foreground">
-                  {safeIndex + 1} / {images.length}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="min-h-11 min-w-11 border-input"
-                  aria-label="الصورة التالية"
-                  onClick={() => selectRelative(1)}
-                >
-                  <ChevronLeft className="size-5" aria-hidden="true" />
-                </Button>
-              </div>
-              <div
-                aria-label="صور المنتج المصغرة"
-                className="grid grid-cols-4 gap-2 sm:grid-cols-5"
-              >
-                {images.map((image, index) => (
-                  <button
-                    key={`${image.url}-${index}`}
-                    type="button"
-                    aria-label={`عرض الصورة ${index + 1}`}
-                    aria-current={index === safeIndex ? "true" : undefined}
-                    className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    onClick={() => setSelectedIndex(index)}
-                  >
-                    <ProductImage
-                      src={image.url || undefined}
-                      alt=""
-                      aspectRatio="1 / 1"
-                      fit="cover"
-                      sizes="(max-width: 640px) 25vw, 10vw"
-                      className={`w-full rounded-lg ${
-                        index === safeIndex ? "ring-2 ring-ring" : ""
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
-        </section>
-
-        <section aria-label="بيانات المنتج" className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {product.isOffer ? (
-              <span className="rounded-md bg-accent px-2 py-1 text-sm font-extrabold text-accent-foreground dark:bg-brand dark:text-primary-foreground">
-                عرض
-              </span>
-            ) : null}
-            {discount !== undefined ? (
-              <span className="rounded-md bg-destructive px-2 py-1 text-sm font-bold text-destructive-foreground">
-                خصم {discount}%
-              </span>
-            ) : null}
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-2xl font-extrabold">
+    <Container className="max-w-(--store-max)! py-4 md:py-6">
+      <div className="grid min-w-0 items-start gap-4 wrap-anywhere md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_17rem] xl:gap-x-8">
+        <ProductGallery name={product.name} images={product.images} />
+        <section aria-label="بيانات المنتج" className="min-w-0 space-y-2">
+          <p className="text-sm text-muted-foreground">
+            <span className="sr-only">القسم </span>
+            {product.category.name}
+          </p>
+          <h1 className="text-(length:--store-page) leading-snug font-bold">
+            {product.name}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-(length:--store-detail-price) leading-snug font-extrabold tabular-nums">
               {formatEgp(product.price)}
             </p>
             {product.oldPrice !== undefined &&
-            product.oldPrice > product.price ? (
-              <del className="text-sm text-muted-foreground">
-                <span className="sr-only">السعر السابق: </span>
-                {formatEgp(product.oldPrice)}
-              </del>
+              product.oldPrice > product.price && (
+                <del className="text-sm text-muted-foreground">
+                  <span className="sr-only">السعر السابق: </span>
+                  {formatEgp(product.oldPrice)}
+                </del>
+              )}
+            {discount !== undefined && discount > 0 ? (
+              <span className="store-badge">خصم {discount}%</span>
+            ) : product.isOffer ? (
+              <span className="rounded-md bg-brand px-2 py-1 text-sm font-bold text-primary-foreground">
+                عرض
+              </span>
             ) : null}
           </div>
-
           <p
-            className={`font-bold ${
-              product.available ? "text-success" : "text-destructive"
-            }`}
+            className={`font-bold ${product.available ? "text-success" : "text-destructive"}`}
           >
-            {product.available ? "متوفر" : "غير متوفر"} — المتبقي:{" "}
-            {product.stock}
+            {product.available ? "متوفر" : "غير متوفر"}{" "}
+            <span className="text-sm font-medium text-muted-foreground">
+              — المتبقي: {product.stock}
+            </span>
           </p>
+        </section>
 
-          <dl className="grid gap-3 rounded-xl border border-border p-4">
-            <div>
-              <dt className="text-sm text-muted-foreground">القسم</dt>
-              <dd className="font-bold">{product.category.name}</dd>
-            </div>
-            {product.colors.length ? (
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  الألوان المتاحة
-                </dt>
-                <dd className="font-bold">{product.colors.join("، ")}</dd>
-              </div>
-            ) : null}
-          </dl>
-
-          {product.description.trim() ? (
-            <div className="space-y-2">
-              <h2 className="text-lg font-extrabold">الوصف</h2>
-              <p className="whitespace-pre-wrap leading-relaxed">
-                {product.description}
-              </p>
-            </div>
-          ) : null}
-
-          {product.stock > 0 ? (
-            <div className="flex flex-wrap gap-3">
-              {product.amazonUrl ? (
-                <Button asChild className="min-h-11">
+        <section
+          aria-label="خيارات المنتج"
+          className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 shadow-sm md:col-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:p-4"
+        >
+          {product.stock > 0 && (product.amazonUrl || product.jumiaUrl) && (
+            <div className="grid gap-2">
+              <h2 className="hidden text-lg font-bold lg:block">
+                خيارات الشراء
+              </h2>
+              {product.amazonUrl && (
+                <Button asChild className="min-h-11 w-full">
                   <a href={product.amazonUrl} target="_blank" rel="noreferrer">
-                    شراء من أمازون
+                    شراء من أمازون <ExternalLink aria-hidden="true" />
                   </a>
                 </Button>
-              ) : null}
-              {product.jumiaUrl ? (
+              )}
+              {product.jumiaUrl && (
                 <Button
                   asChild
-                  variant="outline"
-                  className="min-h-11 border-input"
+                  variant={product.amazonUrl ? "outline" : "default"}
+                  className="min-h-11 w-full border-input font-bold"
                 >
                   <a href={product.jumiaUrl} target="_blank" rel="noreferrer">
-                    شراء من جوميا
+                    شراء من جوميا <ExternalLink aria-hidden="true" />
                   </a>
                 </Button>
-              ) : null}
+              )}
             </div>
-          ) : null}
-
-          {whatsappUrl ? (
-            <Button asChild variant="outline" className="min-h-11 border-input">
+          )}
+          {whatsappUrl && (
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 w-full border-input font-bold text-success"
+            >
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
-                استفسار واتساب
+                <MessageCircle aria-hidden="true" /> استفسار واتساب
               </a>
             </Button>
-          ) : null}
-
-          <div className="flex flex-wrap items-start gap-3">
+          )}
+          <div className="grid items-start gap-2 border-t border-border pt-3 min-[375px]:grid-cols-2 lg:grid-cols-1">
             <FavoriteToggle
               productId={product.id}
               productName={product.name}
               variant="details"
+              className="w-full min-[375px]:max-lg:gap-1 min-[375px]:max-lg:px-1 min-[375px]:max-lg:text-[13px]"
             />
             <ProductShare
               key={product.slug}
@@ -305,6 +204,30 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
             />
           </div>
         </section>
+
+        {(product.colors.length > 0 || product.description.trim()) && (
+          <section
+            aria-label="تفاصيل المنتج"
+            className="min-w-0 space-y-4 border-t border-border pt-4 md:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-2"
+          >
+            {product.colors.length > 0 && (
+              <div className="space-y-1">
+                <h2 className="text-base font-bold">الألوان المتاحة</h2>
+                <p className="text-sm leading-relaxed">
+                  {product.colors.join("، ")}
+                </p>
+              </div>
+            )}
+            {product.description.trim() && (
+              <div className="space-y-1">
+                <h2 className="text-base font-bold">الوصف</h2>
+                <p className="leading-relaxed whitespace-pre-wrap">
+                  {product.description}
+                </p>
+              </div>
+            )}
+          </section>
+        )}
       </div>
       <RelatedProducts productId={product.id} />
     </Container>

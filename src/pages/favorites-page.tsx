@@ -4,14 +4,16 @@ import { Component, type ReactNode } from "react";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Container } from "@/components/shared/container";
 import {
   EmptyState,
   ErrorState,
   LoadingState,
 } from "@/components/shared/content-states";
-import { PageHeading } from "@/components/shared/page-heading";
-import { ProductCard } from "@/components/storefront/product-card";
+import { ProductListing } from "@/components/storefront/product-listing";
+import {
+  ProductCard,
+  productGridClass,
+} from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
 import { useDocumentMeta } from "@/lib/document-meta";
 import { useFavorites } from "@/lib/favorites";
@@ -57,10 +59,7 @@ function FavoriteProducts({
     products.map((product) => [product.id, product]),
   );
   return (
-    <ol
-      aria-label="المنتجات المفضلة"
-      className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-    >
+    <ol aria-label="المنتجات المفضلة" className={productGridClass}>
       {ids.map((id, index) => {
         const product = byId.get(id);
         return (
@@ -100,8 +99,7 @@ export function FavoritesPage() {
   });
 
   return (
-    <Container className="space-y-6 py-7 sm:py-9">
-      <PageHeading title="المفضلة" />
+    <ProductListing title="المفضلة">
       {!ids.length ? (
         <EmptyState
           icon={Heart}
@@ -118,6 +116,6 @@ export function FavoritesPage() {
           <FavoriteProducts ids={ids} remove={toggle} />
         </FavoritesBoundary>
       )}
-    </Container>
+    </ProductListing>
   );
 }

@@ -16,7 +16,7 @@ export function EmptyState({
   icon: Icon = PackageOpen,
 }: StateProps) {
   return (
-    <Card>
+    <Card data-state-kind="empty">
       <CardContent className="flex items-start gap-4 sm:items-center">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
           <Icon className="size-5" aria-hidden="true" />
@@ -36,6 +36,7 @@ export function LoadingState({ label = "جاري التحميل" }: { label?: st
   return (
     <div
       role="status"
+      data-state-kind="loading"
       className="space-y-3 rounded-xl border border-border p-5"
     >
       <span className="sr-only">{label}</span>
@@ -57,7 +58,10 @@ export function ErrorState({
   action,
 }: Omit<StateProps, "icon"> & { action?: ReactNode }) {
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+    <div
+      data-state-kind="error"
+      className="space-y-4 rounded-xl border border-border bg-card p-5"
+    >
       <div className="flex items-start gap-3">
         <CircleAlert
           className="mt-0.5 size-5 shrink-0 text-destructive"

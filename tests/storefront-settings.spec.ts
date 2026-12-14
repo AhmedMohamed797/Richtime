@@ -21,7 +21,17 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const [width, colorScheme] of [
+  [320, "light"],
+  [320, "dark"],
+  [375, "light"],
+  [375, "dark"],
+  [768, "light"],
+  [768, "dark"],
+  [1024, "light"],
+  [1024, "dark"],
+  [1440, "dark"],
   [360, "dark"],
+  [360, "light"],
   [1440, "light"],
 ] as const) {
   test(`renders reactive settings and footer in ${colorScheme} at ${width}`, async ({
@@ -46,6 +56,16 @@ for (const [width, colorScheme] of [
       "https://example.com/instagram",
     );
 
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.locator('a[href^="tel:"]')).toBeVisible();
+    await expect(footer.locator('a[href^="mailto:"]')).toBeVisible();
+    for (const link of await footer.getByRole("link").all()) {
+      const box = (await link.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+    expect(
+      await footer.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
     const bannerBox = await page
       .getByRole("heading", { name: "بانر Richtime التجريبي" })
       .locator("xpath=ancestor::section")
@@ -54,7 +74,27 @@ for (const [width, colorScheme] of [
     expect(bannerBox).not.toBeNull();
     expect(bannerBox!.width / bannerBox!.height).toBeCloseTo(16 / 9, 1);
 
+    await page.getByRole("button", { name: "title" }).click();
+    await expect(page.locator("#home-title")).toHaveText("عنوان تجريبي");
+    await expect(
+      page.locator('[aria-labelledby="home-title"] img'),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "image" }).click();
+    const media = page.getByAltText("بانر Richtime");
+    await expect(media).toBeVisible();
+    await expect(media).toHaveCSS("object-fit", "contain");
+    const section = page.locator('[aria-labelledby="home-title"]');
+    await expect(
+      section.getByRole("heading", { level: 1 }),
+    ).toHaveAccessibleName("كتالوج Richtime");
+    await expect(section.locator("p")).toHaveCount(0);
+    const box = (await section.boundingBox())!;
+    const picture = (await media.boundingBox())!;
+    expect(picture.height).toBeLessThanOrEqual(288);
+    expect(Math.abs(box.height - picture.height)).toBeLessThanOrEqual(2.1);
+    expect(Math.abs(box.width - picture.width)).toBeLessThanOrEqual(2.1);
     await page.getByRole("button", { name: "empty" }).click();
+    await expect(footer.getByRole("link")).toHaveCount(1);
     await expect(page.getByText("تعذّر تحميل بيانات التواصل")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: /Richtime/ })).toBeVisible();
 

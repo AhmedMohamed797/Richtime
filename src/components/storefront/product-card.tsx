@@ -8,6 +8,9 @@ import { formatEgp } from "@/lib/currency";
 import type { PublicProductCard } from "@/lib/pagination";
 import { discountPercent } from "@/lib/product-commerce";
 
+export const productGridClass =
+  "grid auto-rows-fr grid-cols-1 gap-3 min-[320px]:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5";
+
 export type ProductCardProps = {
   product: PublicProductCard;
   headingLevel?: "h2" | "h3";
@@ -21,69 +24,65 @@ export function ProductCard({
 }: ProductCardProps) {
   const Heading = headingLevel;
   const discount = discountPercent(product.price, product.oldPrice);
+  const promotion =
+    discount && discount > 0
+      ? `خصم ${discount}%`
+      : product.isOffer
+        ? "عرض"
+        : null;
   const alt = product.imageAlt?.trim() || product.name;
 
   return (
-    <article className="relative h-full" data-product-slug={product.slug}>
+    <article
+      className="relative h-full min-w-0"
+      data-product-slug={product.slug}
+    >
       <Link
         to={`/products/${product.slug}`}
         className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
       >
-        <Card className="h-full gap-3 py-3 transition-colors group-hover:border-input group-hover:bg-secondary/40 dark:group-hover:bg-accent/40 sm:gap-4 sm:py-4">
-          <CardContent className="flex flex-1 flex-col gap-3 px-3 sm:px-4">
-            <div className="relative">
-              <ProductImage
-                src={product.thumbnailUrl}
-                alt={alt}
-                aspectRatio="1 / 1"
-                priority={priority}
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="w-full"
-              />
-              {product.isOffer || discount !== undefined ? (
-                <div className="pointer-events-none absolute end-14 start-2 top-2 flex flex-wrap gap-1.5">
-                  {product.isOffer ? (
-                    <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-extrabold text-accent-foreground dark:bg-brand dark:text-primary-foreground">
-                      عرض
-                    </span>
-                  ) : null}
-                  {discount !== undefined ? (
-                    <span className="rounded-md bg-destructive px-2 py-0.5 text-xs font-bold text-destructive-foreground">
-                      خصم {discount}%
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
+        <Card className="h-full gap-0 py-0">
+          <div className="relative">
+            <ProductImage
+              src={product.thumbnailUrl}
+              alt={alt}
+              aspectRatio="1 / 1"
+              priority={priority}
+              sizes="(max-width: 319px) 100vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, (max-width: 1439px) 20vw, 264px"
+              className="w-full rounded-none border-0"
+            />
+            {promotion && (
+              <span
+                className={`absolute start-2 top-2 max-w-[calc(100%-4.25rem)] rounded-md px-1.5 py-1 text-xs font-bold wrap-anywhere md:px-2 ${discount ? "bg-destructive text-destructive-foreground" : "bg-accent text-accent-foreground dark:bg-brand dark:text-primary-foreground"}`}
+              >
+                {promotion}
+              </span>
+            )}
+          </div>
+          <CardContent className="flex flex-1 flex-col gap-1 px-2.5 py-2.5 wrap-anywhere md:p-3">
+            <Heading
+              title={product.name}
+              className="line-clamp-2 min-h-[3em] text-(length:--store-name) leading-normal font-semibold group-hover:text-(--store-link) group-focus-visible:underline"
+            >
+              {product.name}
+            </Heading>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-(length:--store-price) leading-snug font-extrabold tabular-nums">
+                {formatEgp(product.price)}
+              </span>
+              {product.oldPrice !== undefined &&
+                product.oldPrice > product.price && (
+                  <del className="text-(length:--store-meta) text-muted-foreground">
+                    <span className="sr-only">السعر السابق: </span>
+                    {formatEgp(product.oldPrice)}
+                  </del>
+                )}
             </div>
-
-            <div className="flex flex-1 flex-col justify-between gap-2">
-              <Heading className="line-clamp-2 text-sm font-bold leading-snug sm:text-base">
-                {product.name}
-              </Heading>
-
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="text-base font-extrabold sm:text-lg">
-                    {formatEgp(product.price)}
-                  </span>
-                  {product.oldPrice !== undefined &&
-                  product.oldPrice > product.price ? (
-                    <del className="text-xs text-muted-foreground sm:text-sm">
-                      <span className="sr-only">السعر السابق: </span>
-                      {formatEgp(product.oldPrice)}
-                    </del>
-                  ) : null}
-                </div>
-
-                <p
-                  className={`text-xs font-bold sm:text-sm ${
-                    product.available ? "text-success" : "text-destructive"
-                  }`}
-                >
-                  {product.available ? "متوفر" : "غير متوفر"}
-                </p>
-              </div>
-            </div>
+            <p
+              className={`mt-auto text-(length:--store-meta) font-bold ${product.available ? "text-success" : "text-destructive"}`}
+            >
+              {product.available ? "متوفر" : "غير متوفر"}
+            </p>
           </CardContent>
         </Card>
       </Link>
@@ -98,11 +97,12 @@ export function ProductCard({
 
 export function ProductCardSkeleton() {
   return (
-    <Card aria-hidden="true" className="h-full gap-3 py-3 sm:gap-4 sm:py-4">
-      <CardContent className="space-y-3 px-3 sm:px-4">
-        <Skeleton className="aspect-square w-full rounded-lg motion-reduce:animate-none" />
+    <Card aria-hidden="true" className="h-full gap-0 py-0">
+      <Skeleton className="aspect-square w-full rounded-none motion-reduce:animate-none" />
+      <CardContent className="space-y-3 p-2.5 md:p-3">
+        <Skeleton className="h-5 w-full motion-reduce:animate-none" />
         <Skeleton className="h-4 w-4/5 motion-reduce:animate-none" />
-        <Skeleton className="h-5 w-1/2 motion-reduce:animate-none" />
+        <Skeleton className="h-6 w-1/2 motion-reduce:animate-none" />
         <Skeleton className="h-4 w-1/3 motion-reduce:animate-none" />
       </CardContent>
     </Card>

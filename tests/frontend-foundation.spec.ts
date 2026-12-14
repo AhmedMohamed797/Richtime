@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { adminNavItems } from "../src/components/admin/admin-navigation";
 import { formatEgp } from "../src/lib/currency";
@@ -15,6 +15,7 @@ test("renders the Arabic admin login and redirects anonymous protection safely",
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/admin");
+  await expect(page.locator(".storefront")).toHaveCount(0);
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -40,7 +41,17 @@ test("renders the protected admin layout preview in development", async ({
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
+  await page.route("**/src/providers/backend-provider.tsx*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: "export const BackendProvider = ({children})=>children; export const useBackendAvailability=()=>false;",
+    }),
+  );
+  await page.goto("/admin/login");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".storefront")).toHaveCount(0);
   await page.goto("/dev/admin-layout");
+  await expect(page.locator(".storefront")).toHaveCount(0);
 
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -118,6 +129,7 @@ test("keeps public catalog routes accessible without authentication", async ({
 test("navigates the storefront by keyboard and marks the current section", async ({
   page,
 }) => {
+  await offlineShell(page);
   await page.goto("/");
   await page.keyboard.press("Tab");
   const skipLink = page.getByRole("link", { name: "تخطَّ إلى المحتوى" });
@@ -251,106 +263,60 @@ const sectionRoutes = [
   { label: "شنط حريمي", path: "/categories/womens-bags", heading: "شنط حريمي" },
 ];
 
-async function expectCategoryGrid(navigation: Locator, expectedRows: number[]) {
+async function offlineShell(page: Page) {
+  if (process.env.RICHTIME_PREVIEW !== "1")
+    await page.route("**/src/providers/backend-provider.tsx*", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: `export * from "/tests/fixtures/public-category-provider.tsx";
+          import {initialCategories} from "/shared/categories.ts";
+          window.dispatchEvent(new CustomEvent("fixture:categories",{detail:initialCategories}));`,
+      }),
+    );
+}
+
+async function expectCategoryBar(navigation: Locator) {
   const links = navigation.getByRole("link");
   await expect(links).toHaveText(sectionRoutes.map(({ label }) => label));
-  for (const link of await links.all()) {
-    await expect(link).toBeInViewport({ ratio: 1 });
+  const list = navigation.getByRole("list");
+  const compact = navigation.page().viewportSize()!.width < 1024;
+  await expect(list).toHaveCSS("overflow-x", compact ? "visible" : "auto");
+  const boxes = await links.evaluateAll((nodes) =>
+    nodes.map((el) => el.getBoundingClientRect().toJSON()),
+  );
+  for (const [i, box] of boxes.entries()) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    if (!compact) expect(box.top).toBe(boxes[0].top);
+    if (i && box.top === boxes[i - 1].top)
+      expect(box.right).toBeLessThanOrEqual(boxes[i - 1].left);
   }
-
-  const { grid, rowGap, columnGap, cards } = await navigation
-    .getByRole("list")
-    .evaluate((list) => {
-      const style = getComputedStyle(list);
-      const gridBounds = list.getBoundingClientRect();
-      return {
-        grid: { left: gridBounds.left, right: gridBounds.right },
-        rowGap: parseFloat(style.rowGap),
-        columnGap: parseFloat(style.columnGap),
-        cards: Array.from(list.querySelectorAll("a"), (link) => {
-          const bounds = link.getBoundingClientRect();
-          const label = link.lastElementChild;
-          const icon = link.querySelector("svg");
-          if (!(label instanceof HTMLElement) || !icon) {
-            throw new Error(
-              "Expected an icon and a text label in each category card",
-            );
-          }
-
-          const range = document.createRange();
-          range.selectNodeContents(label);
-          const labelBounds = label.getBoundingClientRect();
-          const labelStyle = getComputedStyle(label);
-          const textFits =
-            label.scrollWidth <= label.clientWidth + 1 &&
-            (labelStyle.overflowY === "visible" ||
-              label.scrollHeight <= label.clientHeight + 1) &&
-            Array.from(range.getClientRects()).every(
-              (line) =>
-                line.left >= labelBounds.left - 1 &&
-                line.right <= labelBounds.right + 1 &&
-                line.top >= bounds.top &&
-                line.bottom <= bounds.bottom,
-            );
-
-          return {
-            top: bounds.top,
-            bottom: bounds.bottom,
-            left: bounds.left,
-            right: bounds.right,
-            width: bounds.width,
-            height: bounds.height,
-            iconSize: icon.getBoundingClientRect().width,
-            fontSize: parseFloat(labelStyle.fontSize),
-            textFits,
-          };
-        }),
-      };
-    });
-
-  const rows: (typeof cards)[] = [];
-  for (const card of cards) {
-    const row = rows.at(-1);
-    if (row && Math.abs(card.top - row[0].top) < 1) {
-      row.push(card);
-    } else {
-      rows.push([card]);
-    }
-    expect(card.width).toBeGreaterThanOrEqual(44);
-    expect(card.height).toBeGreaterThanOrEqual(44);
-    expect(card.fontSize).toBeGreaterThanOrEqual(14);
-    expect(card.textFits).toBe(true);
-    expect(Math.abs(card.height - cards[0].height)).toBeLessThan(1);
-    expect(card.iconSize).toBe(cards[0].iconSize);
-  }
-
-  expect(rows.map((row) => row.length)).toEqual(expectedRows);
-  for (const [rowIndex, row] of rows.entries()) {
-    expect(Math.abs(row[0].right - grid.right)).toBeLessThan(1);
-    expect(Math.abs(row[row.length - 1].left - grid.left)).toBeLessThan(1);
-    for (const [columnIndex, card] of row.entries()) {
-      expect(Math.abs(card.width - row[0].width)).toBeLessThan(1);
-      if (columnIndex > 0) {
-        expect(
-          Math.abs(row[columnIndex - 1].left - card.right - columnGap),
-        ).toBeLessThan(1);
-      }
-    }
-    if (rowIndex > 0) {
-      expect(
-        Math.abs(row[0].top - rows[rowIndex - 1][0].bottom - rowGap),
-      ).toBeLessThan(1);
-    }
+  if (compact) {
+    expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    expect(
+      await links.evaluateAll((nodes) =>
+        nodes.every(
+          (n) =>
+            n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight,
+        ),
+      ),
+    ).toBe(true);
+    expect(new Set(boxes.map((box) => box.top)).size).toBeLessThanOrEqual(2);
+    for (const link of await links.all())
+      await expect(link).toBeInViewport({ ratio: 1 });
   }
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
-  for (const width of [320, 360, 390, 430, 640, 768, 1024, 1440]) {
-    test(`lays out and operates all category cards at ${width}px in ${colorScheme}`, async ({
+  for (const width of [320, 360, 375, 390, 430, 640, 768, 1024, 1440]) {
+    test(`lays out and operates the storefront shell at ${width}px in ${colorScheme}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme });
+      await offlineShell(page);
       await page.goto("/");
       const root = page.locator("html");
       await expect(root).toHaveAttribute("lang", "ar");
@@ -385,10 +351,49 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
 
       const navigation = page.getByRole("navigation", { name: "الأقسام" });
-      await expectCategoryGrid(
-        navigation,
-        width < 640 ? [3, 3, 1] : width < 1024 ? [4, 3] : [7],
-      );
+      await expectCategoryBar(navigation);
+      const header = page.getByRole("banner");
+      const search = header.getByRole("search");
+      const bounds = (await search.boundingBox())!;
+      const input = search.getByRole("searchbox");
+      const submit = search.getByRole("button");
+      const before = await input.boundingBox();
+      await input.focus();
+      await expect(input).toHaveCSS("padding", "8px 12px");
+      await expect(search).toHaveCSS("outline-style", "solid");
+      await expect(input).toHaveCSS("outline-style", "none");
+      await expect(input).toHaveCSS("box-shadow", "none");
+      expect(await input.boundingBox()).toEqual(before);
+      await page.keyboard.press("Tab");
+      await expect(submit).toBeFocused();
+      await expect(submit).toHaveCSS("outline-style", "none");
+      await expect(search).toHaveCSS("outline-width", "2px");
+      expect(await search.boundingBox()).toEqual(bounds);
+      await expect(input).toHaveCSS("transition-duration", "1e-05s");
+      const logo = (await header
+        .getByRole("link", { name: /Richtime/ })
+        .boundingBox())!;
+      if (width < 768) {
+        expect(bounds.y).toBeGreaterThan(logo.y + logo.height);
+        expect(bounds.width).toBe(width - (width < 640 ? 32 : 48));
+      } else {
+        expect(bounds.y).toBeLessThan(logo.y + logo.height);
+        expect(bounds.width).toBeGreaterThan(width * 0.5);
+      }
+      for (const control of await header.locator("input,button,a").all()) {
+        const box = (await control.boundingBox())!;
+        expect(Math.min(box.height, box.width)).toBeGreaterThanOrEqual(44);
+      }
+      await header.getByRole("button", { name: /المظهر/ }).press("Enter");
+      const choice = page.getByRole("menuitemradio").first();
+      await expect(choice).toBeVisible();
+      await expect
+        .poll(async () => (await choice.boundingBox())?.height)
+        .toBeGreaterThanOrEqual(44);
+      await page.keyboard.press("Escape");
+      await expect(
+        header.getByRole("button", { name: /المظهر/ }),
+      ).toBeFocused();
       expect(
         await root.evaluate((html) => html.scrollWidth - html.clientWidth),
       ).toBe(0);
@@ -398,6 +403,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       for (const [index, link] of (await links.all()).entries()) {
         if (index > 0) await page.keyboard.press("Tab");
         await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
         await expect(link).toHaveCSS("outline-style", "solid");
       }
       await page.keyboard.press("Enter");
@@ -407,7 +413,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       for (const { label, path, heading } of sectionRoutes) {
         const card = navigation.getByRole("link", { name: label });
-        await card.click({ position: { x: 5, y: 5 } });
+        await card.click();
         await expect(page).toHaveURL((url) => url.pathname === path);
         await expect(
           page.getByRole("heading", { name: heading, level: 1 }),
@@ -417,11 +423,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   }
 
-  test(`uses the three-column fallback in a constrained tablet container in ${colorScheme}`, async ({
+  test(`wraps categories in a constrained tablet container in ${colorScheme}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.emulateMedia({ colorScheme });
+    await offlineShell(page);
     await page.goto("/");
     const navigation = page.getByRole("navigation", { name: "الأقسام" });
     await navigation.evaluate((element) => {
@@ -430,6 +437,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    await expectCategoryGrid(navigation, [3, 3, 1]);
+    await expectCategoryBar(navigation);
   });
 }

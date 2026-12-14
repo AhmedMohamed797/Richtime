@@ -88,10 +88,14 @@ const scents = [
   "البنفسج",
 ];
 
+const listingPreview = new URLSearchParams(location.search).has("listings");
 const perfumes = scents.flatMap((scent, index) =>
   [50, 100].map((size) => {
     const slug = `perfume-${index + 1}-${size}`;
-    const name = `عطر ${scent} – ${size} مل`;
+    const name =
+      listingPreview && index === 0 && size === 50
+        ? "عطر العنبر والمسك الأبيض للرجال والنساء بتركيبة شرقية مركزة في عبوة زجاجية تجريبية – ٥٠ مل"
+        : `عطر ${scent} – ${size} مل`;
     return {
       id: slug,
       name,
@@ -101,6 +105,18 @@ const perfumes = scents.flatMap((scent, index) =>
       available: index !== 7,
       thumbnailUrl: IMG.replace("owner-preview", slug),
       imageAlt: name,
+      ...(listingPreview &&
+        index === 0 &&
+        size === 50 && { price: 80000, oldPrice: 100000 }),
+      ...(listingPreview &&
+        index === 0 &&
+        size === 100 && { price: 1250, available: false }),
+      ...(listingPreview &&
+        index === 1 &&
+        size === 50 && { thumbnailUrl: undefined }),
+      ...(listingPreview &&
+        index === 1 &&
+        size === 100 && { price: 123456789 }),
     };
   }),
 );
@@ -227,8 +243,10 @@ const client = {
     if (name === "settings:getPublic") {
       return {
         localQueryResult: () => ({
-          bannerTitle: "كتالوج Richtime التجريبي",
-          bannerImageUrl: IMG,
+          bannerTitle: new URLSearchParams(location.search).has("image-only")
+            ? undefined
+            : "كتالوج Richtime التجريبي",
+          bannerImageUrl: IMG.replace("owner-preview", "home-banner"),
           bannerAlt: "بانر الرئيسي لعرض المنتجات",
           phone: "+20 100 123 4567",
           whatsappNumber: "+20 100 123 4567",

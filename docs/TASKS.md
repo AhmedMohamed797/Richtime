@@ -534,11 +534,21 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
 
 - [ ] 09.5 Professional UI/UX redesign & polish (pending final scope approval)
 
-## 09.5 — Professional UI/UX redesign & polish (pending final scope approval)
+## 09.5 — Storefront only (admin and login excluded)
 
-- [ ] Professional UI/UX redesign and polish proposal only after Phase 09 is
-      complete. Scope, route coverage, visual assets and acceptance criteria
-      require separate final owner approval before implementation.
+- [x] 09.5A Audit approved with revised scope.
+- [x] 09.5B Amazon-inspired visual direction approved.
+- [x] 09.5C Storefront tokens and components. On 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. Targeted npm run test:e2e with storefront-foundation.spec.ts passed 4/4 in Edge against local Vite. Verified scoped component styles, contrast pairs, target sizes, input spacing, RTL and reduced motion.
+- [x] 09.5D Header, search, navigation and footer. On 2026-12-14 npm run typecheck, npm run lint and npm run format:check passed. Targeted Playwright Edge passed 22/22 plus 15/15 with overlap, including both themes at 320/375/768/1024/1440px. Admin isolation checked with disconnected login and development preview.
+- [x] 09.5D focused fixes. Verified search group focus, neutral dark palette and compact category wrapping. npm run typecheck, lint and format:check passed. Local Edge 22/22 passed including both themes at 320/360/375/768/1024/1440px.
+- [x] 09.5D owner visual acceptance passed 8/8 after the four-column mobile grid fix. Targeted Edge 15/15, typecheck, lint and format check passed.
+- [x] 09.5E Homepage and banner implementation over 9b1a907. npm run typecheck, npm run lint and npm run format:check passed. Targeted isolated Edge passed 28/28 including six widths in both themes, optional banner fields and independent 20-item pagination.
+- [x] 09.5E image-only banner and compact category fixes. Targeted Edge 37/37 at 320/360/375/768/1024/1440 in both themes. npm run typecheck, lint and format:check passed.
+- [x] 09.5E owner approved the banner, 8px mobile navigation top padding and compact category headers without public category images.
+- [x] 09.5F Product cards and listing pages implemented. npm run typecheck, lint and format:check passed. Targeted isolated Edge passed 36/36 including 320/360/375/768/1024/1440px in both themes.
+- [x] 09.5F owner visual acceptance passed 10/10 in the populated listings fixture.
+- [x] 09.5G Product details and gallery. Resumed interrupted session over approved 09.5F checkpoint 64e2435 on additional-features; recovered all partial ProductGallery/product-details-page/product-share/related-products/storefront-details-spec changes intact and added only formatting cleanup, documentation and owner-review verification. Local checkpoint committed at `8d7ab6c` (`feat: redesign product details and image gallery`) on additional-features. npm run typecheck, lint and format:check passed. Targeted Edge passed 12/12 details + 24/24 favorites+sharing + 4/4 catalog + 6/6 owner-acceptance+primitives at 320/360/375/768/1024/1440px in both themes via the existing localhost Vite and the temporary untracked .detail-local.mjs runner (removed). Opened node tests/owner-review.mjs --details with isolated populated and sold-out product tabs in external Edge for owner visual acceptance; close all review tabs to exit. No completion commit, push or deployment; 09.5H requires separate approval.
+- [x] 09.5H Final visual and functional acceptance. Audit of all DESIGN_SYSTEM.md requirements completed against all public pages in both themes at 320/360/375/768/1024/1440px (neutral charcoal dark theme, compact mobile navigation, search focus, optional banner title, category headers without images, product cards, galleries, search, favorites, sharing, purchase links, pagination, WCAG AA contrast, RTL, keyboard accessibility, 44px touch targets, reduced motion). Admin dashboard and login compared against pre-redesign checkpoint a8f38e3 — zero changes confirmed. No backend/security/query/business logic regressions. Complete validation suite passed: typecheck, lint, format:check, build (687.88 kB main chunk tracked for Phase 10), domain 151/151, backend 37/37 plus 2/2 browser smoke, public-local 37/37, Playwright development 144/144 and production preview 28 passed with 116 development-only skips. Final interactive owner acceptance in external Edge with populated isolated fixtures via node tests/owner-review.mjs (populated product + sold-out product + alternate landscape image) passed 8/8; temporary session closed, permanent fixtures retained. Completion checkpoint `feat: finalize professional storefront redesign and owner acceptance` created on additional-features.
 
 ## 10 — Testing/optimization
 

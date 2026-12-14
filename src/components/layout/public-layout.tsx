@@ -13,6 +13,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { FavoritesStatus } from "@/components/storefront/favorites-status";
 import { HomeBanner } from "@/pages/home-page";
 import { useBackendAvailability } from "@/providers/backend-provider";
+import "@/styles/storefront.css";
 
 export type PublicSettings =
   FunctionReturnType<typeof api.settings.getPublic> | undefined;
@@ -102,7 +103,7 @@ function Storefront({
   }, [pathname]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="storefront flex min-h-dvh flex-col">
       <a
         className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-card-foreground"
         href="#main-content"
@@ -110,6 +111,7 @@ function Storefront({
         تخطَّ إلى المحتوى
       </a>
       <SiteHeader />
+      <CategoryNavigation categories={categories ?? []} />
       <main
         id="main-content"
         className="flex-1 focus:outline-none"
@@ -119,7 +121,6 @@ function Storefront({
         {pathname === "/" && (
           <HomeBanner settings={settings} state={settingsState} />
         )}
-        <CategoryNavigation categories={categories ?? []} />
         <Outlet
           context={
             {

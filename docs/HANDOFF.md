@@ -2,6 +2,100 @@
 
 ## Current checkpoint
 
+Phase 09.5 completed over 09.5G checkpoint 8d7ab6c (feat: redesign product details and image gallery) on additional-features. Final owner visual acceptance passed 8/8. Local completion checkpoint `feat: finalize professional storefront redesign and owner acceptance` created. No push or deployment. Phase 10 not started.
+
+### 09.5H verification (final visual & functional acceptance)
+
+All DESIGN_SYSTEM.md requirements audited and verified across all public pages in both themes at 320, 360, 375, 768, 1024, 1440px:
+
+- Amazon-inspired desktop layout with gallery (1.2fr), product information (1fr), and sticky purchase-action card (17rem) from 1024px; two columns from 768px; mobile stacks.
+- ProductGallery: square contained primary image capped min(70vw,20rem)/28rem, LTR n/n chip, 44px flanking chevrons, contained thumbnails 48/56/64px, aria-current ring, ArrowLeft/ArrowRight cycling.
+- Price row uses detail-price token (26/32px) with tabular-nums, struck previous price when higher, one badge preferring positive discount («خصم») over generic «عرض».
+- Purchase-action card groups Amazon (primary), Jumia (outline, primary when Amazon absent), WhatsApp (outline success) at positive or zero stock, favorite/share in 2-column grid from 375px (1 column at desktop width). Purchase links hidden at zero stock; all controls 44px targets.
+- Colors/description in separated «تفاصيل المنتج» region; related products reuse ProductCard in 1/2/3/4-column grid.
+- RTL, keyboard accessibility, reduced motion, WCAG 2.2 AA contrast (4.5:1 normal, 3:1 control), 44px touch targets verified.
+- Neutral charcoal dark theme preserved; compact mobile navigation (stacked below 640px, 8px top padding); search focus-within outline; optional banner title; category headers without images.
+- Admin dashboard and login compared against pre-redesign checkpoint a8f38e3 — zero changes confirmed (no admin/login redesign).
+- Complete validation suite passed:
+  - npm run typecheck: passed
+  - npm run lint: passed
+  - npm run format:check: passed
+  - npm run build: passed (687.88 kB main chunk warning tracked for Phase 10)
+  - npm run test:domain: 151/151 passed
+  - npm run test:backend: 37/37 plus 2/2 browser smoke passed
+  - npm run test:public-local: 37/37 passed
+  - Playwright E2E: 144/144 passed (all storefront and admin specs at 6 widths × light/dark)
+  - Production preview Playwright: 28 passed, 116 skipped (development-only fixtures intentionally skipped in preview)
+- Final interactive owner acceptance passed 8/8 in external Edge with populated isolated fixtures (node tests/owner-review.mjs). Temporary acceptance session closed; permanent fixtures retained. Admin dashboard and login isolation confirmed vs a8f38e3.
+
+No backend changes, live mutations, Cloudinary operations, new dependencies, configuration changes, push, or deployment. Pending items preserved: banner cleanup verification, native mobile sharing verification, Phase 10 optimization.
+
+### 09.5G implementation (completed, checkpoint 8d7ab6c)
+
+Recovered all interrupted work intact (ProductGallery, product-details-page, product-share, related-products, storefront-details spec, owner-review --details mode and the temporary .detail-local.mjs runner); only formatting of the temporary runner, documentation and owner-review verification were completed in this resume.
+
+- Redesigned src/pages/product-details-page.tsx into the Amazon-inspired mobile-first layout: stacked gallery → info → action card below 768px, two columns from 768px, and a three-column 1.2fr/1fr/17rem layout from 1024px within 90rem. Added src/components/storefront/product-gallery.tsx with a contained square primary image (capped min(70vw,20rem)/28rem), an LTR "n / n" chip, 44px flanking chevrons, contained square thumbnails at 48/56/64px with aria-current ring and ArrowLeft/ArrowRight cycling. Improved price/discount/stock hierarchy with detail tokens, moved colors/description into a separated «تفاصيل المنتج» region and grouped Amazon/Jumia/WhatsApp/favorite/share in one consistent action card (purchase links hidden at zero stock, WhatsApp kept). Updated src/components/storefront/related-products.tsx to reuse the approved ProductCard grid with section tokens and a top-border separator, and src/components/storefront/product-share.tsx for full-width wrapping. No backend, query, admin or header changes.
+- Added tests/storefront-details.spec.ts (12 tests: 320/360/375/768/1024/1440px × light/dark) covering layout order, three-column desktop geometry, RTL direction, contained images, 44px targets, gallery keyboard/click/status behavior, favorite toggle, link safety, no horizontal overflow, sold-out purchase hiding with visible WhatsApp, and 4 related cards. Updated tests/owner-review.mjs with --details mode (populated عود فاخر tab plus a sold-out toy tab and an alternate landscape second image).
+- npm run typecheck and lint passed. format:check failed on the unformatted untracked .detail-local.mjs runner; fixed with prettier --write and re-verified clean. Targeted Edge passed 12/12 details, 24/24 favorites+sharing, 4/4 catalog, 6/6 owner-acceptance+primitives (46 distinct targeted checks) at 320/360/375/768/1024/1440px in both themes using the existing localhost Vite via .detail-local.mjs.
+- Opened node tests/owner-review.mjs --details with isolated populated and sold-out product tabs in external Edge. Close all review tabs to exit. No live operations, build, full regression, commit, push or deployment. Keep banner cleanup, native mobile sharing and all Phase 10 items pending.
+
+### 09.5F implementation (approved 10/10)
+
+09.5F owner visual acceptance passed 10/10. Completion checkpoint 64e2435 (feat: redesign storefront product cards and listings) exists on additional-features.
+
+- Updated src/components/storefront/{product-card,favorite-toggle,paginated-product-grid,product-listing}.tsx and src/pages/{favorites-page,placeholder-pages,search-page}.tsx. Shared compact listing header and equal-height grids, two columns from 320px and five from 1280px. One promotional badge, square contained media and separate 44px favorite control. Queries, pagination, category image data, detail layout and admin unchanged.
+- Updated tests/fixtures/owner-acceptance.tsx, tests/owner-review.mjs, tests/storefront-{listings,catalog,home,primitives}.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md. npm run typecheck and format:check passed. Lint passed after fixing the preview script browser global. Targeted isolated Edge passed 36/36 including six widths in both themes, long Arabic names, varied prices, missing images, stock states, keyboard navigation, search, pagination and favorites. Inspected 320/375/1440 screenshots.
+- Opened node tests/owner-review.mjs --listings with a populated category and five isolated favorites. Close review tabs to exit. No live operations, build or full suite. Keep banner cleanup, native mobile sharing and all Phase 10 items pending. 09.5G requires separate approval.
+
+### Approved 09.5E
+
+09.5E and final owner adjustments approved. Added 8px mobile category top padding in src/styles/storefront.css and removed category header media from src/pages/placeholder-pages.tsx. Local Edge checks passed 10/10 and 6/6 respectively. Update previous height and image expectations during the authorized 09.5F listing work.
+
+### Earlier 09.5E visual follow-up
+
+09.5E visual follow-up after 6/8 owner checks, uncommitted over 9b1a907. Await owner review of the two changes. No authorization for 09.5F.
+
+- src/pages/home-page.tsx now removes the visible title area for image-only settings while keeping the H1 accessible. Contained media can leave side margins at the height cap. src/styles/storefront.css compacts only the mobile category grid. Seven fixture links measured 119px total at 320px and 90px at 360/375/768px, down about 26–27%. Desktop unchanged.
+- Updated tests/fixtures/owner-acceptance.tsx, tests/owner-review.mjs, tests/storefront-home.spec.ts, tests/storefront-settings.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md. Added bottom clearance after Edge found Arabic text overflow. Final targeted Edge 37/37, npm run typecheck, lint and format:check passed. Reopened node tests/owner-review.mjs --home with isolated populated titled and image-only tabs. Banner cleanup, native mobile sharing and Phase 10 optimization remain pending.
+
+### Initial 09.5E implementation
+
+09.5E implemented locally over approved 09.5D checkpoint 9b1a907 on additional-features. Await owner visual acceptance. No completion commit.
+
+- src/pages/home-page.tsx now stacks the banner on phones and uses a split layout from 640px. The full 16:9 image is contained, with no reserved media area for missing images. Updated heading scale, spacing and offers link. Both original queries retain 20-item pages. ProductCard, shared shell, admin and backend untouched.
+- Updated tests/fixtures/{owner-acceptance,storefront-settings}.tsx, tests/owner-review.mjs, tests/storefront-settings.spec.ts, new tests/storefront-home.spec.ts and docs/{HANDOFF,TASKS}.md. npm run typecheck, lint and format:check passed. Targeted Edge passed 28/28 after using actual Tab navigation for focus-visible. Covered populated and optional banner states at 320/360/375/768/1024/1440px in both themes, loading and error handling, RTL, reduced motion preference, pagination and isolated admin preview. Inspected 375px dark and 1024px light screenshots.
+- Opened node tests/owner-review.mjs --home against existing local Vite with synthetic images and data. Close all review tabs to exit. No live operations, build or full regression. Keep banner cleanup, native mobile sharing and Phase 10 optimizations pending. 09.5F requires separate approval.
+
+### Approved 09.5D
+
+09.5D approved 8/8 after the final four-column RTL category grid in src/styles/storefront.css. Targeted Edge passed 15/15, with equal cell measurements at 320/360/375/768px in both themes. Typecheck, lint and format check passed. Owner authorized 09.5E only.
+
+### Earlier 09.5D fixes
+
+09.5D visual fixes, still uncommitted over 7317767. Functional checks accepted. Owner visual acceptance pending. Changed src/styles/storefront.css, tests/frontend-foundation.spec.ts, tests/storefront-foundation.spec.ts and docs/{DESIGN_SYSTEM,HANDOFF,TASKS}.md only in this pass.
+
+- Edge inspection showed a 2px input outline plus 3px ring shadow. Verified a single group outline, stable 48px height and 8px/12px padding. Restored neutral charcoal based on a8f38e3, warm dark links and focus, and wrapping category icons below 1024px. Desktop layout, light palette, semantic colors and admin code unchanged.
+- npm run typecheck, lint and format:check passed. Targeted local Edge passed 22/22 after waiting for menu opening to settle before measuring 44px. Both themes at 320/360/375/768/1024/1440, keyboard, reduced motion, contrast pairs, overflow and isolated admin preview/disconnected login covered. Opened node tests/owner-review.mjs on existing localhost Vite for owner review. Close all review tabs to end the fixture.
+- Await visual sign-off and separate 09.5E authorization. Banner cleanup, native sharing and Phase 10 work remain pending.
+
+### Initial 09.5D implementation
+
+09.5D on additional-features, uncommitted over approved local 09.5C checkpoint 7317767. Updated src/components/layout/{public-layout,site-header,category-navigation,theme-toggle,site-footer}.tsx, src/pages/search-page.tsx and src/styles/{storefront,globals}.css. Removed obsolete category grid rules. Navigation now precedes main. Search submits explicitly and restores q on history navigation. Only the storefront opts into larger theme menu targets. Footer uses reactive public contact and social settings.
+
+- Updated tests/{frontend-foundation,storefront-search,storefront-settings,storefront-foundation}.spec.ts and docs/{HANDOFF,TASKS}.md. Typecheck and format check passed. Lint passed on rerun after temporary runner config removal raced ESLint. Targeted Edge via local Vite passed 22/22 and expanded footer/contrast 15/15 (31 distinct). Covered both themes at 320/375/768/1024/1440, RTL keyboard navigation, touch sizing, contrast pairs, overflow, reactive visibility/settings, URL history and admin isolation.
+- Initial offline provider returned disconnected screens for category and login tests. Switched category checks to the local reactive fixture. Checked disconnected login and admin preview isolation separately. Connected login acceptance remains unverified this phase. No live operations, build or full suite.
+- Await owner approval for 09.5E. Keep pending banner cleanup, native mobile sharing and Phase 10 optimization open.
+
+### Previous 09.5C checkpoint
+
+09.5C on additional-features, uncommitted over a8f38e3 (2026-12-14). Owner approved 09.5A and the revised Amazon-inspired 09.5B direction. Admin and login excluded.
+
+- Added src/styles/storefront.css, scoped via src/components/layout/public-layout.tsx. Added neutral state hooks in src/components/shared/content-states.tsx. Updated docs/DESIGN_SYSTEM.md, docs/TASKS.md and this handoff. No page redesign.
+- Added tests/fixtures/storefront-foundation.tsx and tests/storefront-foundation.spec.ts. Typecheck, lint and format check passed. Edge passed 4/4 at 320 and 1440 in both themes. After sandbox spawn denial and Vite lock, used the existing localhost server with a temporary Playwright config, then removed the config. Compared out-of-scope component styles before and after CSS loading. Full page visual acceptance and complete accessibility review remain for 09.5H. No build or full regression requested.
+- Await owner approval before 09.5D. Preserve pending banner cleanup verification, real mobile sharing and Phase 10 optimization work.
+
+### Previous Phase 09 checkpoint
+
 Phase 09 through 09.4B completed on additional-features (2026-12-14). The owner approved all 12/12 manual checks. Local checkpoint `feat: finalize additional features and owner acceptance` follows 09.4A at 00f1db9.
 
 - Expanded tests/fixtures/owner-acceptance.tsx and tests/owner-acceptance.spec.ts with a connected journey across 24 fragrance results, pagination, refresh, the 20-item limit, browser history, favorites, related cards and sharing. Updated tests/frontend-foundation.spec.ts after preview exposed its obsolete disabled-search expectation. No application, backend or project configuration changes.

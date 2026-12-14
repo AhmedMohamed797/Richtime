@@ -83,9 +83,16 @@ test("header search navigates to search page with query", async ({ page }) => {
   const searchInput = page.getByLabel("البحث في الكتالوج");
   await expect(searchInput).toBeEditable();
   await searchInput.fill("عطر");
+  await expect(page).toHaveURL(/\/$/);
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/search\?q=.*/);
+  await expect(searchInput).toHaveValue("عطر");
+  await searchInput.fill("  هدية  ");
+  await page.getByRole("button", { name: "بحث", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("q") === "هدية");
+  await page.goBack();
+  await expect(searchInput).toHaveValue("عطر");
   await expect(
     page.getByRole("heading", { name: "نتائج البحث" }),
   ).toBeVisible();
