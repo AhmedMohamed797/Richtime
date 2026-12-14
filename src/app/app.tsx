@@ -1,4 +1,4 @@
-import { Heart, Package, Search, Tag } from "lucide-react";
+import { Heart, Package, Search } from "lucide-react";
 import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
@@ -13,6 +13,7 @@ import { HomePage } from "@/pages/home-page";
 import {
   CategoryPage,
   NotFoundPage,
+  OffersPage,
   PlaceholderPage,
 } from "@/pages/placeholder-pages";
 const AdminLoginPage = lazy(() =>
@@ -99,16 +100,7 @@ function createAppRouter() {
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />
-          <Route
-            path="offers"
-            element={
-              <PlaceholderPage
-                title="العروض"
-                description="ستظهر العروض هنا عند إضافة المنتجات المعروضة."
-                icon={Tag}
-              />
-            }
-          />
+          <Route path="offers" element={<OffersPage />} />
           <Route
             path="products/:slug"
             element={

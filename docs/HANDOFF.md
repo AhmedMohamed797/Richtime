@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Phase 08.1 (storefront primitives and helpers) was implemented at checkpoint `ac16b7e` on `feature/storefront-integration` on 2026-12-14. Phase 08.2 (banner and public website settings) is implemented locally on the same branch after `ac16b7e`; no commit was created.
+Phase 08.1 (storefront primitives and helpers) is at checkpoint `ac16b7e`; Phase 08.2 (banner and public website settings) is at local checkpoint `7549337` on `feature/storefront-integration`. Phase 08.3 (storefront catalog pages) is implemented locally after `7549337`; no completion commit was created.
 
 - Reusable primitives & helpers:
   - `src/components/media/product-image.tsx`: supports optional `aspectRatio` and `fit` (`"contain" | "cover"`) without inventing intrinsic HTML `width`/`height` attributes when source dimensions are omitted, while keeping `key={src}` status reset and existing Cloudinary URL validation.
@@ -12,6 +12,7 @@ Phase 08.1 (storefront primitives and helpers) was implemented at checkpoint `ac
 - Verification (2026-12-14): `npm run typecheck`, `npm run lint`, `npm run format:check`, targeted Vitest `tests/domain/storefront-helpers.test.ts` (5/5) and targeted Edge Playwright `tests/storefront-primitives.spec.ts` (3/3 at 360 px dark, 1440 px light, and edge-case pagination/error states, reusing the local Vite dev server via an external scratch config). No live mutations, Cloudinary operations, full regression, commit, push or deployment.
 - Preserved pending items: banner cleanup verification after `2026-12-15 01:45:49` and `2026-12-15 02:20:31` local (exact HEAD lookups only, no manual deletion) and Phase 10 bundle/optimization work.
 - Phase 08.2 adds one reactive `settings.getPublic` subscription in `PublicLayout`, shares it through the public outlet context and reused banner/footer props, and renders banner/title/alt, phone, WhatsApp, email and HTTPS social links. Loading, empty, query-error and unavailable-backend fallbacks preserve the RTL shell and avoid image proportion/layout shifts. No live mutations or Cloudinary operations.
+- Phase 08.3 connects the home latest/offers grids, the offers route, and category detail routes to the existing bounded public queries. Category pages use `categories.getBySlug` and `products.listByCategory`; optional descriptions/images and 20-item reactive pagination reuse shared cards, images and SEO helpers. Loading, empty, unavailable, error and not-found states remain in the existing storefront shells. No live mutations, Cloudinary operations or backend changes.
 
 ### Phase 07 completion checkpoint (`32c80cf`)
 

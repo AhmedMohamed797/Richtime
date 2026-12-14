@@ -425,6 +425,18 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       `tests/storefront-settings.spec.ts` (3/3 at 360 px dark, 1440 px light,
       and unavailable backend). No live database mutations, Cloudinary
       operations, full regression, commit, push or deployment.
+- [x] 08.3 — Storefront catalog integration (2026-12-14, working tree after approved checkpoint `7549337` on `feature/storefront-integration`).
+      Connected homepage latest and offers grids to `listLatest` and
+      `listOffers`, implemented the cursor-paginated offers route, and
+      implemented category detail pages with `getBySlug` plus
+      `listByCategory`. Reused shared product cards/images and document SEO
+      helpers, with optional category images/descriptions and reactive 20-item
+      pagination. Added focused responsive/fallback regressions for ready,
+      empty, error, not-found and unavailable-backend states. Verified
+      `typecheck`, `lint`, `format:check`, targeted `public.test.ts` (5/5) and
+      targeted `storefront-catalog.spec.ts` (3/3). No live mutations,
+      Cloudinary operations, backend changes, full regression, completion
+      commit, push or deployment.
 - [ ] Home, category images and descriptions, virtual offers, paginated product grids, product details, gallery, marketplace links, WhatsApp, stock, footer, and basic SEO. Hide marketplace buttons at zero stock and keep configured WhatsApp inquiries available. Gate: public navigation and content visibility work.
 
 ## 09 — Additional features

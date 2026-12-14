@@ -1,9 +1,11 @@
 import { Image as ImageIcon } from "lucide-react";
 
 import { Container } from "@/components/shared/container";
-import { EmptyState } from "@/components/shared/content-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductImage } from "@/components/media/product-image";
+import { PaginatedProductGrid } from "@/components/storefront/paginated-product-grid";
+import { useDocumentMeta } from "@/lib/document-meta";
+import { api } from "../../convex/_generated/api";
 import type {
   PublicSettings,
   PublicSettingsState,
@@ -78,18 +80,51 @@ export function HomeBanner({
 }
 
 export function HomePage() {
+  useDocumentMeta({
+    title: "الصفحة الرئيسية",
+    description: "تصفح أحدث المنتجات والعروض في كتالوج Richtime.",
+  });
+
   return (
-    <Container className="py-7 sm:py-9">
+    <Container className="space-y-8 py-7 sm:py-9">
+      <section
+        aria-labelledby="offers-title"
+        className="space-y-3 sm:space-y-4"
+      >
+        <h2 id="offers-title" className="text-xl font-extrabold sm:text-2xl">
+          العروض
+        </h2>
+        <PaginatedProductGrid
+          query={api.products.listOffers}
+          args={{}}
+          emptyTitle="لا توجد عروض حاليًا"
+          emptyDescription="ستظهر العروض هنا عند إضافة منتجات عليها عرض."
+          unavailableTitle="العروض غير متاحة"
+          unavailableDescription="تعذّر الاتصال بالخادم لعرض العروض حاليًا."
+          headingLevel="h3"
+          priorityCount={4}
+          ariaLabel="قائمة العروض"
+          pageSize={20}
+        />
+      </section>
       <section
         aria-labelledby="products-title"
         className="space-y-3 sm:space-y-4"
       >
         <h2 id="products-title" className="text-xl font-extrabold sm:text-2xl">
-          المنتجات
+          أحدث المنتجات
         </h2>
-        <EmptyState
-          title="الكتالوج قيد التجهيز"
-          description="ستظهر المنتجات هنا بعد إضافتها."
+        <PaginatedProductGrid
+          query={api.products.listLatest}
+          args={{}}
+          emptyTitle="لا توجد منتجات منشورة"
+          emptyDescription="سيظهر الكتالوج هنا بعد إضافة منتجات منشورة."
+          unavailableTitle="الكتالوج غير متاح"
+          unavailableDescription="تعذّر الاتصال بالخادم لعرض المنتجات حاليًا."
+          headingLevel="h3"
+          priorityCount={4}
+          ariaLabel="أحدث المنتجات"
+          pageSize={20}
         />
       </section>
     </Container>
