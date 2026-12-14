@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useBeforeUnload, useBlocker } from "react-router";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -54,6 +55,20 @@ export function AdminCategoriesPage() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+
+  const dirty = Object.keys(editing).length > 0;
+  const confirmLeave = () =>
+    !dirty ||
+    window.confirm(
+      "ستفقد التغييرات غير المحفوظة على الأقسام. هل تريد المتابعة؟",
+    );
+  useBlocker(() => !confirmLeave());
+  useBeforeUnload((event) => {
+    if (dirty) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  });
 
   async function run(
     key: string,

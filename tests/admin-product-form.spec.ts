@@ -146,3 +146,22 @@ test("handles a missing product without presenting a blank create form", async (
   await expect(page.getByRole("alert")).toContainText("المنتج غير موجود");
   await expect(page.locator("form")).toHaveCount(0);
 });
+
+test("keeps products navigation active on the edit route", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/products/listing-1/edit");
+  await expect(
+    page.getByRole("heading", { name: "تعديل المنتج" }),
+  ).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "تنقل الإدارة" });
+  await expect(nav.getByRole("link", { name: "المنتجات" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(
+    nav.getByRole("link", { name: "منتج جديد" }),
+  ).not.toHaveAttribute("aria-current", "page");
+  await expect(
+    page.locator("header").getByText("المنتجات", { exact: true }),
+  ).toBeVisible();
+});

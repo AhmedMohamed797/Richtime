@@ -47,8 +47,35 @@ checkpoints: 07.7A `a628703`, 07.7B `a465057`.
   (558.78 kB tracked Phase 10 warning), domain 136/136, backend 37 checks plus
   2/2 browser, public-local 37/37, development E2E 47/47, preview 26 passed
   with 21 intentional development-only skips. No live mutation, forced cleanup,
-  manual provider deletion, schema change, push or deployment. Phase 07.7D and
-  07.8 were not started.
+  manual provider deletion, schema change, push or deployment. Phase 07.8C and
+  08 were not started. 07.7D has no remaining scope: its only candidate was the
+  obsolete checklist item now closed in `TASKS.md` (delivered in 07.5B, 07.6B
+  and 07.7B).
+
+### 07.8B integration polish (uncommitted)
+
+- Product edit routes (`/admin/products/:productId/edit`) now resolve to the
+  «المنتجات» destination, so the sidebar item stays highlighted and the shell
+  header shows its label instead of the generic fallback. Navigation matching
+  moved to `currentAdminDestination` (longest-prefix wins) and `AdminNav` uses
+  it for `aria-current` and active styling.
+- Category editing now blocks in-app navigation and unloads while edits are
+  pending, reusing the product/settings `useBlocker` + `useBeforeUnload`
+  pattern.
+- Corrected the «منتج جديد» navigation description and removed the redundant
+  incomplete «العروض»/«المخزون» navigation entries and placeholder routes;
+  offers/stock editing remains in the products listing and commerce editor.
+- Added targeted regressions: product edit navigation/shell (`admin-product-form`),
+  category unsaved-change blocking (`admin-category-refresh`) and banner upload
+  failure without reserve/save (`admin-settings`). Settings navigation blocking
+  was already covered in the existing settings spec at both widths.
+- Verified: `format:check`, `lint`, strict `typecheck`, targeted Playwright 11/11.
+  No live mutation, Cloudinary operation, schema change, full regression,
+  commit, push or deployment.
+- Pending banner cleanup verification is unchanged and remains an acceptance
+  item.
+- Next authorized action: owner review of 07.8B. 07.8C and Phase 08 require
+  explicit approval; no commit, push or deployment was performed.
 
 ### 07.7C owner acceptance (isolated fixtures)
 

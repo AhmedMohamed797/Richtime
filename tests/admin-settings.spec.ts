@@ -166,3 +166,41 @@ for (const [width, colorScheme] of [
     ).toBeVisible();
   });
 }
+
+test("reports a banner upload failure without reserving or saving", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/settings");
+  await expect(page.getByLabel("عنوان البنر (اختياري)")).toHaveValue(
+    "بنر تجريبي",
+  );
+  await page.route("**/fixture-upload/*", (route) =>
+    route.fulfill({ status: 500, body: "upload failed" }),
+  );
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 24;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "navy";
+    context.fillRect(0, 0, 24, 24);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.setInputFiles('input[type="file"]', {
+    name: "banner.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png ?? "", "base64"),
+  });
+  await expect(page.getByRole("alert")).toContainText(
+    "تعذّر رفع صورة البنر أو التحقق منها",
+  );
+  expect(
+    await page.evaluate(() => document.body.dataset.reserved),
+  ).toBeUndefined();
+  expect(
+    await page.evaluate(() => document.body.dataset.settingsCalls),
+  ).toBeUndefined();
+  await expect(
+    page.getByRole("button", { name: "حفظ الإعدادات" }),
+  ).toBeEnabled();
+});

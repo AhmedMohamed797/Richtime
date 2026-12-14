@@ -1,7 +1,14 @@
 import { ConvexProvider, type ConvexReactClient } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router";
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Link,
+  Outlet,
+  Route,
+  RouterProvider,
+} from "react-router";
 import { adminSectionRoutes } from "@/app/admin-routes";
 
 // Exercise the real hooks and routes without opening a Convex connection.
@@ -36,12 +43,27 @@ const client = {
   },
 };
 
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      <Route
+        path="admin"
+        element={
+          <>
+            <Link to="/admin/done">fixture leave</Link>
+            <Outlet />
+          </>
+        }
+      >
+        {adminSectionRoutes()}
+      </Route>
+      <Route path="admin/done" element={<p>تمت المغادرة</p>} />
+    </>,
+  ),
+);
+
 createRoot(document.getElementById("root")!).render(
   <ConvexProvider client={client as unknown as ConvexReactClient}>
-    <BrowserRouter>
-      <Routes>
-        <Route path="admin">{adminSectionRoutes()}</Route>
-      </Routes>
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </ConvexProvider>,
 );

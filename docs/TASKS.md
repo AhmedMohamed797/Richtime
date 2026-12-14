@@ -338,7 +338,23 @@ lint`, domain settings 5/5 and targeted Playwright `admin-settings` 2/2
       skips. Local Checkpoint recorded in Git history. No live mutation, forced
       cleanup, manual Cloudinary deletion, schema change, push or deployment.
       07.7D and 07.8 not started.
-- [ ] Product listing and banner/contact settings (UI).
+- [x] 07.8B integration polish (2026-12-14, base `3378f0a`). Product edit routes
+      now keep «المنتجات» highlighted and show its label in the shell header;
+      category editing gained the same `useBlocker`/`useBeforeUnload` guard as
+      the product and settings forms; the stale «منتج جديد» description was
+      corrected. The redundant incomplete «العروض» and «المخزون» navigation
+      entries and their placeholder routes were removed (commerce editing stays
+      in the products listing and commerce editor). Added targeted Playwright
+      regressions for product edit navigation/shell, category unsaved-change
+      blocking and banner upload failure; settings navigation blocking remains
+      covered by the existing settings spec at both widths. Verified
+      `format:check`, `lint`, strict `typecheck` and targeted Playwright
+      (`admin-settings`, `admin-product-form`, `admin-category-refresh`) 11/11.
+      No live mutation, Cloudinary operation, schema change, full regression,
+      commit, push or deployment. 07.8C and Phase 08 not started.
+- [x] Product listing and banner/contact settings (UI) — obsolete checklist
+      entry: delivered in 07.5B (listing), 07.6B (commerce editor) and 07.7B
+      (settings/banner). No remaining 07.7D scope; closed without a new phase.
 
 ## 08 — Storefront
 
