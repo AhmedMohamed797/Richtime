@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 Bundle Optimization & Code Splitting implemented locally, uncommitted, awaiting owner approval and completion commit. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A assessed locally, awaiting owner approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
 
 ### 10.3A image optimization assessment
 
@@ -74,9 +74,9 @@ Measured results: all five fixtures comply with the 250 KiB soft target and 500 
 
 Limitations: no push/deploy; local catalog has 0 products so real compression averages are unknown.
 
-### 10.4 bundle optimization & code splitting — implemented locally (pending owner approval/commit)
+### 10.4 bundle optimization & code splitting — committed at `e7ece5a`
 
-Phase: bundle optimization and code splitting on `testing-optimization`, HEAD `a1130c2`. Removed the 500 kB main-chunk warning without raising `build.chunkSizeWarningLimit`. No push, deployment, new dependency, backend change, Cloudinary operation, live mutation, or billing activation. 10.5 not started.
+Phase: bundle optimization and code splitting on `testing-optimization`, base `a1130c2`. Removed the 500 kB main-chunk warning without raising `build.chunkSizeWarningLimit`. No push, deployment, new dependency, backend change, Cloudinary operation, live mutation, or billing activation. 10.5 not started.
 
 Changed files:
 
@@ -93,7 +93,7 @@ Build comparison (production `vite build`):
 | Main chunk (raw)        | 687.82 kB ⚠️ | 148.59 kB  | −78%   |
 | Main chunk (gzip)       | 215.68 kB ⚠️ | 49.75 kB   | −77%   |
 | Total initial JS (raw)  | 687.82 kB    | ~674.94 kB | −2%    |
-| Total initial JS (gzip) | 215.68 kB    | ~214.87 kB | ≈ same |
+| Total initial JS (gzip) | 215.68 kB    | ~214.87 kB | −0.38% |
 | 500 kB chunk warning    | Present      | Removed    | Fixed  |
 
 Initial JS chunks after: `index-TA_o7UWU.js` 148.59 kB raw/49.75 gzip, `vendor-react-R4Ts_hjG.js` 218.22/68.14, `dist-Dzlip3A1.js` 198.45/63.40, `backend-provider-Bvhl_B0S.js` 18.70/6.20, `product-form-BLZRI9YD.js` 87.83/25.73, `validation-3EW6aLDs.js` 2.56/1.30, `rolldown-runtime-Dl_DZoUm.js` 0.59/0.35. Lazy route chunks: `search-page-DYdokhmT.js` 1.77/0.90, `favorites-page-DRKFX3S_.js` 2.28/1.18, `product-details-page-ZI-QUrpi.js` 10.56/3.78.
@@ -104,6 +104,50 @@ Verification:
 - Domain Vitest 159/159.
 - Playwright storefront-home 12/12, listings/catalog/favorites 33/33 (45/45 total) at 320/360/375/768/1024/1440px in both themes.
 - Preserved auth, navigation, refresh, themes, RTL, SEO; no layout shifts or loading flashes on initial load.
+
+Edge production preview (2026-12-16, local port 4173) passed home → favorites navigation, direct loads and reloads of favorites, search, a synthetic product URL, offers and anonymous /admin → /admin/login with Google control. Three lazy chunks absent on home loaded on demand. External HTTP blocked. No real OAuth session or populated product acceptance.
+
+### 10.5A Convex assessment at `e7ece5a` (uncommitted)
+
+Changed `tests/domain/convex-scalability.test.ts` and docs/{HANDOFF,TASKS}.md only. One isolated convex-test run using transaction limits and ctx.meta.getTransactionMetrics around nested handlers. Synthetic session for admin, 5,000 published rows across six categories (one inactive to exercise stale visibility), three unique image references each, no uploads. Short synthetic fields. Local handler wall time includes emulator overhead. JSON bytes exclude transport. Reads/writes are emulator transaction counters, not cloud billing or production latency.
+
+Recovered first run retained for comparison only (ms/JSON B). Only product zero had a primary image, so these are not representative listing costs. Latest 24.7/262, offers 23.1/271, category 29.3/304, details 11.8/438, related 17.6/2, favorite 1.3/164, search 34.3/324, miss 19.1/126, next 24.4/262.
+
+| Operation   | Docs read | Docs written | Read B | Written B | ms    | JSON B |
+| ----------- | --------- | ------------ | ------ | --------- | ----- | ------ |
+| categories  | 6         | 0            | 753    | 0         | 44.2  | 431    |
+| latest      | 47        | 0            | 12528  | 0         | 161.0 | 3063   |
+| next        | 47        | 0            | 12528  | 0         | 134.4 | 3240   |
+| offers      | 47        | 0            | 12528  | 0         | 127.4 | 3235   |
+| category    | 42        | 0            | 11853  | 0         | 124.3 | 3800   |
+| hidden      | 2         | 0            | 213    | 0         | 2.6   | 45     |
+| details     | 3         | 0            | 866    | 0         | 7.0   | 438    |
+| related     | 20        | 0            | 5438   | 0         | 64.7  | 700    |
+| favorite    | 4         | 0            | 782    | 0         | 7.0   | 164    |
+| product     | 47        | 0            | 12314  | 0         | 178.4 | 2816   |
+| zzznomatch  | 1         | 0            | 78     | 0         | 8.7   | 126    |
+| 4998        | 4         | 0            | 795    | 0         | 17.3  | 300    |
+| favorites20 | 46        | 0            | 12393  | 0         | 118.3 | 3505   |
+| admin       | 27        | 0            | 14694  | 0         | 10.5  | 7260   |
+| begin       | 0         | 2            | 0      | 511       | 4.3   | 48     |
+| step        | 73        | 1            | 44156  | 1073      | 9.2   | 116    |
+| dashboard   | 14        | 0            | 2353   | 0         | 1.4   | 1140   |
+| create      | 9         | 4            | 1626   | 1050      | 23.8  | 34     |
+| edit        | 13        | 2            | 3071   | 621       | 22.4  | 123    |
+| delete      | 12        | 4            | 2733   | 429       | 16.0  | 4      |
+| stock       | 14        | 5            | 4754   | 1449      | 17.8  | 34     |
+| dashboard   | 14        | 0            | 2353   | 0         | 0.8   | 1140   |
+| verify      | 73        | 1            | 44149  | 1072      | 8.2   | 116    |
+
+Counter rebuild reached ready in 79 steps of up to 64 products. First-step samples above include metadata. Dashboard matched 5,000 total/published, 2,500 sold out and 834 visible offers. Admin draft create/edit/delete used no media. The protected image-bearing edit correctly rejected missing asset records (PRODUCT_HAS_MEDIA), so stock was measured via internal catalog.saveProduct on an existing published row. Sold out rose to 2,501 and full bounded counter verification returned verified. No live database writes or provider operations.
+
+[Convex pricing](https://www.convex.dev/pricing) and [limits](https://docs.convex.dev/production/state/limits) checked 2026-12-16. Free hard caps include 1M monthly function calls, 1 GB database I/O, 1 GB egress, 20 action GB-hours, 3,000 search query-GBs, 0.5 GB each database and search storage, S16 (16 concurrent queries). Keep billing disabled.
+
+Monthly scenario per ten uncached views: categories on each, three home (latest and offers), two category, two details with related, one offers, one matching search and one favorites20. 25 calls, 156247 read B and 42636 JSON B per ten. Low/medium/high at 10k/100k/1M views yield 25k/250k/2.5M calls, 0.156/1.562/15.625 GB read and 0.043/0.426/4.264 GB response proxy (decimal). Excludes settings, other shell calls, writes, admin, indexes, caching, reactive reruns and wire overhead. Storage and search billing require hosted telemetry.
+
+Measured pressure comes from two home lists (94 reads, 25,056 B) and per-card grant checks. Hidden rows consume slots (latest 16 then 17 distinct visible cards, offers 17, category 20, search 16, related 4). Search 4998 returned one and zzznomatch zero. I/O crosses Free first in this model. Profile smaller initial grids and deferred second-list subscriptions, reuse category subscriptions, measure invalidations and assess filtering hidden rows earlier while preserving grant and visibility checks. Keep maintenance paged.
+
+Next decision is owner review of 10.5A. No completion commit, push, deployment, full regression or backend changes. No subsequent phase authorized. Preserve remaining Phase 10 gates including mobile sharing and prelaunch backup/restore.
 
 ### 10.2 banner cleanup verification
 
