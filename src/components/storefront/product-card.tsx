@@ -5,6 +5,7 @@ import { FavoriteToggle } from "@/components/storefront/favorite-toggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEgp } from "@/lib/currency";
+import { formatPercent } from "@/lib/numbers";
 import type { PublicProductCard } from "@/lib/pagination";
 import { discountPercent } from "@/lib/product-commerce";
 
@@ -25,11 +26,13 @@ export function ProductCard({
   const Heading = headingLevel;
   const discount = discountPercent(product.price, product.oldPrice);
   const promotion =
-    discount && discount > 0
-      ? `خصم ${discount}%`
-      : product.isOffer
-        ? "عرض"
-        : null;
+    discount && discount > 0 ? (
+      <>
+        خصم <bdi dir="ltr">{formatPercent(discount)}</bdi>
+      </>
+    ) : product.isOffer ? (
+      "عرض"
+    ) : null;
   const alt = product.imageAlt?.trim() || product.name;
 
   return (

@@ -6,6 +6,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatPercent } from "@/lib/numbers";
 import { priceText, toPiastres } from "@/lib/product-form";
 import {
   commerceArgs,
@@ -169,9 +170,14 @@ export function ProductCommerceEditor({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {discount === undefined
-          ? "بدون خصم حالي."
-          : `الخصم المحتسب ${discount}% من السعر السابق.`}
+        {discount === undefined ? (
+          "بدون خصم حالي."
+        ) : (
+          <>
+            الخصم المحتسب <bdi dir="ltr">{formatPercent(discount)}</bdi> من
+            السعر السابق.
+          </>
+        )}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

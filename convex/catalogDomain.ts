@@ -12,6 +12,12 @@ import { assertCatalogWritable } from "./readState";
 import { synchronize } from "./summaryProjection";
 import { requireAdmin } from "./authz";
 import { productMedia } from "./media";
+import {
+  applyProductChange,
+  recordCategoryCreated,
+  recordCategoryDeleted,
+  recordCategoryUpdated,
+} from "./catalogStats";
 
 function catalogWrites(db: DatabaseWriter) {
   return {
@@ -19,6 +25,8 @@ function catalogWrites(db: DatabaseWriter) {
       doc: WithoutSystemFields<Doc<"products">>,
       id?: Id<"products">,
     ) {
+      const previous = id ? await db.get("products", id) : null;
+      await applyProductChange(db, previous, doc);
       const productId = id ?? (await db.insert("products", doc));
       if (id) await db.replace("products", id, doc);
       // Only a new product (or the canonical-order backfill) can create a card.
@@ -27,19 +35,31 @@ function catalogWrites(db: DatabaseWriter) {
       return productId;
     },
     async unpublishProduct(p: Doc<"products">) {
+      const updatedAt = Math.max(Date.now(), p.updatedAt + 1);
+      const next = {
+        categoryId: p.categoryId,
+        isPublished: false,
+        stock: p.stock,
+        isOffer: p.isOffer,
+      };
+      await applyProductChange(db, p, next);
       await db.patch("products", p._id, {
         isActive: false,
         isPublished: false,
-        updatedAt: Math.max(Date.now(), p.updatedAt + 1),
+        updatedAt,
       });
       await synchronize(db, p._id, false);
     },
     async setPublished(p: Doc<"products">, isPublished: boolean) {
-      if (p.isPublished !== isPublished)
+      if (p.isPublished !== isPublished) {
+        await applyProductChange(db, p, { ...p, isPublished });
         await db.patch("products", p._id, { isPublished });
+      }
       await synchronize(db, p._id, false);
     },
     async deleteProduct(id: Id<"products">) {
+      const previous = await db.get("products", id);
+      if (previous) await applyProductChange(db, previous, null);
       await db.delete("products", id);
       await synchronize(db, id);
     },
@@ -47,14 +67,31 @@ function catalogWrites(db: DatabaseWriter) {
       doc: WithoutSystemFields<Doc<"categories">>,
       id?: Id<"categories">,
     ) {
-      if (!id) return db.insert("categories", doc);
+      if (!id) {
+        const categoryId = await db.insert("categories", doc);
+        await recordCategoryCreated(db, categoryId);
+        return categoryId;
+      }
+      const previous = await db.get("categories", id);
       await db.replace("categories", id, doc);
+      if (previous)
+        await recordCategoryUpdated(db, previous, { ...doc, _id: id });
       return id;
     },
-    checkpoint(id: Id<"categories">, syncCursor: string | undefined) {
-      return db.patch("categories", id, { syncCursor });
+    async checkpoint(id: Id<"categories">, syncCursor: string | undefined) {
+      const previous = await db.get("categories", id);
+      await db.patch("categories", id, { syncCursor });
+      if (previous)
+        await recordCategoryUpdated(db, previous, {
+          ...previous,
+          syncCursor,
+        });
     },
-    deleteCategory: (id: Id<"categories">) => db.delete("categories", id),
+    async deleteCategory(id: Id<"categories">) {
+      const previous = await db.get("categories", id);
+      await db.delete("categories", id);
+      if (previous) await recordCategoryDeleted(db, previous);
+    },
     async saveSettings(
       doc: WithoutSystemFields<Doc<"siteSettings">>,
       id?: Id<"siteSettings">,

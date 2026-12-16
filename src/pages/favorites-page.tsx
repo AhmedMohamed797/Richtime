@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useDocumentMeta } from "@/lib/document-meta";
 import { useFavorites } from "@/lib/favorites";
+import { formatNumber } from "@/lib/numbers";
 import { useBackendAvailability } from "@/providers/backend-provider";
 
 class FavoritesBoundary extends Component<{ children: ReactNode }> {
@@ -76,7 +77,7 @@ function FavoriteProducts({
                 <Button
                   variant="outline"
                   className="h-auto min-h-11 w-full whitespace-normal"
-                  aria-label={`إزالة من المفضلة، المنتج غير المتاح رقم ${index + 1}`}
+                  aria-label={`إزالة من المفضلة، المنتج غير المتاح رقم ${formatNumber(index + 1)}`}
                   onClick={() => remove(id)}
                 >
                   إزالة من المفضلة

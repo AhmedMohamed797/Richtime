@@ -4,6 +4,7 @@ import { ProductImage } from "@/components/media/product-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { formatNumber, formatPercent } from "@/lib/numbers";
 import type { Slot, useProductGallery } from "./use-product-gallery";
 
 type GalleryEditor = ReturnType<typeof useProductGallery>;
@@ -19,7 +20,7 @@ const phases = {
 function Preview({ slot, index }: { slot: Slot; index: number }) {
   const image = useRef<HTMLImageElement>(null);
   const file = slot.upload?.preview ?? slot.local;
-  const alt = slot.alt || "صورة المنتج " + (index + 1);
+  const alt = slot.alt || "صورة المنتج " + formatNumber(index + 1);
   useEffect(() => {
     if (!file || !image.current) return;
     const url = URL.createObjectURL(file);
@@ -52,12 +53,13 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
         <CardTitle className="flex items-center justify-between gap-2 text-lg">
           صور المنتج{" "}
           <span className="text-sm text-muted-foreground">
-            {slots.length} من 6
+            <bdi dir="ltr">{formatNumber(slots.length)}</bdi> من{" "}
+            <bdi dir="ltr">{formatNumber(6)}</bdi>
           </span>
         </CardTitle>
         <p className="leading-relaxed text-muted-foreground">
-          اختر صور JPG أو PNG أو WebP حتى ١٥ ميجابايت للصورة. يبدأ الضغط والرفع
-          تلقائيًا. تُنظّف الصور غير المحفوظة بعد ٢٤ ساعة من آخر تحقق أو تجديد
+          اختر صور JPG أو PNG أو WebP حتى 15 ميجابايت للصورة. يبدأ الضغط والرفع
+          تلقائيًا. تُنظّف الصور غير المحفوظة بعد 24 ساعة من آخر تحقق أو تجديد
           للحماية أثناء فتح المحرّر.
         </p>
       </CardHeader>
@@ -94,7 +96,7 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
         >
           {slots.map((slot, index) => {
             const job = slot.upload;
-            const n = index + 1;
+            const n = formatNumber(index + 1);
             return (
               <li
                 key={slot.key}
@@ -106,7 +108,7 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="font-bold">
-                      الصورة {n}
+                      الصورة <bdi dir="ltr">{n}</bdi>
                       {slot.isPrimary ? " · الرئيسية" : ""}
                     </p>
                     {job ? (
@@ -121,7 +123,9 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
                         ) : (
                           <p>
                             {phases[job.phase]}{" "}
-                            {job.phase === "sending" && job.progress + "%"}
+                            {job.phase === "sending" && (
+                              <bdi dir="ltr">{formatPercent(job.progress)}</bdi>
+                            )}
                           </p>
                         )}
                         {job.phase === "sending" && (
@@ -167,7 +171,7 @@ export function ProductGallery({ editor }: { editor: GalleryEditor }) {
                 ) : (
                   <>
                     <label className="flex flex-col gap-2">
-                      وصف الصورة {n}
+                      وصف الصورة <bdi dir="ltr">{n}</bdi>
                       <Input
                         className="min-h-11"
                         value={slot.alt ?? ""}

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { directUpload, prepareImage } from "@/lib/image-upload";
+import { formatPercent } from "@/lib/numbers";
 import {
   initialFields,
   settingsData,
@@ -328,7 +329,8 @@ export function AdminSettingsPage() {
               </label>
               {uploading ? (
                 <p role="status" className="text-sm text-muted-foreground">
-                  جارٍ رفع الصورة والتحقق منها... {progress}%
+                  جارٍ رفع الصورة والتحقق منها...{" "}
+                  <bdi dir="ltr">{formatPercent(progress)}</bdi>
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">

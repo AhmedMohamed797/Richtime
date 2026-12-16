@@ -84,7 +84,7 @@ The approved light palette is unchanged. Use the deeper accent foreground on bei
 
 Cairo Variable is the primary font. Vite serves its WOFF2 files locally through Fontsource. The [SIL Open Font License](../public/licenses/cairo-ofl.txt) is included with the build. The shell uses a 4px spacing unit, a 10px base radius, a max content width of 80rem, and 16px, 24px, or 32px inline gutters as the viewport widens. It uses Tailwind's 40rem, 48rem, and 64rem breakpoints. Form controls have a visible border. Elevated controls such as the theme menu use a restrained shadow.
 
-Use logical inline start and end in CSS. Directional icons flip when their meaning depends on reading direction. Format prices with `formatEgp`, which uses `Intl.NumberFormat("ar-EG")` with EGP and receives integer piastres.
+Use logical inline start and end in CSS. Directional icons flip when their meaning depends on reading direction. Format displayed numbers with the centralized explicit-Latin (`numberingSystem: "latn"`) formatters: `formatNumber` and `formatPercent` in `src/lib/numbers.ts`, and `formatEgp` in `src/lib/currency.ts` (EGP, integer piastres). Preserve Arabic labels, EGP currency, Cairo and RTL; isolate mixed numeric values with `<bdi dir="ltr">` where needed (currency output keeps its Intl bidi marks), and keep Arabic digit input support. Do not change stored data, calculations, validation rules or backend contracts.
 
 ## Layout and components
 

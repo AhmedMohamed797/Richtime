@@ -285,7 +285,7 @@ export function ProductForm({
             <Field
               name="colors"
               title="الألوان"
-              hint="اكتب كل لون في سطر منفصل، حتى ٢٠ لونًا."
+              hint="اكتب كل لون في سطر منفصل، حتى 20 لونًا."
               error={errors.colors?.message}
             >
               <textarea
@@ -336,7 +336,7 @@ export function ProductForm({
                 oldPrice !== undefined &&
                 oldPrice > price && (
                   <p className="rounded-lg bg-secondary p-3 font-semibold">
-                    قيمة الخصم {formatEgp(oldPrice - price)}
+                    قيمة الخصم <bdi>{formatEgp(oldPrice - price)}</bdi>
                   </p>
                 )}
               <Field

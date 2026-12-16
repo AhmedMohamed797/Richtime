@@ -19,6 +19,7 @@ import { RelatedProducts } from "@/components/storefront/related-products";
 import { Button } from "@/components/ui/button";
 import { formatEgp } from "@/lib/currency";
 import { useDocumentMeta } from "@/lib/document-meta";
+import { formatNumber, formatPercent } from "@/lib/numbers";
 import { discountPercent } from "@/lib/product-commerce";
 import { buildProductInquiryText, buildWhatsappUrl } from "@/lib/whatsapp";
 import { useBackendAvailability } from "@/providers/backend-provider";
@@ -133,7 +134,9 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
                 </del>
               )}
             {discount !== undefined && discount > 0 ? (
-              <span className="store-badge">خصم {discount}%</span>
+              <span className="store-badge">
+                خصم <bdi dir="ltr">{formatPercent(discount)}</bdi>
+              </span>
             ) : product.isOffer ? (
               <span className="rounded-md bg-brand px-2 py-1 text-sm font-bold text-primary-foreground">
                 عرض
@@ -145,7 +148,7 @@ function ProductDetailsContent({ slug }: ProductDetailsBoundaryProps) {
           >
             {product.available ? "متوفر" : "غير متوفر"}{" "}
             <span className="text-sm font-medium text-muted-foreground">
-              — المتبقي: {product.stock}
+              — المتبقي: <bdi dir="ltr">{formatNumber(product.stock)}</bdi>
             </span>
           </p>
         </section>

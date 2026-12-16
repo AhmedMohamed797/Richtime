@@ -43,7 +43,7 @@ export class SettingsIssue extends Error {
 // Runs the exact server validators client-side so invalid input never sends.
 export function settingsData(fields: SettingsFields) {
   if (fields.socialLinks.length > 20)
-    throw new SettingsIssue("يمكن إضافة ٢٠ رابطًا اجتماعيًا كحد أقصى.");
+    throw new SettingsIssue("يمكن إضافة 20 رابطًا اجتماعيًا كحد أقصى.");
   return {
     bannerTitle: optionalText(fields.bannerTitle, "bannerTitle", 150),
     phone: phone(fields.phone, "phone"),
@@ -69,17 +69,17 @@ export function settingsIssue(error: unknown): string {
   if (code === "INVALID_EMAIL") return "أدخل بريدًا إلكترونيًا صالحًا.";
   if (code === "INVALID_PHONE")
     return parsed?.field === "whatsappNumber"
-      ? "أدخل رقم واتساب صالحًا من ٧ إلى ١٥ رقمًا."
-      : "أدخل رقم هاتف صالحًا من ٧ إلى ١٥ رقمًا.";
+      ? "أدخل رقم واتساب صالحًا من 7 إلى 15 رقمًا."
+      : "أدخل رقم هاتف صالحًا من 7 إلى 15 رقمًا.";
   if (code === "INVALID_URL")
     return "استخدم رابط HTTPS صالحًا للروابط الاجتماعية.";
   if (code === "TEXT_LENGTH")
     return parsed?.field === "bannerTitle"
-      ? "عنوان البنر بحد أقصى ١٥٠ حرفًا."
+      ? "عنوان البنر بحد أقصى 150 حرفًا."
       : parsed?.field === "label"
-        ? "اسم الرابط الاجتماعي من حرف إلى ٨٠ حرفًا."
+        ? "اسم الرابط الاجتماعي من حرف إلى 80 حرفًا."
         : "قيمة تجاوزت الحد المسموح.";
-  if (code === "LINK_LIMIT") return "يمكن إضافة ٢٠ رابطًا اجتماعيًا كحد أقصى.";
+  if (code === "LINK_LIMIT") return "يمكن إضافة 20 رابطًا اجتماعيًا كحد أقصى.";
   if (
     code === "UNAUTHORIZED_ADMIN" ||
     code === "UNAUTHENTICATED" ||

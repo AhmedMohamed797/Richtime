@@ -2,11 +2,21 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { adminNavItems } from "../src/components/admin/admin-navigation";
 import { formatEgp } from "../src/lib/currency";
+import { formatNumber, formatPercent } from "../src/lib/numbers";
 
-test("formats piastres as exact Egyptian pounds in Arabic", () => {
-  expect(formatEgp(12_345)).toContain("١٢٣٫٤٥");
+test("formats piastres as exact Egyptian pounds with Latin digits", () => {
+  expect(formatEgp(12_345)).toContain("123.45");
   expect(formatEgp(12_345)).toContain("ج.م.");
-  expect(formatEgp(Number.MAX_SAFE_INTEGER)).toContain("٩٠٬٠٧١٬٩٩٢٬٥٤٧٬٤٠٩٫٩١");
+  expect(formatEgp(Number.MAX_SAFE_INTEGER)).toContain("90,071,992,547,409.91");
+  expect(formatNumber(1234)).toBe("1,234");
+  expect(formatNumber(0)).toBe("0");
+  expect(formatPercent(20)).toBe("20%");
+  for (const output of [
+    formatEgp(12_345),
+    formatNumber(1234),
+    formatPercent(20),
+  ])
+    expect(output).not.toMatch(/[٠-٩۰-۹]/);
 });
 
 test("renders the Arabic admin login and redirects anonymous protection safely", async ({
