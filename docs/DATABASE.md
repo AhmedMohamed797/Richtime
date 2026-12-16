@@ -57,7 +57,8 @@ Search normalization preserves display names separately. NFC, Arabic vowel marks
 | catalogReadState      | by_creation_time (built-in) | read at most two control rows; absence or ambiguity closes all catalog reads                                    |
 | mediaAssets           | by_public_id                | unique lookup of a server public ID; uniqueness is checked by application lookup before issue                   |
 | mediaAssets           | by_ticket                   | ticket ID lookup for consume-once finalization                                                                  |
-| mediaAssets           | by_owner_status             | bounded pending/rate-limit and lifecycle scans by owner                                                         |
+| mediaAssets           | by_owner_status             | bounded pending and lifecycle scans by owner                                                                    |
+| mediaAssets           | by_owner_created            | count all issued tickets per owner in the sliding window, regardless of subsequent status                       |
 | mediaAssets           | by_status_cleanup           | bounded expiry and failed reconciliation scans                                                                  |
 | mediaDeletionRequests | by_asset                    | idempotent deletion request lookup by asset                                                                     |
 | mediaDeletionRequests | by_status_retry             | bounded pending retry scans                                                                                     |

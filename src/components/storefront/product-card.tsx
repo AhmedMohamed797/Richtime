@@ -5,8 +5,9 @@ import { FavoriteToggle } from "@/components/storefront/favorite-toggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEgp } from "@/lib/currency";
+import { formatPercent } from "@/lib/numbers";
 import type { PublicProductCard } from "@/lib/pagination";
-import { discountPercent } from "@/lib/product-commerce";
+import { discountPercent } from "@/lib/discount";
 
 export const productGridClass =
   "grid auto-rows-fr grid-cols-1 gap-3 min-[320px]:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5";
@@ -25,11 +26,13 @@ export function ProductCard({
   const Heading = headingLevel;
   const discount = discountPercent(product.price, product.oldPrice);
   const promotion =
-    discount && discount > 0
-      ? `خصم ${discount}%`
-      : product.isOffer
-        ? "عرض"
-        : null;
+    discount && discount > 0 ? (
+      <>
+        خصم <bdi dir="ltr">{formatPercent(discount)}</bdi>
+      </>
+    ) : product.isOffer ? (
+      "عرض"
+    ) : null;
   const alt = product.imageAlt?.trim() || product.name;
 
   return (
@@ -48,7 +51,6 @@ export function ProductCard({
               alt={alt}
               aspectRatio="1 / 1"
               priority={priority}
-              sizes="(max-width: 319px) 100vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, (max-width: 1439px) 20vw, 264px"
               className="w-full rounded-none border-0"
             />
             {promotion && (

@@ -4,7 +4,7 @@ import { NavLink } from "react-router";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Container } from "@/components/shared/container";
-import { HeaderSearchBox } from "@/pages/search-page";
+import { HeaderSearchBox } from "@/components/storefront/header-search-box";
 
 export function SiteHeader() {
   return (

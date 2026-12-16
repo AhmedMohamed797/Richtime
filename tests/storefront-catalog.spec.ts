@@ -20,6 +20,39 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("home loading resolves to empty, staggered sparse and populated results", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const target of ["empty", "sparse", "ready"]) {
+    await page.goto("/?loading");
+    const loading = page.locator(".home-loading");
+    await expect(loading).toHaveCount(2);
+    await expect(loading.first()).toBeVisible();
+    await expect(page.getByText("جارٍ تحميل إعدادات الموقع")).toBeVisible();
+    if (target === "sparse") {
+      await page.getByRole("button", { name: "latest-pending" }).click();
+      await expect(page.getByText("لا توجد عروض حاليًا")).toBeVisible();
+      await expect(
+        page.getByRole("status", { name: "جارٍ تحميل المنتجات" }),
+      ).toBeVisible();
+    }
+    await page.getByRole("button", { name: target }).click();
+    await expect(loading).toHaveCount(0);
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "أحدث المنتجات" }),
+    ).toBeVisible();
+    if (target === "empty") {
+      await expect(page.getByText("لا توجد منتجات منشورة")).toBeVisible();
+    } else {
+      await expect(
+        page.getByLabel("أحدث المنتجات").locator("article"),
+      ).toHaveCount(target === "sparse" ? 1 : 4);
+    }
+  }
+});
+
 for (const [width, colorScheme] of [
   [360, "dark"],
   [1440, "light"],

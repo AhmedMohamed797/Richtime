@@ -80,6 +80,49 @@ export default defineSchema({
     digest: v.string(),
   }).index("by_product", ["productId"]),
   catalogReadState: readStateTable,
+  catalogStats: defineTable({
+    key: v.literal("catalog"),
+    status: v.union(
+      v.literal("ready"),
+      v.literal("stale"),
+      v.literal("rebuilding"),
+    ),
+    revision: v.number(),
+    totalProducts: v.number(),
+    publishedProducts: v.number(),
+    outOfStockProducts: v.number(),
+    activeOffers: v.number(),
+    updatedAt: v.number(),
+  }),
+  categoryStats: defineTable({
+    categoryId: v.id("categories"),
+    totalProducts: v.number(),
+    publishedProducts: v.number(),
+    publishedOffers: v.number(),
+    updatedAt: v.number(),
+  }).index("by_category", ["categoryId"]),
+  catalogStatsTask: defineTable({
+    key: v.literal("stats"),
+    mode: v.union(v.literal("rebuild"), v.literal("verify")),
+    cursor: v.union(v.null(), v.string()),
+    startRevision: v.number(),
+    processed: v.number(),
+    totals: v.object({
+      totalProducts: v.number(),
+      publishedProducts: v.number(),
+      outOfStockProducts: v.number(),
+      activeOffers: v.number(),
+    }),
+    categories: v.array(
+      v.object({
+        categoryId: v.id("categories"),
+        totalProducts: v.number(),
+        publishedProducts: v.number(),
+        publishedOffers: v.number(),
+      }),
+    ),
+    updatedAt: v.number(),
+  }),
   mediaAssets: defineTable({
     ticketId: v.string(),
     publicId: v.string(),
@@ -136,6 +179,7 @@ export default defineSchema({
     .index("by_reference", ["referenceType", "referenceId"])
     .index("by_ticket", ["ticketId"])
     .index("by_owner_status", ["ownerUserId", "status", "createdAt"])
+    .index("by_owner_created", ["ownerUserId", "createdAt"])
     .index("by_status_cleanup", ["status", "authorizationExpiresAt"])
     .index("by_status_retry", ["status", "retryAt", "createdAt"]),
   mediaDeletionRequests: defineTable({

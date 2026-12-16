@@ -46,6 +46,7 @@ export type PaginatedProductGridProps<Query extends StorefrontProductQuery> = {
   priorityCount?: number;
   ariaLabel?: string;
   pageSize?: number;
+  loadingFallback?: ReactNode;
 };
 
 type ErrorBoundaryProps = {
@@ -130,6 +131,7 @@ function ConnectedPaginatedGrid<Query extends PaginatedQueryReference>({
   priorityCount = 0,
   ariaLabel = "قائمة المنتجات",
   pageSize = STOREFRONT_PAGE_SIZE,
+  loadingFallback,
 }: {
   query: Query;
   args: PaginatedQueryArgs<Query>;
@@ -140,6 +142,7 @@ function ConnectedPaginatedGrid<Query extends PaginatedQueryReference>({
   priorityCount?: number;
   ariaLabel?: string;
   pageSize?: number;
+  loadingFallback?: ReactNode;
 }) {
   const safePageSize = Math.min(40, Math.max(1, Math.trunc(pageSize)));
   const { results, status, loadMore } = usePaginatedQuery(query, args, {
@@ -168,6 +171,7 @@ function ConnectedPaginatedGrid<Query extends PaginatedQueryReference>({
   });
 
   if (view === "loading-initial") {
+    if (loadingFallback !== undefined) return loadingFallback;
     return (
       <div role="status" aria-label="جارٍ تحميل المنتجات">
         <span className="sr-only">جارٍ تحميل المنتجات</span>
@@ -287,6 +291,7 @@ export function PaginatedProductGrid<Query extends StorefrontProductQuery>({
   priorityCount = 0,
   ariaLabel,
   pageSize = STOREFRONT_PAGE_SIZE,
+  loadingFallback,
 }: PaginatedProductGridProps<Query>) {
   const backendAvailable = useBackendAvailability();
 
@@ -318,6 +323,7 @@ export function PaginatedProductGrid<Query extends StorefrontProductQuery>({
           priorityCount={priorityCount}
           ariaLabel={ariaLabel}
           pageSize={pageSize}
+          loadingFallback={loadingFallback}
         />
       )}
     </PaginationErrorBoundary>

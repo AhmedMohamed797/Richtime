@@ -1,6 +1,7 @@
-const egyptianPound = new Intl.NumberFormat("ar-EG", {
+const egyptianPound = new Intl.NumberFormat("ar-EG-u-nu-latn", {
   style: "currency",
   currency: "EGP",
+  numberingSystem: "latn",
 });
 
 export function formatEgp(priceMinor: number) {

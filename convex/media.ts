@@ -8,9 +8,9 @@ import { requireAdmin } from "./authz";
 import { signCloudinaryUpload } from "./mediaCrypto";
 import {
   canAttachMediaAsset,
+  canFinalizeMediaTicket,
+  canRetryProviderLookup,
   verifyCloudinaryAsset,
-  canReconcileExpiredProviderAsset,
-  canRecheckVerifiedProviderAsset,
 } from "./mediaVerification";
 
 const ASSET_LIMIT_BYTES = 500 * 1024;
@@ -59,11 +59,10 @@ export const authorizeUpload = mutation({
     const bucketStart = now - 10 * 60 * 1000;
     const recent = await ctx.db
       .query("mediaAssets")
-      .withIndex("by_owner_status", (q) =>
-        q.eq("ownerUserId", admin.userId).eq("status", "pending"),
+      .withIndex("by_owner_created", (q) =>
+        q.eq("ownerUserId", admin.userId).gte("createdAt", bucketStart),
       )
-      .filter((q) => q.gte(q.field("createdAt"), bucketStart))
-      .take(11);
+      .take(10);
     if (recent.length >= 10)
       throw new ConvexError({ code: "MEDIA_RATE_LIMIT" });
     const active = await ctx.db
@@ -103,7 +102,7 @@ export const authorizeUpload = mutation({
       updatedAt: now,
     });
     // A browser can disappear before receiving the ticket or finalizing a file.
-    if (args.assetType === "product")
+    if (args.assetType !== "banner")
       await ctx.scheduler.runAfter(
         UPLOAD_GRACE_MS,
         internal.media.cleanupProductUpload,
@@ -154,36 +153,23 @@ export const beginFinalization = internalMutation({
     if (asset.ownerUserId !== admin.userId)
       throw new ConvexError({ code: "UNAUTHORIZED_ADMIN" });
     const config = requireCloudinaryConfig();
-    const publicIdMatches = asset.publicId === args.publicId;
-    const canRetryProviderLookup = canReconcileExpiredProviderAsset(
+    const error = canFinalizeMediaTicket(
       asset.status,
-      asset.lastErrorCode,
-      publicIdMatches,
-      true,
+      args.publicId,
+      asset.publicId,
+      asset.authorizationExpiresAt,
+      Date.now(),
     );
-    const canRecheckVerifiedAsset = canRecheckVerifiedProviderAsset(
-      asset.status,
-      publicIdMatches,
-      true,
-      Boolean(asset.providerAssetId),
-      asset.cloudName === config.cloudName,
-      asset.environment === config.uploadFolder,
-      asset.publicId.startsWith(`${config.uploadFolder}/`),
-    );
-    if (
-      asset.status !== "pending" &&
-      !canRetryProviderLookup &&
-      !canRecheckVerifiedAsset
-    )
+    if (error) throw new ConvexError({ code: error });
+    if (asset.consumedAt !== undefined)
       throw new ConvexError({ code: "MEDIA_TICKET_CONSUMED" });
-    if (!publicIdMatches)
-      throw new ConvexError({ code: "MEDIA_PUBLIC_ID_MISMATCH" });
     if (
-      Date.now() > asset.authorizationExpiresAt &&
-      !canRetryProviderLookup &&
-      !canRecheckVerifiedAsset
+      asset.cloudName !== config.cloudName ||
+      asset.environment !== config.uploadFolder ||
+      asset.folder !== config.uploadFolder ||
+      asset.publicId !== config.uploadFolder + "/" + asset._id
     )
-      throw new ConvexError({ code: "MEDIA_TICKET_EXPIRED" });
+      throw new ConvexError({ code: "MEDIA_PUBLIC_ID_MISMATCH" });
     await ctx.db.patch(asset._id, {
       status: "verifying",
       consumedAt: Date.now(),
@@ -192,12 +178,6 @@ export const beginFinalization = internalMutation({
     });
     return {
       publicId: asset.publicId,
-      legacyPublicId:
-        asset.status === "failed" &&
-        (asset.lastErrorCode === "MEDIA_PROVIDER_NOT_FOUND" ||
-          asset.lastErrorCode === "MEDIA_PROVIDER_TIMEOUT")
-          ? `${asset.folder}/${asset.publicId}`
-          : undefined,
       folder: asset.folder,
       cloudName: config.cloudName,
       apiKey: config.apiKey,
@@ -227,6 +207,16 @@ export const completeFinalization = internalMutation({
       throw new ConvexError({ code: "MEDIA_ASSET_NOT_FOUND" });
     if (asset.status !== "verifying")
       throw new ConvexError({ code: "MEDIA_FINALIZATION_STATE" });
+    if (
+      Date.now() >= asset.authorizationExpiresAt ||
+      args.providerPublicId !== asset.publicId
+    ) {
+      await ctx.db.patch(asset._id, {
+        status: "expired",
+        updatedAt: Date.now(),
+      });
+      return false;
+    }
     await ctx.db.patch(asset._id, {
       status: "verified",
       publicId: args.providerPublicId,
@@ -239,6 +229,7 @@ export const completeFinalization = internalMutation({
       secureUrl: args.secureUrl,
       updatedAt: Date.now(),
     });
+    return true;
   },
 });
 
@@ -279,6 +270,14 @@ export const reconcileAssetContext = internalQuery({
     const asset = await ctx.db.get("mediaAssets", args.assetId);
     if (!asset) return null;
     const config = requireCloudinaryConfig();
+    if (
+      !canRetryProviderLookup(asset, Date.now()) ||
+      asset.cloudName !== config.cloudName ||
+      asset.environment !== config.uploadFolder ||
+      asset.folder !== config.uploadFolder ||
+      asset.publicId !== config.uploadFolder + "/" + asset._id
+    )
+      return null;
     return {
       publicId: asset.publicId,
       folder: asset.folder,
@@ -303,9 +302,15 @@ export const completeReconciliation = internalMutation({
     secureUrl: v.string(),
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    const admin = await requireAdmin(ctx);
     const asset = await ctx.db.get("mediaAssets", args.assetId);
-    if (!asset || asset.status !== "failed") return;
+    if (
+      !asset ||
+      asset.ownerUserId !== admin.userId ||
+      asset.publicId !== args.providerPublicId ||
+      !canRetryProviderLookup(asset, Date.now())
+    )
+      return;
     await ctx.db.patch(asset._id, {
       status: "verified",
       publicId: args.providerPublicId,
@@ -362,11 +367,15 @@ export async function productReferences(
     .take(7);
 }
 
-function verifiedImage(asset: Doc<"mediaAssets">, owner: Id<"users">) {
+export function verifiedImage(
+  asset: Doc<"mediaAssets">,
+  owner: Id<"users">,
+  type: "product" | "category" = "product",
+) {
   const config = requireCloudinaryConfig();
   if (
     asset.ownerUserId !== owner ||
-    asset.assetType !== "product" ||
+    asset.assetType !== type ||
     asset.cloudName !== config.cloudName ||
     asset.environment !== config.uploadFolder ||
     asset.folder !== config.uploadFolder ||
@@ -520,8 +529,13 @@ export const reserveAttachment = mutation({
     if (
       !asset ||
       asset.ownerUserId !== admin.userId ||
-      args.referenceType === "product" ||
-      asset.assetType === "product" ||
+      args.referenceType !== "settings" ||
+      args.referenceId !== "site" ||
+      asset.assetType !== "banner" ||
+      !asset.providerAssetId ||
+      !asset.providerVersion ||
+      asset.referenceType !== undefined ||
+      asset.referenceId !== undefined ||
       !canAttachMediaAsset(asset.status, asset.referenceCount)
     )
       throw new ConvexError({ code: "MEDIA_ASSET_NOT_ATTACHABLE" });
@@ -543,7 +557,10 @@ export const releaseAttachment = mutation({
     const asset = await ctx.db.get("mediaAssets", args.assetId);
     if (!asset || asset.ownerUserId !== admin.userId)
       throw new ConvexError({ code: "MEDIA_ASSET_NOT_FOUND" });
-    if (asset.referenceType === "product" || asset.assetType === "product")
+    if (
+      asset.assetType !== "banner" ||
+      (asset.referenceType !== undefined && asset.referenceType !== "settings")
+    )
       throw new ConvexError({ code: "MEDIA_ASSET_REFERENCED" });
     if (asset.assetType === "banner") {
       const settings = await ctx.db
@@ -589,7 +606,8 @@ export const requestDeletion = mutation({
       asset.status === "attached" ||
       asset.referenceCount !== 0 ||
       asset.referenceId !== undefined ||
-      asset.referenceType !== undefined
+      asset.referenceType !== undefined ||
+      (await hasDisplayReference(ctx.db, asset))
     )
       throw new ConvexError({ code: "MEDIA_ASSET_REFERENCED" });
     if (asset.status === "deleting")
@@ -600,13 +618,17 @@ export const requestDeletion = mutation({
   },
 });
 
-async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
+export async function enqueueDeletion(
+  ctx: Pick<MutationCtx, "db" | "scheduler">,
+  asset: Doc<"mediaAssets">,
+) {
   const existing = await ctx.db
     .query("mediaDeletionRequests")
     .withIndex("by_asset", (q) => q.eq("assetId", asset._id))
     .take(2);
   if (existing.length > 0) return { assetId: asset._id, duplicate: true };
   const now = Date.now();
+  const due = Math.max(now, asset.signatureExpiresAt + 1);
   const requestId = await ctx.db.insert("mediaDeletionRequests", {
     assetId: asset._id,
     publicId: asset.publicId,
@@ -615,7 +637,7 @@ async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
     status: "pending",
     requestedBy: asset.ownerUserId,
     retryCount: 0,
-    retryAt: now,
+    retryAt: due,
     createdAt: now,
     updatedAt: now,
   });
@@ -626,7 +648,7 @@ async function enqueueDeletion(ctx: MutationCtx, asset: Doc<"mediaAssets">) {
     referenceId: undefined,
     updatedAt: now,
   });
-  await ctx.scheduler.runAfter(0, internal.mediaNode.processDeletionRequests, {
+  await ctx.scheduler.runAt(due, internal.mediaNode.processDeletionRequests, {
     requestId,
   });
   return { assetId: asset._id, duplicate: false };
@@ -671,7 +693,7 @@ export const cleanupProductUpload = internalMutation({
     const now = Date.now();
     if (
       !asset ||
-      asset.assetType !== "product" ||
+      (asset.assetType !== "product" && asset.assetType !== "category") ||
       asset.ticketId !== assetId ||
       asset.publicId !== asset.folder + "/" + assetId ||
       asset.referenceCount !== 0 ||
@@ -808,6 +830,54 @@ export const listDeletionRequests = internalQuery({
   },
 });
 
+function pointsTo(
+  image: Doc<"categories">["image"],
+  asset: Doc<"mediaAssets">,
+) {
+  return (
+    !!image &&
+    (image.publicId === asset.publicId ||
+      (!!asset.secureUrl &&
+        (image.secureUrl === asset.secureUrl ||
+          image.thumbnailUrl === asset.secureUrl)))
+  );
+}
+
+async function hasDisplayReference(
+  db: DatabaseReader,
+  asset: Doc<"mediaAssets">,
+) {
+  const categories = await db.query("categories").take(101);
+  const settings = await db.query("siteSettings").take(2);
+  return (
+    categories.length > 100 ||
+    settings.length > 1 ||
+    categories.some((c) => pointsTo(c.image, asset)) ||
+    settings.some((s) => pointsTo(s.bannerImage, asset))
+  );
+}
+
+// Embedded legacy product images have no reverse index. Walk bounded pages
+// only in the deletion worker, while new attachments are blocked by status.
+export const productReferencePage = internalQuery({
+  args: { assetId: v.id("mediaAssets"), cursor: v.union(v.null(), v.string()) },
+  handler: async ({ db }, { assetId, cursor }) => {
+    const asset = await db.get("mediaAssets", assetId);
+    if (!asset || asset.status !== "deleting")
+      return { blocked: true, cursor: null };
+    const page = await db.query("products").paginate({
+      cursor,
+      numItems: 64,
+      maximumRowsRead: 64,
+      maximumBytesRead: 512 * 1024,
+    });
+    return {
+      blocked: page.page.some((p) => p.images.some((i) => pointsTo(i, asset))),
+      cursor: page.isDone ? null : page.continueCursor,
+    };
+  },
+});
+
 async function safeDeletion(
   { db }: { db: DatabaseReader },
   request: Doc<"mediaDeletionRequests">,
@@ -818,6 +888,12 @@ async function safeDeletion(
     request.status === "pending" &&
     (request.retryAt ?? 0) <= Date.now() &&
     asset?.status === "deleting" &&
+    Date.now() > asset.signatureExpiresAt &&
+    !!asset.providerAssetId?.trim() &&
+    Number.isSafeInteger(asset.providerVersion) &&
+    (asset.providerVersion ?? 0) > 0 &&
+    asset.folder === config.uploadFolder &&
+    !(await hasDisplayReference(db, asset)) &&
     asset.referenceCount === 0 &&
     !asset.referenceId &&
     !asset.referenceType &&
@@ -846,10 +922,19 @@ export const canProcessDeletion = internalQuery({
 });
 
 export const deletionProviderContext = internalQuery({
-  args: {},
-  handler: async () => {
+  args: { id: v.id("mediaDeletionRequests") },
+  handler: async (ctx, { id }) => {
+    const request = await ctx.db.get("mediaDeletionRequests", id);
+    if (!request || !(await safeDeletion(ctx, request))) return null;
+    const asset = await ctx.db.get("mediaAssets", request.assetId);
+    if (!asset?.providerAssetId || !asset.providerVersion) return null;
     const config = requireCloudinaryConfig();
-    return { apiKey: config.apiKey, apiSecret: config.apiSecret };
+    return {
+      apiKey: config.apiKey,
+      apiSecret: config.apiSecret,
+      assetId: asset.providerAssetId,
+      version: asset.providerVersion,
+    };
   },
 });
 

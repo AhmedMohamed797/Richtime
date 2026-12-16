@@ -10,6 +10,7 @@ import {
 } from "./publicRead";
 import { requireAdmin } from "./authz";
 import { categoryFields } from "./fields";
+import { publicCategoryImage } from "./categoryMedia";
 import { protectedCatalogMutation } from "./catalogDomain";
 import { deleteCategoryDomain, saveCategoryDomain } from "./catalog";
 import {
@@ -40,7 +41,7 @@ export const getBySlug = query({
       ? {
           ...categoryDTO(c),
           description: c.description,
-          imageUrl: c.image?.secureUrl,
+          imageUrl: await publicCategoryImage(ctx.db, c),
         }
       : null;
   },
@@ -111,14 +112,27 @@ export const initializeApproved = protectedCatalogMutation({
 export const saveAdmin = protectedCatalogMutation({
   args: {
     id: v.id("categories"),
-    data: v.object(categoryFields),
+    data: v.object({
+      name: categoryFields.name,
+      description: categoryFields.description,
+      icon: categoryFields.icon,
+      isActive: categoryFields.isActive,
+      sortOrder: categoryFields.sortOrder,
+    }),
+    imageAssetId: v.optional(v.union(v.id("mediaAssets"), v.null())),
   },
-  handler: async (ctx, { id, data }) => saveCategoryDomain(ctx, { id, data }),
+  handler: async (ctx, { id, data, imageAssetId }, _media, owner) => {
+    const image = await ctx.write.categoryImage(owner, id, imageAssetId);
+    return saveCategoryDomain(ctx, { id, data: { ...data, image } });
+  },
 });
 
 export const deleteAdmin = protectedCatalogMutation({
   args: { id: v.id("categories") },
-  handler: async (ctx, { id }) => deleteCategoryDomain(ctx, { id }),
+  handler: async (ctx, { id }, _media, owner) => {
+    await ctx.write.categoryImage(owner, id, null);
+    return deleteCategoryDomain(ctx, { id });
+  },
 });
 
 export const reorderAdmin = protectedCatalogMutation({

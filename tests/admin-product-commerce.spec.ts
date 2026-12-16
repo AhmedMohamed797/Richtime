@@ -83,7 +83,7 @@ for (const [width, colorScheme] of [
     await expect(row.getByText("غير متوفر", { exact: true })).toBeVisible();
     await expect(row.locator("[data-discount]")).toHaveCount(0);
     await expect(row.getByText("عرض", { exact: true })).toHaveCount(0);
-    await expect(row.getByText(/١٠٫٠٠/u)).toBeVisible();
+    await expect(row.getByText(/10\.00/u)).toBeVisible();
 
     await page.evaluate(() => {
       document.body.dataset.staleCommerce = "1";
@@ -100,7 +100,7 @@ for (const [width, colorScheme] of [
     expect(await page.evaluate(() => document.body.dataset.commerceCalls)).toBe(
       "2",
     );
-    await expect(row.getByText(/٢٠٫٠٠/u)).toBeVisible();
+    await expect(row.getByText(/20\.00/u)).toBeVisible();
 
     await editor.getByRole("button", { name: "إغلاق" }).click();
     await expect(editor).toHaveCount(0);

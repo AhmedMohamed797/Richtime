@@ -131,7 +131,7 @@ Use a native browser canvas pipeline without a new package:
 2. Apply EXIF orientation from browser image decoding before writing. Strip EXIF/GPS and metadata by re-encoding, not by copying the source bytes.
 3. Decode locally and normalize the largest side to 1,600–2,000 px for detail images. Use 1,600 px for the first implementation unless owner-reviewed product imagery requires more detail.
 4. Prefer WebP output for photographic and non-transparent images. Use PNG when the alpha channel is meaningful. JPEG is an input fallback and also an output fallback for browsers that cannot encode WebP.
-5. Start with WebP quality 0.82–0.88 and JPEG quality 0.82–0.88. Do not reduce dimensions or quality until the maximum source is also reasonable. Keep output under roughly 500 KB, with 250 KB as the preferred target.
+5. Encode WebP, JPEG and PNG candidates at quality 0.86 (WebP preferred for opaque images; PNG when the alpha channel is meaningful; JPEG fallback for opaque images when WebP is unavailable). Prefer the smallest candidate at or below the 250 KiB preferred target; otherwise the smallest candidate at or below the 500 KiB hard cap; if every candidate exceeds the cap, the staged downscale fallback re-encodes at smaller dimensions until compliant. Do not reduce dimensions or quality outside this fallback. Keep output under 500 KB, with 250 KB as the preferred target.
 6. If a browser cannot encode WebP, fall back to JPEG or PNG according to transparency. Preserve transparency for PNG. Never silently convert transparency to a black/unknown background.
 7. Reject/ask for replacement if width or height exceeds source-dimension limits, after decompression, or if the decoded dimensions do not match a legitimate image.
 8. Show local preview and indicate the compressed bytes only after successful encoding. Retain one clear retry action.
@@ -178,7 +178,16 @@ The finalization mutation must verify:
 - no asset with an existing product reference is replaced or deleted accidentally;
 - the asset belongs to the chosen Cloudinary environment/account.
 
-Where Cloudinary exposes a response signature, the server compares it with the server-side HMAC before any product write. A client-only URL or ID is not sufficient. The provider response should be re-fetched by trusted server API metadata before persistence, with bounded retries.
+Finalization uses an authenticated server lookup for the expected ID. Browser response data alone cannot establish ownership.
+
+## 10.6B security controls
+
+- `media.authorizeUpload` uses the new `by_owner_created` index to count up to ten tickets issued in the previous ten minutes across all statuses, in the issuance transaction. The independent twelve-pending cap remains. Abandonment and successful uploads do not reset the window. This can slow rapid manual entry. Verify index availability before rollout.
+- Only a fresh owned pending ticket in the current namespace can begin finalization. The ten-minute deadline applies at both consumption and completion. Internal lookup recovery is restricted to transient failures on consumed, unexpired tickets with matching identity. Do not replay finalization for failed or verified uploads. Reconcile legacy IDs manually.
+- [Cloudinary signatures](https://cloudinary.com/documentation/authentication_signatures) can still authorize provider uploads for one hour and do not bind the uploaded bytes or resource type. Unique IDs and disabled overwrite reduce replay impact. Never destroy during that hour. A late file cannot become an attachment through an expired ticket. Quarantine unmatched assets for owner review, including unexpected resource types and failed or interrupted verification.
+- `categories.saveAdmin` accepts an optional top-level `imageAssetId`. Omission keeps the current image, null removes it and a verified owned category asset supplies all new metadata. Assignments, replacements, removals and category deletion update the ledger transactionally. Membership comes from up to 100 category rows including hidden ones. The ledger counts every member and points to one remaining member. Reject overflow, inconsistent counts, invalid replacement targets and pending deletion. Legacy mismatches need reconciliation. Generic reservation/release is restricted to settings banners. Settings cannot introduce a raw banner URL.
+- Last-reference cleanup waits through signature expiry. Check owner, namespace, uniqueness, status, reference count, live categories and settings. To detect stale embedded product references, the worker also checks up to 128 pages of 64 products with a 512 KiB page budget. Block on incomplete traversal. At 5,000 products this can add about 79 queries per deletion before retries, potentially more with large rows. Measure Free usage before enabling substantial cleanup. Ordinary catalog reads do not perform this scan.
+- Re-fetch provider metadata, require the same image/upload public ID, immutable asset ID and version, recheck local eligibility, then request [destruction by asset ID](https://cloudinary.com/documentation/image_upload_api_reference#destroy_by_asset_id). Only an explicit successful result completes the request. Missing identity, 404, mismatches and ambiguous results fail closed. Inspect failed requests after three attempts. Never force a public-ID fallback. There is no atomic transaction between provider lookup and destruction. Prevent out-of-band changes and suspend cleanup during restoration.
 
 ## Replacement and deletion
 
@@ -218,7 +227,7 @@ Phase 06.2 API contracts:
 - `media.authorizeUpload` is a protected mutation. It returns the
   server-generated public ID, cloud name, API key, timestamp, signature,
   folder, endpoint and application expiry. It never returns the API secret.
-- `media.finalizeUpload` is a protected action. It consumes the ticket,
+- `mediaNode.finalizeUpload` is a protected action. It consumes the ticket,
   re-fetches provider metadata and returns only the Convex asset ID and
   verified status after all metadata checks pass.
 - `media.reserveAttachment`, `releaseAttachment`, `requestDeletion` and
@@ -257,12 +266,7 @@ The live FormData previously combined a server public ID containing
 folder public ID. It is corrected by sending the folder separately and only the
 ticket suffix as `public_id`.
 
-The provider Admin API lookup accepts segmented public-ID paths and reconciles
-an exact legacy doubled public ID only when it is derived from the owned failed
-ticket and namespace. `asset_folder` is the authoritative folder metadata in
-Admin API responses; `folder` may be null. The canonical and legacy public IDs
-must still match, and cloud, resource, format, size, dimensions and secure URL
-checks remain mandatory.
+The earlier legacy doubled-folder retry was retired in 10.6B. Current finalization uses only the exact issued public ID. Provider metadata uses `asset_folder` when present and otherwise `folder`.
 
 Scheduled cleanup must be bounded, account-scoped, and reference-aware. It must not scan unbounded Convex tables or delete assets solely from uncorrelated Cloudinary timeouts.
 
@@ -373,10 +377,24 @@ quality silently. The five-sample mean is approximately 45.9 KiB and the
 median is approximately 15.7 KiB. These synthetic Edge measurements are
 non-representative examples, not real catalog averages.
 
+## 10.3B local fixture measurement (zero-additional-credit)
+
+Measured through the browser pipeline (`prepareImage`) against representative synthetic local fixtures. Nothing was uploaded, no Cloudinary transformation or derivative was created, and these fixtures are planning inputs only — not real catalog averages:
+
+| Fixture                    | Input           | Output    | Smaller | Format |
+| -------------------------- | --------------- | --------- | ------- | ------ |
+| Photograph 1800×1200       | JPEG, 478,896 B | 130,826 B | 72.7%   | WebP   |
+| Detailed texture 2000×1000 | PNG, 175,617 B  | 67,211 B  | 61.8%   | PNG    |
+| Text 1600×900              | PNG, 53,472 B   | 14,270 B  | 73.2%   | WebP   |
+| Transparency 1000×1400     | PNG, 52,511 B   | 16,084 B  | 69.4%   | WebP   |
+| Portrait 600×1800          | JPEG, 46,128 B  | 6,688 B   | 85.5%   | WebP   |
+
+All outputs are at or below the 250 KiB preferred target and the 500 KiB hard cap; the decoded long edge stays at 1,600 px and EXIF orientation is normalized with metadata stripped. The previously unreachable staged downscale fallback now runs when every candidate exceeds 500 KiB. Loading behavior was verified by DOM checks: the home banner is the only eager/high image on home (listing grids reduced from 4+4 to 0), category/search/offers first cards at 1, favorites first 2, detail main image priority, and all non-critical images remain `loading="lazy"` with `fetchPriority="auto"`. No `sizes` attribute is rendered without a matching `srcset`.
+
 ## ProductImage delivery component
 
 `src/components/media/product-image.tsx` exposes `ProductImage` with
-`src`, Arabic `alt`, `width`, `height`, optional `sizes`, `priority`,
+`src`, Arabic `alt`, `width`, `height`, `priority`,
 `className`, `fallbackLabel` and `cloudName`. It uses a fixed
 `aspect-ratio`, explicit dimensions, `loading=lazy` by default,
 `loading=eager` only with `priority`, `decoding=async`, a design-system

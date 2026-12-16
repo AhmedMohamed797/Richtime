@@ -72,11 +72,16 @@ it("requires the provisioned administrator and preserves empty defaults", async 
 });
 
 it("normalizes, separates public fields and clears optional values", async () => {
-  const { t, admin } = await fixture();
+  const { t, admin, ownerId } = await fixture();
+  await expect(
+    admin.mutation(settings.saveAdmin, { data: { bannerImage } }),
+  ).rejects.toThrow("MEDIA_ASSET_NOT_ATTACHABLE");
+  const assetId = await bannerAsset(t, ownerId, 91);
   const id = await admin.mutation(settings.saveAdmin, {
+    bannerAssetId: assetId,
+    bannerAlt: bannerImage.alt,
     data: {
       bannerTitle: "  عروض اليوم  ",
-      bannerImage,
       phone: " +20 100 123 4567 ",
       whatsappNumber: "01001234567",
       email: "  contact@richtime.example  ",
@@ -99,7 +104,8 @@ it("normalizes, separates public fields and clears optional values", async () =>
   const pub = await t.query(settings.getPublic, {});
   expect(pub).toEqual({
     bannerTitle: "عروض اليوم",
-    bannerImageUrl: bannerImage.secureUrl,
+    bannerImageUrl: (await t.run(({ db }) => db.get("mediaAssets", assetId)))
+      ?.secureUrl,
     bannerAlt: "شعار المتجر",
     phone: "+20 100 123 4567",
     whatsappNumber: "01001234567",

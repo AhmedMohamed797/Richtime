@@ -2,7 +2,325 @@
 
 ## Current checkpoint
 
-Phase 09.5 completed over 09.5G checkpoint 8d7ab6c (feat: redesign product details and image gallery) on additional-features. Final owner visual acceptance passed 8/8. Local completion checkpoint `feat: finalize professional storefront redesign and owner acceptance` created. No push or deployment. Phase 10 not started.
+Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B approved and committed locally at `18b32b2`. Phase 10.6A approved at `b5c278f`. Phase 10.6B approved at `3901354`. Phase 10.6C local drill approved at 5591117, paired provider recovery outstanding. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+
+### 10.7D Final regression and acceptance (approved locally)
+
+10.7C approved, owner visual review 7/7 including real mobile. Local checkpoint `9bf5c12` (`perf: optimize mobile performance, layout stability and favicon`). Only HANDOFF.md and TASKS.md changed afterwards. All local regression gates passed, no unexplained failures. The owner approved 10.7D. Phase 10 local development and testing are complete. No production sign-off, push, deployment or Phase 11 authorization.
+
+- Restored the cached matching Convex binary against the existing SQLite and storage on 3210/3211, verified instance identity and reused preview on 4173. No reset, sync, live application writes or configuration changes. Closed the browser fixture session and removed the temporary comparison build. Playwright managed its dev server. Production preview read the real local backend.
+- Read-only reconciliation found one ready catalog counter, zero total/published/out-of-stock/offer counts, six matching zero category counters, no products, summaries, grants or maintenance tasks. All six active categories visible. Both listings empty and public settings matched the single stored record, with no banner. All 14 media rows have owners and zero references. Local API includes category attachment and deletion guard. Guest dashboard access denied. Verified underlying dashboard records, not a signed-in Google session. Populated counters, publication, media ownership, deletion, expiry, revocation and allowlist paths were exercised in isolation.
+- Edge preview checked actual local WebSocket connectivity, settings contact link, seven navigation entries, empty states, no remaining placeholders or horizontal overflow, RTL, both logo variants and 64 px favicon at 390 dark and 1440 light. Full totals and exclusions in TASKS. Build confirmed unchanged five initial scripts (583,127 raw / 185,379 gzip bytes). Retain the five-run measurements below, not a new benchmark. Owner accepted the populated 2.54 s LCP exception (+40 ms). Median CLS zero in all three cases, lab interaction 104 / 80 / 120 ms empty / sparse / populated. Real-device visual acceptance does not verify HTTPS sharing.
+- Both same-profile encrypted backups passed integrity again. Clean baseline, lockfile tracked, local environment and Convex config ignored, only the public Convex URL exposed by the template. Before release verify separate production secrets and URLs, OAuth callbacks and allowlist, owner/time index, Cloudflare Pages dist output, SPA fallback, domain/TLS and smoke checks. Billing stays disabled.
+- **Launch remains blocked** on real Cloudinary hardened operations and paired original recovery, independent off-device encrypted recovery, timed 5,000-product / 15,000-image restore, production Google authentication and real session revocation, native mobile sharing over HTTPS, and observed production usage versus current free-tier limits. The medium model exceeds the documented database I/O allowance. RPO ≤24 h and RTO ≤4 h remain targets.
+
+### 10.7C follow-up — CLS and favicon (approved at 9bf5c12)
+
+Same a87e2a6 base. HomePage supplies a compact loading fallback to each PaginatedProductGrid. Storefront CSS groups each pending section into its own placeholder and PublicLayout waits for settings before mounting the home footer. Subscriptions run in parallel, resolved sections appear independently, and the final grid and footer retain no reserved blank space. Original shifts came from a ~199 px banner collapse, latest section and footer moving into view. Initial subscription timing can vary on real networks.
+
+Mobile preview comparison using the protocol below, five cold runs per case per build. Reconstructed the provisional build with temporary Vite inputs for the sparse baseline and reran all cases. Sparse has one latest card, no offers or banner. These medians supersede the earlier measurements for this change.
+
+| Case      | CLS before → after | LCP ms      | Lab event ms | Resource entries |
+| --------- | ------------------ | ----------- | ------------ | ---------------- |
+| Empty     | 0.614 → 0          | 2360 → 2132 | 96 → 104     | 11 → 11          |
+| Sparse    | 0.521 → 0          | 2020 → 2128 | 88 → 80      | 12 → 12          |
+| Populated | 0.010 → 0          | 2660 → 2540 | 104 → 120    | 24 → 24          |
+
+All 15 final CLS samples ≤0.055. Populated LCP missed 2.5 s by 40 ms, varying from 1.884 to 2.648 s. Some individual event durations exceeded 200 ms. Five initial scripts, 582,719 → 583,127 bytes raw and 185,298 → 185,379 summed gzip in this comparison. Earlier provisional gzip was 185,296. Retains most of the savings from 212,845. No field INP claim.
+
+Original public/images/shopping-cart.png retained (512×512, 15,111 bytes). index.html links only the derived transparent 64×64 PNG (2,117 bytes) at /images/favicon.png. Edge development 52/52 and preview favicon 1/1 passed. Opened both themes of the actual local preview in Edge with browser-only empty catalog responses because local Convex was offline. Owner subsequently accepted all seven visual checks. Launch gates remain open.
+
+### 10.7C Mobile performance (earlier provisional measurements, base a87e2a6)
+
+10.7B approved and checkpointed locally as `fix: resolve dashboard regression and preview integration`. No 10.7C commit. Final readiness and all 10.7A launch gates remain open. Stop for owner review.
+
+Five alternating cold Edge preview loads per catalog per build, 390×844 dark, DPR 2, touch, 4× CPU slowdown, 80 ms latency and 10 Mbps down. Same intercepted Convex responses, six categories, either no products/banner or two 20-card sections and priority banner with local 196,992-byte PNG responses. Resource Timing entries before interaction exclude document and socket, include browser-added resources. Lab latency is peak Event Timing duration around the Favorites click, not field INP. Local assets, simulated data, variable host load and no real CDN. Compare these medians to each other, not directly to the earlier three-run 5.18 s / 440 ms sample.
+
+| Catalog   | LCP ms      | CLS           | Lab ms    | Resource requests |
+| --------- | ----------- | ------------- | --------- | ----------------- |
+| Populated | 3204 → 2140 | 0.043 → 0.055 | 224 → 176 | 27 → 24           |
+| Empty     | 2616 → 2000 | 0.781 → 0.614 | 208 → 64  | 14 → 11           |
+
+- Initial JS 7 → 5 files, 674,990 → 582,719 bytes (212,845 → 185,296 summed gzip). Traced product form validation to a discount import. Moved the unchanged rule to src/lib/discount.ts for cards, details, admin listing and editor. Admin validation stays lazy. Fixed both dashboard dd class attributes.
+- Long frames included initial module execution, React updates and layout. Both logos competed with Cairo downloads. index.html preloads Arabic and Latin Cairo subsets. BrandLogo lazy loads the displayed WebP, keeping the existing artwork transforms. Light 1,419,853 → 43,482 bytes, dark 1,658,046 → 50,402. Originals verified byte-identical under assets/branding. Lossless WebP after premultiplied alpha Lanczos resizing to 336×224. Mean absolute channel difference under 0.8/255 at widths 96 and 288 in offline comparisons. Owner to compare transparency, fine lettering, sharpness and theme switching across header, footer, login and admin on high-DPI devices.
+- Public layout and category navigation reserve the second mobile row while loading. Before the follow-up, empty CLS exceeded 0.1 when banner and grid skeletons collapse, moving headings and footer. Avoided persistent blank space or suppressing content. Populated LCP reached 2812 ms and event duration 312 ms in individual runs. Banner discovery still depends on settings and rendering. Favorites navigation includes event handling, presentation delay and lazy route loading. No production guarantee.
+
+### 10.7B Regression fixes (approved at a87e2a6)
+
+Reproduced each failure independently in Edge. The development layout index requested protected metrics without a Convex provider. src/app/admin-routes.tsx now uses the same static section preview as its siblings only in layout preview mode. The category fixture rejected the initial dashboard query before navigation. tests/fixtures/admin-category-router.tsx now serves zero product counts and refreshes category visibility after saves. No auth, counter, production dashboard, timeout or assertion changes.
+
+Targeted Edge tests passed 7/7 including both failures. React warned about the unrelated tabular-nums attribute. See TASKS for commands. No full rerun or completion commit. Final readiness and all launch gates remain open.
+
+### 10.7A Final production readiness assessment (approved baseline only)
+
+- Edge development 146/148 passed, zero skips on a disposable backend with six synthetic categories. Two dashboard-dependent tests failed. tests/admin-category-refresh.spec.ts:3 provides categories but no dashboardMetrics response and times out before category navigation. tests/frontend-foundation.spec.ts:45 disables the backend and gets the metrics error instead of the overview H1. Resolved in targeted 10.7B checks above. Neither result proves an authenticated production failure.
+- Preview 28 passed, 120 skipped after build completed. An earlier concurrent rebuild produced one 404 at 1440 dark. Skips require Vite interception, source imports or development routes (89 storefront fixtures, 25 admin fixtures, three owner journeys, one public category visibility, one compression and one protected layout). Preview covers anonymous access, direct routes and refresh including categories, search, offers, favorites and missing records. Development fixtures exercise populated storefront, settings, admin forms/gallery, pagination, WhatsApp and sharing. RTL, themes, 320–1440 px, keyboard/skip links and Latin digits are sampled checks, not WCAG certification. Synthetic product preview checked title, description, one H1 and HTTPS Amazon/Jumia links with noreferrer across reload. External handoff and crawler indexing unverified.
+- Edge preview home medians of three cold contexts each, synthetic socket responses and 196,992-byte local PNGs. Desktop 1440×900 light vs 390×844 dark touch DPR2, 4× CPU slowdown and 80 ms / 10 Mbps mobile emulation. LCP 544 / 5176 ms (mobile range 3068–5920), CLS 0.084 / 0.043, longest task 76 / 821 ms, first input delay 6.4 / 29.4 ms, peak event duration around Favorites click 32 / 440 ms. Mobile performance needs review. Concurrent test load, intercepted images and local delivery limit comparability. No field INP or real CDN measurement.
+- Seven initial JS files total 674,958 bytes or 212,842 summed gzip. One priority banner and 40 lazy cards, 26 / 13 images loaded before scroll. Both logo variants fetched (3,077,899 bytes combined).
+- 10.5B model including 10% subscription reruns, maintenance and 100 stock edits gives 27,760 / 275,260 / 2,750,260 monthly calls and 0.168 / 1.612 / 16.054 GB database I/O for 10k / 100k / 1M views. Medium exceeds [Free](https://www.convex.dev/pricing) 1 GB I/O, high also exceeds 1M calls. Excludes legacy deletion scans (~79 calls per deletion at 5k). Monitor 0.5 GB DB, 1 GB egress and [Cloudinary](https://cloudinary.com/pricing) 25 pooled credits. Recheck terms and usage before launch with billing disabled.
+- Owner gates remain real Cloudinary signing, replay/late upload, ownership, replacement and safe deletion checks plus paired original recovery, independent off-device encrypted restore with separate key access, timed 5k/15k recovery drill, real Google allowlist, session revocation and production login, and native mobile HTTPS share URL, cancellation and denials. RPO ≤24 h and RTO ≤4 h accepted as targets only. Verify production server secrets, auth callbacks, HTTPS origin, owner/time index and Cloudflare Pages build (npm run build, dist, SPA fallback) before release.
+
+### 10.6C Backup & Recovery Verification (approved locally at 5591117)
+
+Base `3901354`, testing-optimization. Added tests/recovery/{archive,export-local,verify-local}.ps1 and tests/recovery/{run.mjs,driver.mjs,probe.js}. Updated docs/{RECOVERY,HANDOFF,TASKS}.md. [Operator instructions, measurements, rollback and proposed objectives](RECOVERY.md). Read-only logical export of 75 local rows, cut `20261216T171747Z`. Both encrypted copies reverified outside Git. Real CLI export/import and separate logical ZIP import passed using only synthetic records and 26 local originals. Native import 3.207 s, verified recovery 5.942 s. The first harness attempt encountered empty CLI output and a retained Windows executor. Fixed empty-output handling and isolated executor cleanup. Final run passed and left no drill directories.
+
+Production launch remains blocked on paired Cloudinary recovery, independently recoverable offline copies, owner acceptance and prior production security checks. No real-data restore, existing application writes, provider operations, cloud deployment, billing changes or push.
+
+### 10.6B Security hardening (approved at `3901354`)
+
+Base `b5c278f`, testing-optimization. Backend changes in convex/{catalogDomain,categories,categoryMedia,media,mediaNode,mediaVerification,schema,settings}.ts and generated API declarations. Tests in tests/domain/{media,settings,security-hardening}.test.ts. Updated docs/{DATABASE,HANDOFF,MEDIA,RECOVERY,TASKS}.md. Category media now binds verified assets transactionally and preserves shared references. Restricted generic reservations and raw banner changes. Added one owner/time index for issuance limits. Finalization and deletion fail closed on replay, expiry or uncertain identity. No UI changes.
+
+Targeted security and integrity tests passed 125/125, lint and production build including typecheck passed. See [media controls](MEDIA.md#106b-security-controls) for cleanup cost and signature limitations and [recovery gates](RECOVERY.md) for outstanding checks. Provider calls mocked, Auth component sessions synthetic. No deployment command, live data mutation, real provider operation, upgrade, paid service, full regression or push. Local API declarations refreshed automatically.
+
+10.6B checkpoint preserved. Subsequent evidence is recorded above.
+
+### 10.6A Security audit and backup planning (approved at `b5c278f`)
+
+Reviewed at `18b32b2` on testing-optimization. Only docs/{RECOVERY,HANDOFF,TASKS}.md changed. [Findings, provider limits, paired capture and isolated acceptance plan](RECOVERY.md). Launch blocked on category image provenance/reference integrity and verified paired recovery. Also validate production authentication, session revocation and safe handling of outstanding media work. No confirmed credential exposure in scoped scan. npm audit returned zero advisories. Targeted synthetic tests passed 87/87.
+
+Audit checkpoint only. No fixes, live checks, backup, restore, Cloudinary operations, configuration or billing changes, upgrades, deployment or push. No subsequent phase authorized. Preserve remaining Phase 10 gates.
+
+### 10.3A image optimization assessment
+
+- Scope: read-only assessment on `testing-optimization` at base checkpoint `c6cdc8e`, local deployment `local:local-rich_time-richtime`, 2026-12-16. No implementation, uploads, transformation requests, live mutations, new accounts, configuration or billing changes, new dependencies, full regression, push or deployment. This is an assessment gate only; 10.3B/10.4 are not approved.
+- Official Cloudinary facts rechecked 2026-12-16 from current official documentation (billing/plans, pricing, credits FAQ, transformation counts, responsive images, invalidation/caching, advanced URL delivery, access control, media optimization):
+  - Free includes 25 pooled monthly credits: 1 credit = 1 GB managed storage (current snapshot), 1 GB image bandwidth (rolling 30-day window), or 1,000 transformations (rolling 30-day window). Provider states GB; planning tables below use binary GiB consistently with `docs/MEDIA.md` (slightly conservative).
+  - Every uploaded image is metered as one transformation even with no incoming transformation; re-upload/overwrite counts again. All 15,000 uploads inside one rolling 30-day window = 15 transformation credits. Incoming/eager transformations count when generated; chained transformations producing one output count once.
+  - A delivery transformation counts on first generation of each derived asset. Repeated cached requests to the identical URL do not re-count while the derivative remains cached. Different URL strings, parameter order or extensions create separate derived assets and each counts.
+  - `f_auto`, `dpr_auto` and `w_auto` can each generate multiple derived assets per URL and every generated asset counts. `fl_original` can bypass default optimization. Cached derivatives and applicable provider backup/revision copies count toward snapshot storage. Exact account limits remain in the Cloudinary Console and were not queried here.
+- Current implementation audit:
+  - `src/lib/image-upload.ts`: browser re-encode accepts JPEG/PNG/WebP up to 15 MiB, rejects decoded dimensions >4096, normalizes EXIF orientation, strips metadata, limits longest side to 1,600 px, tries WebP/JPEG/PNG (or PNG/WebP for transparency) at quality 0.86 and picks the smallest candidate ≤500 KiB. `IMAGE_PREFERRED_OUTPUT_BYTES` (250 KiB) is unused; candidates >500 KiB are discarded before the `blob.size > IMAGE_MAX_OUTPUT_BYTES` shrink branch, making that branch unreachable and causing rejection instead of staged shrinking when every candidate exceeds 500 KiB. Server-side `verifyCloudinaryAsset` remains authoritative for resource type, public ID, folder, asset ID, version, allowed format, bytes ≤500 KiB, dimensions ≤4096, cloud and secure URL/path; upload authorization uses overwrite=false and no eager/incoming transformation. Re-uploads consume another transformation credit. Real catalog averages are unknown (local database has no catalog); existing synthetic Edge figures (mean 45.9 KiB, median 15.7 KiB) are non-representative.
+  - Delivery/URLs: only stored original `secureUrl` values are served. `isValidatedCloudinaryDeliveryUrl` rejects any transformation-looking path segment, query/hash, non-HTTPS/non-`res.cloudinary.com` host, port, userinfo, double-slash/backslash/dot/encoded traversal, wrong base path/version and disallowed extension. No delivery transformations or derivative URLs are generated. App adds no custom cache headers or preconnect; stable URLs rely on browser/provider caching. Local DB currently has 14 `mediaAssets` and no products; Cloudinary usage was not queried.
+  - Loading/LCP: `ProductImage` renders an aspect-ratio box, skeleton, invalid/error fallback, `decoding="async"`, `loading="lazy"` + `fetchPriority="auto"` by default, or `eager` + `high` when `priority`. Details main gallery image is priority (correct LCP candidate) with lazy thumbnails and lazy related cards. Home marks the banner priority plus `priorityCount={4}` in each of two grids (up to 9 eager/high images on home), which can compete with the banner LCP; offers uses `priorityCount={4}`; category/search pass none (first card may be LCP); favorites marks first 2; admin previews are lazy. Cards/gallery/home pass `sizes` but no `srcset`, so `sizes` has no effect and browsers fetch the single full-resolution original. Current storefront call sites do not pass `width`/`height`, so stored intrinsic metadata is unused in markup; layout stability relies on CSS aspect-ratio containers. Priority should be restricted in implementation to true above-fold LCP candidates (banner only when present on home; page's first LCP card otherwise; main detail image) and documented per route.
+- 15,000-image storage model (assumptions, not provider measurements; derivative cache estimated at +25% of original storage per small fixed derivative):
+
+  | Avg optimized original | 15,000 originals | +1 small derivative | +3 derivatives |
+  | ---------------------: | ---------------: | ------------------: | -------------: |
+  |                100 KiB |         1.43 GiB |            1.79 GiB |       2.50 GiB |
+  |                150 KiB |         2.15 GiB |            2.68 GiB |       3.76 GiB |
+  |                250 KiB |         3.58 GiB |            4.47 GiB |       6.26 GiB |
+  |                500 KiB |         7.15 GiB |            8.94 GiB |      12.52 GiB |
+
+- Transformation credits for 15,000 images in one rolling 30-day window: uploads = 15; one fixed derivative first-generated for all images = up to +15 (30 including uploads); three fixed derivatives = up to +45 (60 including uploads). Any `f_auto`/`dpr_auto`/`w_auto` or duplicate URL/parameter-order/extension variants can create extra derived assets beyond these counts. Thus all 15,000 uploads plus all 15,000 first-generation derivatives cannot fit in the 25-credit pool in the same 30-day window (30 transformation credits before storage and bandwidth). On-demand generation only charges for viewed images; staggering uploads/generation across windows lowers the rolling peak. After initial generation, existing cached derivatives do not re-charge transformation credits while cached, but storage is a continuing snapshot and bandwidth recurs.
+- Bandwidth model using the existing `docs/MEDIA.md` product-view scenarios (12,500 / 250,000 / 1,500,000 / 6,400,000 image requests/month):
+
+  | Scenario (requests/month) | 30 KiB/request | 54 KiB/request | 150 KiB/request | 250 KiB/request |
+  | ------------------------: | -------------: | -------------: | --------------: | --------------: |
+  |             Small: 12,500 |       0.36 GiB |       0.64 GiB |        1.79 GiB |        2.98 GiB |
+  |          Typical: 250,000 |       7.15 GiB |      12.87 GiB |       35.76 GiB |       59.60 GiB |
+  |         Growth: 1,500,000 |      42.92 GiB |      77.25 GiB |      214.58 GiB |      357.63 GiB |
+  |          Worst: 6,400,000 |     183.11 GiB |     329.59 GiB |      915.53 GiB |     1525.88 GiB |
+
+  These request volumes are product-detail-only scenarios and exclude home banner and listing/card impressions. Example: 100,000 visits × 15 image requests/visit (a possible listing/banner mix, not analytics) = 1,500,000 requests = 42.92 GiB at 30 KiB/request or 214.58 GiB at 150 KiB/request before storage. Browser cache, lazy loading and CDN caching can reduce actual delivered bytes; real image requests and bytes are unmeasured. Budget envelope after 2.68 GiB storage (150 KiB originals + one derivative): at most 22.32 GiB remains for all bandwidth with no other usage, about 780,000 requests/month at 30 KiB, 433,000 at 54 KiB or 156,000 at 150 KiB; at 4.47 GiB storage (250 KiB originals + derivative) about 718,000 / 399,000 / 144,000 respectively. Other team usage reduces these limits further.
+
+- Options compared:
+  - Originals-only (current delivery): zero delivery transformation credits and lowest complexity/security surface. With 150 KiB originals, initial 30-day load is 15 upload + 2.15 storage = 17.15 credits before bandwidth (small scenario total 18.94, within 25; typical 35.76 GiB bandwidth drives initial/steady totals to ~52.91/37.91, over 25). With 250 KiB originals, small initial is 3.58 + 15 + 2.98 = 21.56 (within 25), typical ~78.18/63.18 (over). Only zero-credit loading/compression/caching fixes are available without derivatives; insufficient alone for heavier traffic and full-resolution card downloads waste bytes.
+  - One fixed on-demand card/thumbnail derivative (single exact URL/format, e.g. ~320 px): storage rises to an estimated 2.68/4.47 GiB at 150/250 KiB originals; first-generation adds up to 15 transformation credits for all 15,000 viewed; steady state adds no recurring transformation for cached derivatives. A detail view with 1 main original + 4 thumbnails at 30 KiB = 270 KiB vs 750 KiB at 150 KiB originals (−64%), or 370 KiB vs 1,250 KiB at 250 KiB (−70%); listing cards drop from 150–250 KiB to ~30 KiB. Modeled typical product-view bandwidth falls from 35.76 to 12.87 GiB at 150 KiB originals; steady storage + bandwidth = 15.55 credits within 25 only for that product-only workload, while the initial all-in-one-window upload-plus-generation case is already ≥30 transformation credits. Listing/banner traffic can still exceed the pool; measure full-site bytes first.
+  - Three+ fixed variants, eager upload derivatives, `f_auto`/`dpr_auto`/`w_auto`, or client-uploaded thumbnails: three fixed variants = up to 60 transformation credits including uploads before storage/bandwidth, ~3.76–6.26 GiB storage at 150–250 KiB originals, and auto/DPR can multiply derived assets unpredictably. Client-uploaded thumbnails still count as extra upload transformations and duplicate storage/lifecycle. Eager generation pays for unviewed assets. Not recommended under free-tier limits.
+- Recommended lowest-cost practical strategy: keep originals-only delivery for now and implement zero-credit optimizations first in a separately approved 10.3B:
+  1. Harden browser compression (enforce a normal-photo target around 100–150 KiB with owner-reviewed quality; make >500 KiB staged downscale/quality fallback reachable, or document rejection explicitly; keep ≤500 KiB hard cap, 1,600 px long edge unless owner approves otherwise, transparency/orientation/metadata rules and server verification). Avoid replacement re-uploads and duplicate stored assets; retain lifecycle cleanup.
+  2. Fix loading/LCP policy: one primary priority image on home banner when present; first visible card priority (maximum 1–2) on listing/category/search/offers/favorites where it is the LCP candidate; main product image priority; all below-fold/thumbnail/related/admin images lazy. Keep async decode and fallbacks. Pass stored intrinsic width/height where available while preserving aspect-ratio boxes. Optional zero-credit preconnect to `res.cloudinary.com`; no `srcset` until an approved variant exists.
+  3. Add exactly one fixed on-demand card/thumbnail variant only if measured full-site traffic/bytes or LCP card delivery shows originals-only will exceed the 70% credit target; never eager, never auto-format/DPR multipliers, never a multi-width matrix, no new dependencies/accounts/billing. Stage catalog uploads and first-time derivative generation across rolling 30-day windows.
+- Secure URL validation for any proposed variant: keep original `secureUrl` (server-verified metadata/path) authoritative; never accept transformation strings, transformed URLs, query/hash or arbitrary public IDs from product/settings records or the browser. If one variant is later approved, derive its URL server-side from trusted cloud name, verified public ID/version and a fixed enum/allowlist of transformation segments; the validator must accept exactly one allowlisted transformation segment after `/image/upload/`, compare the remaining version/public-ID path against the validated original URL, preserve only jpg/jpeg/png/webp extensions, and continue rejecting non-HTTPS, non-`res.cloudinary.com`, port/userinfo, wrong cloud/namespace, other transformation syntax, encoded traversal/double slashes/backslashes, query/hash and mismatched public IDs. Keep the original as fallback and add rejection tests before use.
+- Measurable acceptance criteria for a future approved 10.3B implementation: Cloudinary projected/observed usage ≤70% of 25 credits (17.5) for the agreed traffic case with monitoring warnings at 70/80/90%; no unbounded derivative generation and no multi-variant/auto/DPR/eager transforms unless separately approved with numbers; initial 15,000 uploads/derivatives not concentrated in one 30-day window; representative-quality review (photo, texture, transparency, text, portrait) shows no visible quality/orientation/alpha regression with staged compression fallback working and outputs compliant with agreed target/cap; automated DOM checks confirm documented priority/eager count per route (no more than 1–2 primary images, home banner only when present), below-fold lazy, intrinsic dimensions where metadata exists, no image-induced layout shift at 360/1440 px in both themes; network checks confirm single URL per image, correct bytes/caching behavior, no extra transformation requests; security tests cover allowlist and all rejection cases; no changes to approved UI/business rules/admin/login, no new dependencies/paid plans/billing, and applicable typecheck/lint/format/domain/backend/build/accessibility checks pass. This assessment made no code or configuration changes; 10.3B requires explicit approval.
+
+### 10.3B image optimization — implemented locally (committed at `a1130c2`, pending push/deploy)
+
+Phase: zero-additional-credit image optimization on `testing-optimization`, committed at local checkpoint `a1130c2` (`perf: optimize image compression and loading priorities`). No push, deployment, Cloudinary upload/transformation, live mutation, new dependency, backend/schema/config change, or full regression was performed. 10.4 not started. Banner cleanup verification (10.2) and native mobile sharing verification remain as recorded; nothing here repeats them.
+
+Changed files:
+
+- `src/lib/image-upload.ts` — `IMAGE_PREFERRED_OUTPUT_BYTES` (250 KiB) now used: smallest encoded candidate ≤250 KiB preferred, else smallest candidate ≤500 KiB hard cap, else the previously unreachable staged downscale/re-encode fallback runs until compliant (1600 px long edge, 4096 px decoded cap, 15 MiB source cap, quality 0.86). WebP preference for opaque images and PNG for meaningful transparency preserved; all validation and server-side `verifyCloudinaryAsset` authority unchanged (`overwrite=false`, no eager/incoming transformation). Dead >500 KiB shrink branch removed; fallback is reachable.
+- `src/components/media/product-image.tsx` — ineffective `sizes` attribute removed (no `srcset`); `width`/`height`, `priority`, `loading`/`fetchPriority`, `decoding="async"`, fallback and aspect-ratio box unchanged.
+- `src/components/storefront/product-card.tsx`, `src/components/storefront/product-gallery.tsx` — `sizes` removed; detail main image stays priority, thumbnails stay lazy.
+- `src/pages/home-page.tsx` — banner keeps priority (sole eager/high image on home); both listing grids reduced from `priorityCount={4}` to 0.
+- `src/pages/placeholder-pages.tsx` — category first card `priorityCount={1}` (was 0); offers first card `priorityCount={1}` (was 4).
+- `src/pages/search-page.tsx` — first card `priorityCount={1}` (was 0).
+- `src/components/admin/use-product-gallery.ts`, `src/pages/admin-settings-page.tsx` — re-selecting an identical prepared file skips re-encoding and avoids a duplicate upload.
+- `docs/MEDIA.md`, `docs/HANDOFF.md`, `docs/TASKS.md` — updated.
+
+Verification:
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` passed.
+- Targeted Vitest `tests/domain/media.test.ts` 19/19; full domain suite 159/159.
+- Playwright `tests/image-compression.spec.ts` passed against the local Vite dev server (synthetic fixtures only): photograph 478,896 B → 130,826 B WebP (−72.7%); detailed texture 175,617 B → 67,211 B PNG (−61.8%); text 53,472 B → 14,270 B WebP (−73.2%); transparency 52,511 B → 16,084 B WebP (−69.4%); portrait 46,128 B → 6,688 B WebP (−85.5%). All outputs ≤250 KiB preferred target and ≤500 KiB hard cap.
+- Playwright storefront-home 12/12 (banner `fetchpriority="high"` at 6 widths × 2 themes), storefront listings/catalog/favorites 33/33.
+
+Measured results: all five fixtures comply with the 250 KiB soft target and 500 KiB hard cap; staged fallback reachable when all candidates exceed the cap. Synthetic fixtures are non-representative of the real catalog; no real catalog averages exist locally (local DB has 0 products).
+
+Limitations: no push/deploy; local catalog has 0 products so real compression averages are unknown.
+
+### 10.4 bundle optimization & code splitting — committed at `e7ece5a`
+
+Phase: bundle optimization and code splitting on `testing-optimization`, base `a1130c2`. Removed the 500 kB main-chunk warning without raising `build.chunkSizeWarningLimit`. No push, deployment, new dependency, backend change, Cloudinary operation, live mutation, or billing activation. 10.5 not started.
+
+Changed files:
+
+- `src/app/app.tsx` — lazy-load `ProductDetailsPage`, `SearchPage`, `FavoritesPage` (non-initial routes) with `Suspense` fallbacks (`PageLoading`); `ProductDetailsPage` chunk 10.56 kB raw/3.78 gzip, `SearchPage` 1.77 kB/0.90, `FavoritesPage` 2.28 kB/1.18. Home page remains eager (no initial loading flash).
+- `src/components/storefront/header-search-box.tsx` — new file extracted from `search-page.tsx` (`HeaderSearchBox` + `SearchForm`) so `SiteHeader` imports it directly and `search-page.tsx` can be lazy-loaded independently.
+- `src/pages/search-page.tsx` — removed `HeaderSearchBox`/`SearchForm`; exports only `SearchPage` now.
+- `vite.config.ts` — added `build.rollupOptions.output.manualChunks` extracting `vendor-react` (react/react-dom/scheduler/use-sync-external-store) from the main chunk.
+- Admin routes (`src/app/app.tsx`, `src/app/admin-routes.tsx`) remain lazy-loaded; no admin code in initial storefront load.
+
+Build comparison (production `vite build`):
+
+| Metric                  | Before 10.4  | After 10.4 | Change |
+| ----------------------- | ------------ | ---------- | ------ |
+| Main chunk (raw)        | 687.82 kB ⚠️ | 148.59 kB  | −78%   |
+| Main chunk (gzip)       | 215.68 kB ⚠️ | 49.75 kB   | −77%   |
+| Total initial JS (raw)  | 687.82 kB    | ~674.94 kB | −2%    |
+| Total initial JS (gzip) | 215.68 kB    | ~214.87 kB | −0.38% |
+| 500 kB chunk warning    | Present      | Removed    | Fixed  |
+
+Initial JS chunks after: `index-TA_o7UWU.js` 148.59 kB raw/49.75 gzip, `vendor-react-R4Ts_hjG.js` 218.22/68.14, `dist-Dzlip3A1.js` 198.45/63.40, `backend-provider-Bvhl_B0S.js` 18.70/6.20, `product-form-BLZRI9YD.js` 87.83/25.73, `validation-3EW6aLDs.js` 2.56/1.30, `rolldown-runtime-Dl_DZoUm.js` 0.59/0.35. Lazy route chunks: `search-page-DYdokhmT.js` 1.77/0.90, `favorites-page-DRKFX3S_.js` 2.28/1.18, `product-details-page-ZI-QUrpi.js` 10.56/3.78.
+
+Verification:
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` passed — no 500 kB chunk warning.
+- Domain Vitest 159/159.
+- Playwright storefront-home 12/12, listings/catalog/favorites 33/33 (45/45 total) at 320/360/375/768/1024/1440px in both themes.
+- Preserved auth, navigation, refresh, themes, RTL, SEO; no layout shifts or loading flashes on initial load.
+
+Edge production preview (2026-12-16, local port 4173) passed home → favorites navigation, direct loads and reloads of favorites, search, a synthetic product URL, offers and anonymous /admin → /admin/login with Google control. Three lazy chunks absent on home loaded on demand. External HTTP blocked. No real OAuth session or populated product acceptance.
+
+### 10.5A Convex assessment (approved checkpoint `59f5b89`)
+
+Changed `tests/domain/convex-scalability.test.ts` and docs/{HANDOFF,TASKS}.md only. One isolated convex-test run using transaction limits and ctx.meta.getTransactionMetrics around nested handlers. Synthetic session for admin, 5,000 published rows across six categories (one inactive to exercise stale visibility), three unique image references each, no uploads. Short synthetic fields. Local handler wall time includes emulator overhead. JSON bytes exclude transport. Reads/writes are emulator transaction counters, not cloud billing or production latency.
+
+Recovered first run retained for comparison only (ms/JSON B). Only product zero had a primary image, so these are not representative listing costs. Latest 24.7/262, offers 23.1/271, category 29.3/304, details 11.8/438, related 17.6/2, favorite 1.3/164, search 34.3/324, miss 19.1/126, next 24.4/262.
+
+| Operation   | Docs read | Docs written | Read B | Written B | ms    | JSON B |
+| ----------- | --------- | ------------ | ------ | --------- | ----- | ------ |
+| categories  | 6         | 0            | 753    | 0         | 44.2  | 431    |
+| latest      | 47        | 0            | 12528  | 0         | 161.0 | 3063   |
+| next        | 47        | 0            | 12528  | 0         | 134.4 | 3240   |
+| offers      | 47        | 0            | 12528  | 0         | 127.4 | 3235   |
+| category    | 42        | 0            | 11853  | 0         | 124.3 | 3800   |
+| hidden      | 2         | 0            | 213    | 0         | 2.6   | 45     |
+| details     | 3         | 0            | 866    | 0         | 7.0   | 438    |
+| related     | 20        | 0            | 5438   | 0         | 64.7  | 700    |
+| favorite    | 4         | 0            | 782    | 0         | 7.0   | 164    |
+| product     | 47        | 0            | 12314  | 0         | 178.4 | 2816   |
+| zzznomatch  | 1         | 0            | 78     | 0         | 8.7   | 126    |
+| 4998        | 4         | 0            | 795    | 0         | 17.3  | 300    |
+| favorites20 | 46        | 0            | 12393  | 0         | 118.3 | 3505   |
+| admin       | 27        | 0            | 14694  | 0         | 10.5  | 7260   |
+| begin       | 0         | 2            | 0      | 511       | 4.3   | 48     |
+| step        | 73        | 1            | 44156  | 1073      | 9.2   | 116    |
+| dashboard   | 14        | 0            | 2353   | 0         | 1.4   | 1140   |
+| create      | 9         | 4            | 1626   | 1050      | 23.8  | 34     |
+| edit        | 13        | 2            | 3071   | 621       | 22.4  | 123    |
+| delete      | 12        | 4            | 2733   | 429       | 16.0  | 4      |
+| stock       | 14        | 5            | 4754   | 1449      | 17.8  | 34     |
+| dashboard   | 14        | 0            | 2353   | 0         | 0.8   | 1140   |
+| verify      | 73        | 1            | 44149  | 1072      | 8.2   | 116    |
+
+Counter rebuild reached ready in 79 steps of up to 64 products. First-step samples above include metadata. Dashboard matched 5,000 total/published, 2,500 sold out and 834 visible offers. Admin draft create/edit/delete used no media. The protected image-bearing edit correctly rejected missing asset records (PRODUCT_HAS_MEDIA), so stock was measured via internal catalog.saveProduct on an existing published row. Sold out rose to 2,501 and full bounded counter verification returned verified. No live database writes or provider operations.
+
+[Convex pricing](https://www.convex.dev/pricing) and [limits](https://docs.convex.dev/production/state/limits) checked 2026-12-16. Free hard caps include 1M monthly function calls, 1 GB database I/O, 1 GB egress, 20 action GB-hours, 3,000 search query-GBs, 0.5 GB each database and search storage, S16 (16 concurrent queries). Keep billing disabled.
+
+Monthly scenario per ten uncached views: categories on each, three home (latest and offers), two category, two details with related, one offers, one matching search and one favorites20. 25 calls, 156247 read B and 42636 JSON B per ten. Low/medium/high at 10k/100k/1M views yield 25k/250k/2.5M calls, 0.156/1.562/15.625 GB read and 0.043/0.426/4.264 GB response proxy (decimal). Excludes settings, other shell calls, writes, admin, indexes, caching, reactive reruns and wire overhead. Storage and search billing require hosted telemetry.
+
+Measured pressure comes from two home lists (94 reads, 25,056 B) and per-card grant checks. Hidden rows consume slots (latest 16 then 17 distinct visible cards, offers 17, category 20, search 16, related 4). Search 4998 returned one and zzznomatch zero. I/O crosses Free first in this model. Profile smaller initial grids and deferred second-list subscriptions, reuse category subscriptions, measure invalidations and assess filtering hidden rows earlier while preserving grant and visibility checks. Keep maintenance paged.
+
+### 10.5B Targeted Convex resource optimization (approved at `18b32b2`)
+
+Base `59f5b89` on `testing-optimization`. Changed `convex/cardReader.ts`, `convex/products.ts`, `tests/domain/public.test.ts` and docs/{HANDOFF,TASKS}.md. Approved locally. No 10.6 implementation in that checkpoint, deployment, live writes, provider operations or schema changes. Existing security, backup/restore and remaining Phase 10 gates still apply.
+
+- Compact listings/search check the live category before fetching the unique product permit. Hidden rows save one grant read each (204 B here). A category change still invalidates the query. Visible cards still require a unique, digest-bound grant. All-visible pages gain nothing from reordering. Invalid grants may now incur a category lookup before denial.
+- Related streams the same ordered index, stopping at four authorized cards or eight candidates including self and invalid rows. Earlier candidates remain reactive. Later rows cannot affect a full result until the prefix changes. Pagination, generation cursors, details and counters unchanged.
+- Existing page summaries are used directly. Category reads already deduplicate within the query. Favorites20 requires state + 20 unique grants + 20 bound summaries + five categories. Kept this path, avoiding extra reads for missing grants, stale caching, new projections or writes. No grant shortcut or duplicate-permit bypass.
+
+Same isolated 10.5A benchmark, fresh before and after using Vitest threads. Single values unchanged. Local time varies even for unchanged queries. No production latency claim. JSON response lengths identical. Latest pages 16/17, offers 17, category 20, matching search 16, related 4. First 64-product maintenance steps shown.
+
+| Operation             | Reads   | Writes | Read B        | Written B | JSON B | Local ms      |
+| --------------------- | ------- | ------ | ------------- | --------- | ------ | ------------- |
+| categories            | 6       | 0      | 753           | 0         | 431    | 125.5 → 88.9  |
+| latest                | 47 → 43 | 0      | 12528 → 11712 | 0         | 3063   | 421.2 → 265.9 |
+| next                  | 47 → 44 | 0      | 12528 → 11916 | 0         | 3240   | 307.4 → 274.6 |
+| offers                | 47 → 44 | 0      | 12528 → 11916 | 0         | 3235   | 294.1 → 256.2 |
+| category              | 42      | 0      | 11853         | 0         | 3800   | 257.4 → 252.7 |
+| hidden                | 2       | 0      | 213           | 0         | 45     | 2.6 → 1.8     |
+| details               | 3       | 0      | 866           | 0         | 438    | 10.7 → 12.2   |
+| related               | 20 → 12 | 0      | 5438 → 3110   | 0         | 700    | 109.9 → 86.5  |
+| favorite              | 4       | 0      | 782           | 0         | 164    | 12.5 → 18.0   |
+| search                | 47 → 43 | 0      | 12314 → 11498 | 0         | 2816   | 234.6 → 252.9 |
+| zzznomatch            | 1       | 0      | 78            | 0         | 126    | 19.7 → 14.7   |
+| 4998                  | 4       | 0      | 795           | 0         | 300    | 32.8 → 33.8   |
+| favorites20           | 46      | 0      | 12393         | 0         | 3505   | 275.9 → 279.0 |
+| admin                 | 27      | 0      | 14694         | 0         | 7260   | 22.4 → 14.1   |
+| begin                 | 0       | 2      | 0             | 511       | 48     | 9.5 → 8.6     |
+| step                  | 73      | 1      | 44156         | 1073      | 116    | 18.1 → 18.8   |
+| dashboard             | 14      | 0      | 2353          | 0         | 1140   | 1.6 → 1.5     |
+| create                | 9       | 4      | 1626          | 1050      | 34     | 39.0 → 41.5   |
+| edit                  | 13      | 2      | 3071          | 621       | 123    | 28.7 → 26.0   |
+| delete                | 12      | 4      | 2733          | 429       | 4      | 23.1 → 25.1   |
+| stock                 | 14      | 5      | 4754          | 1449      | 34     | 24.4 → 28.6   |
+| dashboard after stock | 14      | 0      | 2353          | 0         | 1140   | 1.1 → 1.3     |
+| verify                | 73      | 1      | 44149         | 1072      | 116    | 14.2 → 15.2   |
+
+Same ten-view mix as 10.5A yields 156,247 → 145,879 read B (−6.64%), 25 calls and 42,636 JSON B. Monthly sensitivity assumes 10% additional subscription executions at the same mix, no cache savings, 100 internal stock edits and one rebuild plus one verification (79 steps each plus two starts, 260 extra calls overall). Approximate fixed I/O 7.77 MB using first-step costs, rebuild start and stock samples. Final step variation and verify start bytes omitted. This models overhead, introduces no schedule and assumes no reduction in invalidation frequency. Public JSON assumes full replies on reruns. Real invalidations, billing, other shell/admin traffic and transport overhead remain unknown.
+
+| Monthly views | Calls     | Estimated DB I/O GB before → after | Public JSON GB |
+| ------------- | --------- | ---------------------------------- | -------------- |
+| 10k           | 27,760    | 0.180 → 0.168                      | 0.047          |
+| 100k          | 275,260   | 1.726 → 1.612                      | 0.469          |
+| 1M            | 2,750,260 | 17.195 → 16.054                    | 4.690          |
+
+Medium and high still exceed the 10.5A Free I/O allowance. `npm run build` (including typecheck), lint, format:check and targeted Vitest passed. See TASKS for commands.
+
+### 10.2 banner cleanup verification
+
+- `src/pages/placeholder-pages.tsx` — category first card `priorityCount={1}` (was 0); offers first card `priorityCount={1}` (was 4).
+- `src/pages/search-page.tsx` — first card `priorityCount={1}` (was 0).
+- `src/components/admin/use-product-gallery.ts`, `src/pages/admin-settings-page.tsx` — re-selecting an identical prepared file skips re-encoding and avoids a duplicate upload.
+- `docs/MEDIA.md`, `docs/HANDOFF.md`, `docs/TASKS.md` — updated.
+
+Verification:
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check` passed.
+- Targeted Vitest `tests/domain/media.test.ts` 19/19; full domain suite 159/159.
+- Playwright `tests/image-compression.spec.ts` passed against the local Vite dev server (synthetic fixtures only): photograph 478,896 B → 130,826 B WebP (−72.7%); detailed texture 175,617 B → 67,211 B PNG (−61.8%); text 53,472 B → 14,270 B WebP (−73.2%); transparency 52,511 B → 16,084 B WebP (−69.4%); portrait 46,128 B → 6,688 B WebP (−85.5%). All outputs ≤250 KiB preferred target and ≤500 KiB hard cap.
+- Playwright storefront-home 12/12 (banner `fetchpriority="high"` at 6 widths × 2 themes), storefront listings/catalog/favorites 33/33.
+
+Measured results: all five fixtures comply with the 250 KiB soft target and 500 KiB hard cap; staged fallback reachable when all candidates exceed the cap. Synthetic fixtures are non-representative of the real catalog; no real catalog averages exist locally (no products in the local DB).
+
+Limitations: no commit was created (awaiting owner approval); no build or full regression run; no production deployment; local catalog has 0 products so real compression averages are unknown.
+
+### 10.2 banner cleanup verification
+
+- Scope: read-only verification on `testing-optimization` at checkpoint `7706c8e`, deployment `local:local-rich_time-richtime`, 2026-12-16 16:48:50 local (`1797432530672`). No uploads, transformations, manual deletions, forced cleanup, database mutations, configuration changes, billing activation, full regression, push or deployment.
+- Grace periods confirmed expired: asset 1 eligible `2026-12-15 01:45:49` local (`1797291949013`), ~39.05 hours past due; asset 2 eligible `2026-12-15 02:20:31` local (`1797294031062`), ~38.47 hours past due.
+- Asset 1 `richtime/dev/k17es4e1fbnspm5p4910r7zh5x8m0tg4`: local `mediaAssets` row `_id` `k17es4e1fbnspm5p4910r7zh5x8m0tg4`, type `banner`, purpose `upload`, status **`deleted`**, `referenceCount` **0**, `referenceType`/`referenceId` unset, `attemptCount` 1, `lastErrorCode` unset, updated `2026-12-16 15:33:20.997` local. Deletion request `k57cksmhd3109jhm1f1kmragcx8m61vm` status **`completed`**, retryCount 0, lastErrorCode unset, created `15:33:15.480`, completed `15:33:20.997`. References: products 0, categories 0, siteSettings 0, other assets 0. Exact Cloudinary Admin API lookup `GET /v1_1/{cloud}/resources/image/upload/richtime/dev/k17es4e1fbnspm5p4910r7zh5x8m0tg4` returned **HTTP 404** `Resource not found` with no resource returned.
+- Asset 2 `richtime/dev/k17e1fhw34vw3s3szqv921rbh58m3qva`: local `mediaAssets` row `_id` `k17e1fhw34vw3s3szqv921rbh58m3qva`, type `banner`, purpose `upload`, status **`deleted`**, `referenceCount` **0**, `referenceType`/`referenceId` unset, `attemptCount` 1, `lastErrorCode` unset, updated `2026-12-16 15:33:21.028` local. Deletion request `k57b8vdkzhb20tsx9eftm4wfj18m6by1` status **`completed`**, retryCount 0, lastErrorCode unset, created `15:33:15.480`, completed `15:33:21.028`. References: products 0, categories 0, siteSettings 0, other assets 0. Exact Cloudinary Admin API lookup `GET /v1_1/{cloud}/resources/image/upload/richtime/dev/k17e1fhw34vw3s3szqv921rbh58m3qva` returned **HTTP 404** `Resource not found` with no resource returned.
+- Global consistency checks: 14 `mediaAssets` rows, 0 `attached` assets, 0 dangling attached references; 11 `mediaDeletionRequests` rows all `completed`; `siteSettings` singleton `site` has `bannerAssetId` null and no banner public ID. Both assets verified deleted; verification passed 2/2 without fallback CDN checks or manual cleanup.
+
+### 10.1 implementation and verification
+
+- Metrics: Total = every product including drafts; Published = every administratively published product including hidden categories; Out of stock = published products with zero stock; Active offers = published offers in visible categories including out-of-stock. Category summaries store total and published counts for every category with its visibility status. Category visibility requires `isActive`, no `syncCursor` checkpoint and a non-reserved slug, matching `isVisibleCategory` in `convex/catalogVisibility.ts`.
+- Added `catalogStats`, `categoryStats` and single-flight `catalogStatsTask` tables in `convex/schema.ts`. Transactional counter deltas are applied from the existing write funnels in `convex/catalogDomain.ts` for product create/update/publish/unpublish/delete, category create/update/visibility checkpoint/delete, stock, offer and maintenance writes. Counts are never stored on category or product rows.
+- Fail-safe freshness: fresh empty databases initialize ready zero counters; missing counters with existing products mark the dashboard `stale` instead of auto-migrating; writes while `stale` skip deltas and writes while `rebuilding` bump the revision to force a restart. Non-negative deltas guard against drift. On an empty catalog whose categories pre-date 10.1, the first approved write now seeds `categoryStats` for every bounded existing category; orphan `categoryStats` rows without a singleton fail closed as stale. This legacy-empty initialization case is covered by a regression test.
+- Bounded resumable maintenance lives as explicit internal mutations in `convex/catalogMaintenance.ts`: `rebuildStatsBegin`, `rebuildStatsStep`, `verifyStatsBegin` and `verifyStatsStep`. Default page is 64 products (max 128 for focused tests), categories are capped at 100. Rebuild recomputes from products, restarts on concurrent revision changes and finalizes counters atomically. Verify reports `verified`, `mismatch` with reason codes, `inconclusive` on concurrent revision changes, or `missing`. No cron calls them.
+- Added protected reactive query `api.products.dashboardMetrics` in `convex/products.ts` (`requireAdmin` server-side; session unauthenticated and non-admin rejected). In ready state it reads the singleton stats row, bounded categories (6 currently) and bounded category summaries (~14 document reads including the admin lookup), returning exact zero values and per-category visibility/pending labels; otherwise returns `{ status: "stale" }`. Reserved `offers` category is excluded from summaries.
+- Updated `src/pages/admin-dashboard-page.tsx` preserving the approved RTL admin appearance and quick actions while removing placeholder metric copy. Shows exact Latin-digit counts including zero, accessible loading states, stale/error states, category summary visibility labels and an error boundary.
+- Acceptance fixture fix: `tests/fixtures/admin-dashboard-router.tsx` previously rendered routes directly under `Outlet` without the app CSS, providers or admin shell, so owner acceptance saw unstyled HTML. It now mirrors the real app entry: imports `@/styles/globals.css` (including Cairo Variable via `@fontsource-variable/cairo`), wraps with `DirectionProvider` and `ThemeProvider`, and renders `AdminShell` around `adminSectionRoutes()` exactly like the protected admin layout. No production page/styles were changed.
+- Owner-approved Latin digit formatting follow-up: added centralized explicit-`latn` formatters in `src/lib/numbers.ts` (`formatNumber`, `formatPercent`) and updated `src/lib/currency.ts` (`formatEgp`) to use `ar-EG-u-nu-latn` / `numberingSystem: "latn"`. Applied across dashboard and category counts, storefront/admin prices, discounts, stock quantities, storefront/admin gallery counters, upload progress, favorites aria labels and static UI copy numerals; mixed numeric values use `<bdi dir="ltr">` (EGP keeps Intl bidi marks). Preserved Arabic labels, EGP currency, Cairo, RTL, calculations, validation rules, stored data and backend contracts; Arabic digit input normalization remains intact. No redesign, backend change, live initialization/mutation, Cloudinary action, commit, push or deployment.
+- Changed files: `convex/schema.ts`, `convex/catalogStats.ts` (new), `convex/catalogVisibility.ts` (new), `convex/catalogDomain.ts`, `convex/catalog.ts` (`visibleCategory` delegates to leaf helper), `convex/catalogMaintenance.ts`, `convex/products.ts`, `convex/_generated/api.d.ts` (module entries refreshed by Convex test generation), `src/pages/admin-dashboard-page.tsx`, `tests/domain/dashboard-metrics.test.ts` (new), `tests/fixtures/admin-dashboard-router.tsx` (new), `tests/admin-dashboard-metrics.spec.ts` (new), `docs/HANDOFF.md`, `docs/TASKS.md`.
+- Verified locally (final integration checks on `testing-optimization`): `npm run typecheck`, `npm run lint`, `npm run format:check` passed. Targeted Vitest `tests/domain/{dashboard-metrics,catalog,category-management,maintenance}.test.ts` passed 59/59 (dashboard-metrics 7/7, covering counter integrity across lifecycle/stock/offers/category visibility/delete/maintenance, legacy pre-existing category initialization, auth failures, missing/stale states, rebuild restart on concurrent writes, verify pass/mismatch/inconclusive). Targeted Playwright `tests/admin-dashboard-metrics.spec.ts` passed 4/4 in Edge against the existing localhost Vite server via a temporary Playwright config (removed); fixtures use a mocked reactive Convex client and cover exact counts, isolated zero-count fixture, category visibility, loading/stale states, RTL/no horizontal overflow at 360px, and computed-style checks at 1280px for populated and zero-count fixtures in both themes (Cairo Variable loaded, `html` background, styled sidebar and metric card, 30px metric value, theme class/color-scheme). External headed Edge was reopened with four isolated tabs (populated light/dark and zero light/dark, all passing CSS/Cairo/layout/theme checks) for final owner visual acceptance; no backend traffic. No build or full regression was run.
+- Actual document costs measured with convex-test transaction metrics on the current code (documents read/written, not estimated bytes): `dashboardMetrics` ready empty legacy catalog (6 categories, no stats) = 7 reads / 0 writes; ready populated catalog (1 product, 6 categories) = 14 reads / 0 writes. Representative mutation totals: first product write on legacy empty catalog = 14 reads / 13 writes (includes one-time stats/category init); product update = 15 reads / 6 writes; category visibility mutation = 6 reads / 1 write (plus its separate scheduled sync worker); `rebuildStatsBegin` = 14/8; one-product `rebuildStatsStep` finalize = 11/8; `verifyStatsBegin` = 1/1; `verifyStatsStep` finalize = 16 reads / 1 write. Dashboard reads stay below the 20-document target; dashboard itself writes zero documents.
+- Pre-initialization read-only local backend inspection (`local:local-rich_time-richtime`, `http://127.0.0.1:3210`): 0 products, 6 active settled categories (`syncPending: false`), `catalogReadState` stage `compact`, `catalogStats` empty, `categoryStats` 0 rows, `catalogStatsTask` 0 rows, and all new maintenance/dashboard functions are present in function-spec. No live mutation, rebuild, reset or verification write was executed before owner approval.
+- Owner-authorized local statistics initialization (2026-12-16, `testing-optimization` at `b3c8bc5`, `local:local-rich_time-richtime`): read-only checks confirmed 0 products and 6 active settled categories with empty stats/task tables. Bounded rebuild executed once: `rebuildStatsBegin` -> `running` (cursor null, processed 0), `rebuildStatsStep` -> `ready` (processed 0, categories 6; totals all 0). Bounded verify executed: `verifyStatsBegin` -> `running`, `verifyStatsStep` -> `verified` (processed 0). Post-check read-only query: `catalogStats` has one `ready` row revision 1 with totalProducts 0, publishedProducts 0, outOfStockProducts 0, activeOffers 0; `categoryStats` has 6 rows (gifts, mens-bags, perfumes, stationery, toys, womens-bags) each total 0, published 0, offers 0 and matching active settled categories; `catalogStatsTask` empty. Before/after content hashes identical for products (0), categories (6), siteSettings (1), mediaAssets (14), mediaDeletionRequests (11), productSummaries (0), publicationGrants (0) and users (1); no unrelated mutation, reset, Cloudinary operation, commit or push. Dashboard metrics query and protected auth flow were not mutated; actual admin dashboard opened in external Edge for owner confirmation.
+- Owner-approval-only one-time initialization/rebuild/verification procedure (executed locally for zero-product deployment; never run rebuild and verify concurrently). For future restores or populated deployments, only run with explicit approval. On a zero-product deployment, explicit one-time initialization is the same bounded rebuild (there is no separate initialization mutation):
+  1. Confirm target with read-only checks: deployment is local, and current inline read-only inspection still shows 0 products and empty `catalogStats`/`catalogStatsTask` (see previous bullet). Pause admin writes if convenient; backup is mandatory before production launch but optional for this local empty fixture at owner discretion.
+  2. Run `npx --no-install convex run --deployment local catalogMaintenance:rebuildStatsBegin '{}'`, then `npx --no-install convex run --deployment local catalogMaintenance:rebuildStatsStep '{}'` until output `status` is `ready` (resumed/repeated calls are safe; repeat on `running`; stop on any error).
+  3. Run `npx --no-install convex run --deployment local catalogMaintenance:verifyStatsBegin '{}'`, then `npx --no-install convex run --deployment local catalogMaintenance:verifyStatsStep '{}'` until terminal. `verified` is the only pass. `inconclusive` means a live change occurred; rerun from `verifyStatsBegin`. `mismatch` requires inspecting the returned reason; after restoring/correcting source data run a fresh rebuild then verify again. `missing` requires the rebuild sequence first.
+  4. Open the authorized admin dashboard and confirm ready counts with no stale state. For a hosted/production deployment use the separately approved deployment target, backup and verification gates; never improvise `--prod` here.
+- Formatting follow-up verification on `testing-optimization`: `npm run typecheck`, `npm run lint`, `npm run format:check` passed. Targeted Vitest `tests/domain/{formatting,product-form,settings,dashboard-metrics,catalog}.test.ts` passed 52/52. Targeted Playwright in Edge passed 36/36 (`admin-dashboard-metrics`, `admin-product-commerce`, `admin-product-form`, `storefront-details`, `storefront-listings`), 15/15 (`admin-product-gallery`, `admin-settings`, `admin-product-list`, `storefront-catalog`) and 1/1 (`frontend-foundation` formatter). External headed Edge reopened with eight isolated tabs in both themes: dashboard fixture, admin products fixture, storefront listing and product details; Cairo, styles, theme, Latin digits and absence of Arabic-Indic digits in displayed values verified, no backend traffic. Owner Latin digit formatting acceptance approved 5/5; no build/full regression.
+- Remaining/unresolved: Phase 10.1 fully approved and Phase 10.2 banner cleanup verified complete (both assets deleted); phase 10.3+ requires separate approval. Local `catalogStats` is initialized and verified ready (revision 1, zeros; 6 zero category summaries; task table empty). Any restore or privileged row edits bypassing domain writers require verification then rebuild before trusting dashboard counts. Single-flight task rows mean rebuild and verify cannot run concurrently; after any restore run verify before allowing dashboard reliance, and rebuild if it reports mismatch or missing. Preserve manual database/Cloudinary backup and verified restoration before production launch, native mobile sharing verification and all deferred items.
+
+## Previous checkpoint (09.5)
+
+Phase 09.5 completed over 09.5G checkpoint 8d7ab6c (feat: redesign product details and image gallery) on additional-features. Final owner visual acceptance passed 8/8. Local completion checkpoint `feat: finalize professional storefront redesign and owner acceptance` created. No push or deployment. Phase 10 had not started at this checkpoint.
 
 ### 09.5H verification (final visual & functional acceptance)
 

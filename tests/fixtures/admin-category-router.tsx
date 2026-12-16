@@ -22,11 +22,28 @@ let rows = [
   },
 ];
 const listeners = new Set<() => void>();
+function dashboardMetrics() {
+  const counts = { totalProducts: 0, publishedProducts: 0 };
+  return {
+    status: "ready",
+    metrics: { ...counts, outOfStockProducts: 0, activeOffers: 0 },
+    categories: rows.map((row) => ({
+      ...row,
+      ...counts,
+      visible: row.isActive,
+      syncPending: false,
+    })),
+  };
+}
+let dashboard = dashboardMetrics();
 const client = {
   watchQuery(query: FunctionReference<"query">) {
-    if (getFunctionName(query) !== "categories:listAdmin") throw Error();
+    const name = getFunctionName(query);
+    if (name !== "categories:listAdmin" && name !== "products:dashboardMetrics")
+      throw Error("Unexpected category fixture query");
     return {
-      localQueryResult: () => rows,
+      localQueryResult: () =>
+        name === "categories:listAdmin" ? rows : dashboard,
       onUpdate(listener: () => void) {
         listeners.add(listener);
         return () => listeners.delete(listener);
@@ -39,6 +56,7 @@ const client = {
   ) {
     if (getFunctionName(fn) !== "categories:saveAdmin") throw Error();
     rows = [{ ...rows[0], ...data }];
+    dashboard = dashboardMetrics();
     listeners.forEach((notify) => notify());
   },
 };

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { directUpload, prepareImage } from "@/lib/image-upload";
+import { formatPercent } from "@/lib/numbers";
 import {
   initialFields,
   settingsData,
@@ -44,6 +45,11 @@ export function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const chosenBannerFile = useRef<{
+    name: string;
+    size: number;
+    type: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: "success" | "error";
     text: string;
@@ -110,6 +116,15 @@ export function AdminSettingsPage() {
 
   async function chooseBanner(file: File | undefined) {
     if (!file || uploading) return;
+    const fileKey = { name: file.name, size: file.size, type: file.type };
+    if (
+      chosenBannerFile.current &&
+      chosenBannerFile.current.name === fileKey.name &&
+      chosenBannerFile.current.size === fileKey.size &&
+      chosenBannerFile.current.type === fileKey.type
+    )
+      return;
+    chosenBannerFile.current = fileKey;
     setUploading(true);
     setFeedback(null);
     setProgress(0);
@@ -328,7 +343,8 @@ export function AdminSettingsPage() {
               </label>
               {uploading ? (
                 <p role="status" className="text-sm text-muted-foreground">
-                  جارٍ رفع الصورة والتحقق منها... {progress}%
+                  جارٍ رفع الصورة والتحقق منها...{" "}
+                  <bdi dir="ltr">{formatPercent(progress)}</bdi>
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">

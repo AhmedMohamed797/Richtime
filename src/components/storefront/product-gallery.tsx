@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { ProductImage } from "@/components/media/product-image";
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/numbers";
 
 type GalleryProps = {
   name: string;
@@ -38,7 +39,6 @@ export function ProductGallery({ name, images: items }: GalleryProps) {
           aspectRatio="1 / 1"
           fit="contain"
           priority
-          sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, (max-width: 1439px) 40vw, 560px"
           className="max-h-[min(70vw,20rem)] w-full md:max-h-[28rem]"
         />
         {images.length > 1 && (
@@ -47,7 +47,9 @@ export function ProductGallery({ name, images: items }: GalleryProps) {
             dir="ltr"
             className="absolute end-2 bottom-2 rounded-md bg-card px-2 py-1 text-xs font-semibold text-card-foreground shadow-sm"
           >
-            {safeIndex + 1} / {images.length}
+            <bdi dir="ltr">
+              {formatNumber(safeIndex + 1)} / {formatNumber(images.length)}
+            </bdi>
           </p>
         )}
       </div>
@@ -72,7 +74,7 @@ export function ProductGallery({ name, images: items }: GalleryProps) {
               <button
                 key={`${image.url}-${index}`}
                 type="button"
-                aria-label={`عرض الصورة ${index + 1}`}
+                aria-label={`عرض الصورة ${formatNumber(index + 1)}`}
                 aria-current={index === safeIndex ? "true" : undefined}
                 className="size-12 cursor-pointer rounded-lg border-2 border-transparent hover:border-input aria-current:border-ring sm:size-14 lg:size-16"
                 onClick={() => setSelectedIndex(index)}
@@ -82,7 +84,6 @@ export function ProductGallery({ name, images: items }: GalleryProps) {
                   alt=""
                   aspectRatio="1 / 1"
                   fit="contain"
-                  sizes="64px"
                   className="w-full rounded-md"
                 />
               </button>

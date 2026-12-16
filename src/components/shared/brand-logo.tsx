@@ -12,18 +12,20 @@ export function BrandLogo({ className }: { className?: string }) {
       )}
     >
       <img
-        src="/images/logo-light.png"
+        src="/images/logo-light.webp"
         alt="Richtime"
-        width={1536}
-        height={1024}
+        loading="lazy"
+        width={336}
+        height={224}
         className="block size-full object-contain dark:hidden"
       />
       {/* Match the visible artwork bounds inside the two transparent canvases. */}
       <img
-        src="/images/logo-dark.png"
+        src="/images/logo-dark.webp"
         alt="Richtime"
-        width={1536}
-        height={1024}
+        loading="lazy"
+        width={336}
+        height={224}
         className="hidden size-full translate-x-[0.5%] translate-y-[0.4%] scale-[0.927] object-contain dark:block"
       />
     </Link>

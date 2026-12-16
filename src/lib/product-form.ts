@@ -69,14 +69,14 @@ export type Fields = ReturnType<typeof initialFields>;
 export type FormIssue = { field: keyof Fields | "root"; message: string };
 
 const messages = {
-  name: "اكتب اسمًا من حرفين إلى ١٥٠ حرفًا.",
+  name: "اكتب اسمًا من حرفين إلى 150 حرفًا.",
   categoryId: "اختر قسمًا متاحًا للمنتج.",
-  slug: "اكتب رابطًا مختصرًا صالحًا بحد أقصى ١٢٠ حرفًا.",
-  description: "الحد الأقصى للوصف ٥٠٠٠ حرف.",
+  slug: "اكتب رابطًا مختصرًا صالحًا بحد أقصى 120 حرفًا.",
+  description: "الحد الأقصى للوصف 5000 حرف.",
   price: "أدخل سعرًا بالجنيه غير سالب وبحد أقصى منزلتين عشريتين.",
   oldPrice: "أدخل سعرًا سابقًا صحيحًا أكبر من السعر الحالي.",
   stock: "أدخل عددًا صحيحًا غير سالب.",
-  colors: "أدخل حتى ٢٠ لونًا، بحد أقصى ٤٠ حرفًا لكل لون.",
+  colors: "أدخل حتى 20 لونًا، بحد أقصى 40 حرفًا لكل لون.",
   amazonUrl: "استخدم رابط HTTPS من amazon.eg.",
   jumiaUrl: "استخدم رابط HTTPS من jumia.com.eg.",
 };

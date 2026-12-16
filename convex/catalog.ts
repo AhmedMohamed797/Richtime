@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { categoryIconIds } from "../shared/categories";
 import { catalogMutation, type CatalogCtx } from "./catalogDomain";
+import { isVisibleCategory } from "./catalogVisibility";
 import { categoryFields, image, productFields, settingsFields } from "./fields";
 import {
   fail,
@@ -49,7 +50,7 @@ async function chooseSlug(
 export function visibleCategory(
   c: Doc<"categories"> | null,
 ): c is Doc<"categories"> {
-  return !!c?.isActive && c.syncCursor === undefined && c.slug !== "offers";
+  return isVisibleCategory(c);
 }
 export async function publiclyVisible(
   ctx: QueryCtx,

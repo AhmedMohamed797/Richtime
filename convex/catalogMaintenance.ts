@@ -1,5 +1,5 @@
 import type { PaginationResult } from "convex/server";
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
@@ -17,6 +17,12 @@ import {
 } from "./readState";
 import { matchesSource, synchronize } from "./summaryProjection";
 import { validForPublication } from "./validation";
+import {
+  rebuildStatsBegin as rebuildStatsBeginDomain,
+  rebuildStatsStep as rebuildStatsStepDomain,
+  verifyStatsBegin as verifyStatsBeginDomain,
+  verifyStatsStep as verifyStatsStepDomain,
+} from "./catalogStats";
 
 type State = { stage: ReadMode } | Checkpoint;
 const pageSize = 32;
@@ -327,4 +333,25 @@ export const rollback = internalMutation({
     // compact requires a fresh audit, even when the old derived rows remain.
     return setState(db, state, { stage: "source" });
   },
+});
+
+// Operator-run transactional counter maintenance. Both procedures are bounded
+// per call and resumable across calls; no cron or automatic migration invokes
+// them. Results are returned to the operator and the task row is cleared when
+// a pass completes.
+export const rebuildStatsBegin = internalMutation({
+  args: {},
+  handler: async ({ db }) => rebuildStatsBeginDomain(db),
+});
+export const rebuildStatsStep = internalMutation({
+  args: { limit: v.optional(v.number()) },
+  handler: async ({ db }, { limit }) => rebuildStatsStepDomain(db, limit),
+});
+export const verifyStatsBegin = internalMutation({
+  args: {},
+  handler: async ({ db }) => verifyStatsBeginDomain(db),
+});
+export const verifyStatsStep = internalMutation({
+  args: { limit: v.optional(v.number()) },
+  handler: async ({ db }, { limit }) => verifyStatsStepDomain(db, limit),
 });

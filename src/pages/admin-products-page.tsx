@@ -6,7 +6,8 @@ import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { formatEgp } from "@/lib/currency";
-import { discountPercent } from "@/lib/product-commerce";
+import { formatNumber, formatPercent } from "@/lib/numbers";
+import { discountPercent } from "@/lib/discount";
 import { ProductCommerceEditor } from "@/components/admin/product-commerce-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -281,14 +282,22 @@ export function AdminProductsPage() {
                                 data-discount
                                 className="rounded-md bg-secondary px-2 py-0.5 font-bold"
                               >
-                                خصم {discount}%
+                                خصم{" "}
+                                <bdi dir="ltr">{formatPercent(discount)}</bdi>
                               </span>
                             </>
                           ) : null}
                           <span>
-                            {product.available
-                              ? `مخزون ${product.stock}`
-                              : "غير متوفر"}
+                            {product.available ? (
+                              <>
+                                مخزون{" "}
+                                <bdi dir="ltr">
+                                  {formatNumber(product.stock)}
+                                </bdi>
+                              </>
+                            ) : (
+                              "غير متوفر"
+                            )}
                           </span>
                           {product.isOffer ? <span>عرض</span> : null}
                           <span>{product.isPublished ? "منشور" : "مسودة"}</span>

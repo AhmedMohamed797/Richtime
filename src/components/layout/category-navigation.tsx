@@ -6,11 +6,15 @@ import { Container } from "@/components/shared/container";
 export function CategoryNavigation({
   categories,
 }: {
-  categories: PublicCategories;
+  categories: PublicCategories | undefined;
 }) {
-  const sections = catalogSections(categories);
+  const sections = catalogSections(categories ?? []);
   return (
-    <nav aria-label="الأقسام" className="store-nav">
+    <nav
+      aria-label="الأقسام"
+      className="store-nav"
+      aria-busy={categories === undefined}
+    >
       <Container>
         <ul>
           {sections.map(({ path, label, icon: Icon, featured }) => (

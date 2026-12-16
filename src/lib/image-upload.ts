@@ -79,11 +79,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     for (const candidateFormat of candidateFormats) {
       try {
         const candidate = await encodeCanvas(canvas, candidateFormat);
-        if (
-          candidate.size > 0 &&
-          candidate.type === candidateFormat &&
-          candidate.size <= IMAGE_MAX_OUTPUT_BYTES
-        ) {
+        if (candidate.size > 0 && candidate.type === candidateFormat) {
           candidates.push({ blob: candidate, format: candidateFormat });
         }
       } catch {
@@ -93,33 +89,49 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     if (candidates.length === 0)
       throw new Error("تعذر ضغط الصورة باستخدام متصفح غير متوافق");
     candidates.sort((left, right) => left.blob.size - right.blob.size);
-    const selected = candidates[0];
+    const preferred = candidates.find(
+      (item) => item.blob.size <= IMAGE_PREFERRED_OUTPUT_BYTES,
+    );
+    const compliant = candidates.find(
+      (item) => item.blob.size <= IMAGE_MAX_OUTPUT_BYTES,
+    );
+    const selected = preferred ?? compliant ?? candidates[0];
     let blob = selected.blob;
+    let displayWidth = width;
+    let displayHeight = height;
     const format = selected.format;
     if (blob.size > IMAGE_MAX_OUTPUT_BYTES) {
-      const smaller = document.createElement("canvas");
-      const ratio = Math.sqrt(IMAGE_MAX_OUTPUT_BYTES / blob.size);
-      smaller.width = Math.max(1, Math.round(width * ratio));
-      smaller.height = Math.max(1, Math.round(height * ratio));
-      const smallerContext = smaller.getContext("2d");
-      if (!smallerContext) throw new Error("تعذر ضغط الصورة");
-      smallerContext.drawImage(canvas, 0, 0, smaller.width, smaller.height);
-      blob = await new Promise<Blob>((resolve, reject) => {
-        smaller.toBlob(
-          (result) =>
-            result ? resolve(result) : reject(new Error("تعذر ضغط الصورة")),
-          format,
-          format === "image/png" ? undefined : IMAGE_COMPRESSION_QUALITY,
-        );
-      });
+      // Staged downscale fallback: every encoded candidate exceeded the hard
+      // cap, so shrink the source and re-encode until the output fits the cap.
+      let scale = 1;
+      for (
+        let attempt = 0;
+        attempt < 8 && blob.size > IMAGE_MAX_OUTPUT_BYTES;
+        attempt++
+      ) {
+        scale *= 0.8;
+        const longSide = Math.max(bitmap.width, bitmap.height);
+        const target = Math.max(200, Math.round(longSide * scale));
+        const ratio = target / longSide;
+        const smaller = document.createElement("canvas");
+        smaller.width = Math.max(1, Math.round(bitmap.width * ratio));
+        smaller.height = Math.max(1, Math.round(bitmap.height * ratio));
+        const smallerContext = smaller.getContext("2d");
+        if (!smallerContext) throw new Error("تعذر ضغط الصورة");
+        smallerContext.drawImage(bitmap, 0, 0, smaller.width, smaller.height);
+        blob = await encodeCanvas(smaller, format);
+        displayWidth = smaller.width;
+        displayHeight = smaller.height;
+      }
+      if (blob.size > IMAGE_MAX_OUTPUT_BYTES)
+        throw new Error("تعذر الوصول إلى حجم صورة مناسبة");
     }
-    if (blob.size <= 0 || blob.size > IMAGE_MAX_OUTPUT_BYTES)
-      throw new Error("تعذر الوصول إلى حجم صورة مناسب");
+    if (blob.size <= 0) throw new Error("تعذر الوصول إلى حجم صورة مناسبة");
     const name = `richtime-${crypto.randomUUID()}.${format === "image/png" ? "png" : format === "image/jpeg" ? "jpg" : "webp"}`;
     return {
       file: new File([blob], name, { type: format }),
-      width,
-      height,
+      width: displayWidth,
+      height: displayHeight,
       bytes: blob.size,
       format,
     };

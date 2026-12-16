@@ -33,7 +33,14 @@ export const saveAdmin = protectedCatalogMutation({
       (current?.updatedAt ?? null) !== expectedUpdatedAt
     )
       throw new ConvexError({ code: "STALE_SETTINGS" });
-    let bannerImage = data.bannerImage;
+    if (
+      data.bannerImage &&
+      bannerAssetId === undefined &&
+      (data.bannerImage.publicId !== current?.bannerImage?.publicId ||
+        data.bannerImage.secureUrl !== current.bannerImage.secureUrl)
+    )
+      throw new ConvexError({ code: "MEDIA_ASSET_NOT_ATTACHABLE" });
+    let bannerImage = data.bannerImage ? current?.bannerImage : undefined;
     if (bannerAssetId !== undefined && rows.length <= 1) {
       if (bannerAssetId === null) {
         bannerImage = undefined;
@@ -43,20 +50,26 @@ export const saveAdmin = protectedCatalogMutation({
           asset?.status === "attached" &&
           asset.referenceType === "settings" &&
           asset.referenceId === "site" &&
+          asset.referenceCount > 0 &&
           asset.ownerUserId === adminId;
         if (
           !asset ||
           asset.ownerUserId !== adminId ||
           asset.assetType !== "banner" ||
           !(
-            canAttachMediaAsset(asset.status, asset.referenceCount) ||
+            (canAttachMediaAsset(asset.status, asset.referenceCount) &&
+              asset.referenceType === undefined &&
+              asset.referenceId === undefined) ||
             alreadyAttached
           ) ||
+          !asset.providerAssetId ||
+          !asset.providerVersion ||
           !asset.secureUrl ||
           !asset.width ||
           !asset.height
         )
           throw new ConvexError({ code: "MEDIA_ASSET_NOT_ATTACHABLE" });
+        if (!alreadyAttached) await ctx.write.attachSettingsBanner(asset._id);
         bannerImage = {
           publicId: asset.publicId,
           secureUrl: asset.secureUrl,

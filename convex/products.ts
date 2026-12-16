@@ -26,6 +26,7 @@ import { protectedCatalogMutation, type CatalogCtx } from "./catalogDomain";
 import { productDraftFields } from "./fields";
 import { galleryInput, productReferences } from "./media";
 import { summaryFor } from "./summaryProjection";
+import { CATEGORY_LIMIT, getCatalogStats } from "./catalogStats";
 
 function editableFields(p: Doc<"products">) {
   return {
@@ -206,6 +207,97 @@ export const deleteAdmin = protectedCatalogMutation({
     );
     await ctx.write.deleteProduct(id);
     await change.commit(id);
+  },
+});
+
+export const dashboardMetrics = query({
+  args: {},
+  returns: v.union(
+    v.object({
+      status: v.literal("ready"),
+      metrics: v.object({
+        totalProducts: v.number(),
+        publishedProducts: v.number(),
+        outOfStockProducts: v.number(),
+        activeOffers: v.number(),
+      }),
+      categories: v.array(
+        v.object({
+          id: v.id("categories"),
+          name: v.string(),
+          slug: v.string(),
+          isActive: v.boolean(),
+          visible: v.boolean(),
+          syncPending: v.boolean(),
+          totalProducts: v.number(),
+          publishedProducts: v.number(),
+        }),
+      ),
+    }),
+    v.object({ status: v.literal("stale") }),
+  ),
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const stats = await getCatalogStats(ctx.db);
+    let freshEmptyDatabase = false;
+    let metrics = {
+      totalProducts: 0,
+      publishedProducts: 0,
+      outOfStockProducts: 0,
+      activeOffers: 0,
+    };
+    if (!stats) {
+      const anyProduct = await ctx.db.query("products").first();
+      if (anyProduct) return { status: "stale" as const };
+      freshEmptyDatabase = true;
+    } else {
+      if (stats.status !== "ready") return { status: "stale" as const };
+      metrics = {
+        totalProducts: stats.totalProducts,
+        publishedProducts: stats.publishedProducts,
+        outOfStockProducts: stats.outOfStockProducts,
+        activeOffers: stats.activeOffers,
+      };
+    }
+    const categories = await ctx.db
+      .query("categories")
+      .take(CATEGORY_LIMIT + 1);
+    if (categories.length > CATEGORY_LIMIT)
+      throw new ConvexError({ code: "CATEGORY_LIMIT" });
+    const categoryStats = freshEmptyDatabase
+      ? []
+      : await ctx.db.query("categoryStats").take(CATEGORY_LIMIT + 1);
+    if (categoryStats.length > CATEGORY_LIMIT)
+      return { status: "stale" as const };
+    const countersByCategory = new Map(
+      categoryStats.map((row) => [row.categoryId, row]),
+    );
+    const summaries = [];
+    for (const category of categories
+      .filter((row) => row.slug !== "offers")
+      .sort(
+        (left, right) =>
+          left.sortOrder - right.sortOrder ||
+          left._creationTime - right._creationTime,
+      )) {
+      const counters = countersByCategory.get(category._id);
+      if (!counters && !freshEmptyDatabase) return { status: "stale" as const };
+      summaries.push({
+        id: category._id,
+        name: category.name,
+        slug: category.slug,
+        isActive: category.isActive,
+        visible: visibleCategory(category),
+        syncPending: category.syncCursor !== undefined,
+        totalProducts: counters?.totalProducts ?? 0,
+        publishedProducts: counters?.publishedProducts ?? 0,
+      });
+    }
+    return {
+      status: "ready" as const,
+      metrics,
+      categories: summaries,
+    };
   },
 });
 
@@ -578,17 +670,13 @@ export const listRelated = query({
     const reader = cardReader(ctx, mode);
     const p = await reader.byId(id);
     if (!p) return [];
-    const rows = await reader
+    const rows = reader
       .query()
       .withIndex("by_category_published", (q) =>
         q.eq("categoryId", p.categoryId).eq("isPublished", true),
       )
-      .order("desc")
-      .take(8);
-    const peers = rows.filter(
-      (r) => ("productId" in r ? r.productId : r._id) !== id,
-    );
-    return (await reader.summaries(peers)).slice(0, 4);
+      .order("desc");
+    return reader.related(rows, id);
   },
 });
 export const getByIds = query({
