@@ -2,7 +2,13 @@
 
 ## Current checkpoint
 
-Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B verified locally, awaiting owner approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B approved and committed locally at `18b32b2`. Phase 10.6A reviewed, awaiting approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+
+### 10.6A Security audit and backup planning
+
+Reviewed at `18b32b2` on testing-optimization. Only docs/{RECOVERY,HANDOFF,TASKS}.md changed. [Findings, provider limits, paired capture and isolated acceptance plan](RECOVERY.md). Launch blocked on category image provenance/reference integrity and verified paired recovery. Also validate production authentication, session revocation and safe handling of outstanding media work. No confirmed credential exposure in scoped scan. npm audit returned zero advisories. Targeted synthetic tests passed 87/87.
+
+Owner review pending. No fixes, live checks, backup, restore, Cloudinary operations, configuration or billing changes, upgrades, deployment or push. No subsequent phase authorized. Preserve remaining Phase 10 gates.
 
 ### 10.3A image optimization assessment
 
@@ -147,9 +153,9 @@ Monthly scenario per ten uncached views: categories on each, three home (latest 
 
 Measured pressure comes from two home lists (94 reads, 25,056 B) and per-card grant checks. Hidden rows consume slots (latest 16 then 17 distinct visible cards, offers 17, category 20, search 16, related 4). Search 4998 returned one and zzznomatch zero. I/O crosses Free first in this model. Profile smaller initial grids and deferred second-list subscriptions, reuse category subscriptions, measure invalidations and assess filtering hidden rows earlier while preserving grant and visibility checks. Keep maintenance paged.
 
-### 10.5B Targeted Convex resource optimization (uncommitted)
+### 10.5B Targeted Convex resource optimization (approved at `18b32b2`)
 
-Base `59f5b89` on `testing-optimization`. Changed `convex/cardReader.ts`, `convex/products.ts`, `tests/domain/public.test.ts` and docs/{HANDOFF,TASKS}.md. Stop for owner review. No 10.6, deployment, live writes, provider operations or schema changes. Existing security, backup/restore and remaining Phase 10 gates still apply.
+Base `59f5b89` on `testing-optimization`. Changed `convex/cardReader.ts`, `convex/products.ts`, `tests/domain/public.test.ts` and docs/{HANDOFF,TASKS}.md. Approved locally. No 10.6 implementation in that checkpoint, deployment, live writes, provider operations or schema changes. Existing security, backup/restore and remaining Phase 10 gates still apply.
 
 - Compact listings/search check the live category before fetching the unique product permit. Hidden rows save one grant read each (204 B here). A category change still invalidates the query. Visible cards still require a unique, digest-bound grant. All-visible pages gain nothing from reordering. Invalid grants may now incur a category lookup before denial.
 - Related streams the same ordered index, stopping at four authorized cards or eight candidates including self and invalid rows. Earlier candidates remain reactive. Later rows cannot affect a full result until the prefix changes. Pagination, generation cursors, details and counters unchanged.
