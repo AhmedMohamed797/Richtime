@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { formatEgp } from "@/lib/currency";
 import { useDocumentMeta } from "@/lib/document-meta";
 import { formatNumber, formatPercent } from "@/lib/numbers";
-import { discountPercent } from "@/lib/product-commerce";
+import { discountPercent } from "@/lib/discount";
 import { buildProductInquiryText, buildWhatsappUrl } from "@/lib/whatsapp";
 import { useBackendAvailability } from "@/providers/backend-provider";
 import { NotFoundPage } from "@/pages/placeholder-pages";

@@ -174,7 +174,7 @@ function DashboardContent() {
                       <dl className="flex flex-wrap items-center gap-4 text-sm">
                         <div className="flex items-center gap-1">
                           <dt className="text-muted-foreground">الإجمالي</dt>
-                          <dd tabular-nums>
+                          <dd className="tabular-nums">
                             <bdi dir="ltr">
                               {formatNumber(category.totalProducts)}
                             </bdi>
@@ -182,7 +182,7 @@ function DashboardContent() {
                         </div>
                         <div className="flex items-center gap-1">
                           <dt className="text-muted-foreground">المنشور</dt>
-                          <dd tabular-nums>
+                          <dd className="tabular-nums">
                             <bdi dir="ltr">
                               {formatNumber(category.publishedProducts)}
                             </bdi>

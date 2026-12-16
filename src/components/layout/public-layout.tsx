@@ -111,7 +111,7 @@ function Storefront({
         تخطَّ إلى المحتوى
       </a>
       <SiteHeader />
-      <CategoryNavigation categories={categories ?? []} />
+      <CategoryNavigation categories={categories} />
       <main
         id="main-content"
         className="flex-1 focus:outline-none"
@@ -131,7 +131,9 @@ function Storefront({
           }
         />
       </main>
-      <SiteFooter settings={settings} state={settingsState} />
+      {(pathname !== "/" || settingsState !== "loading") && (
+        <SiteFooter settings={settings} state={settingsState} />
+      )}
       <FavoritesStatus />
     </div>
   );

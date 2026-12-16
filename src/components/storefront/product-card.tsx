@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatEgp } from "@/lib/currency";
 import { formatPercent } from "@/lib/numbers";
 import type { PublicProductCard } from "@/lib/pagination";
-import { discountPercent } from "@/lib/product-commerce";
+import { discountPercent } from "@/lib/discount";
 
 export const productGridClass =
   "grid auto-rows-fr grid-cols-1 gap-3 min-[320px]:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5";

@@ -6,12 +6,12 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { discountPercent } from "@/lib/discount";
 import { formatPercent } from "@/lib/numbers";
 import { priceText, toPiastres } from "@/lib/product-form";
 import {
   commerceArgs,
   commerceIssue,
-  discountPercent,
   draftFrom,
   type CommerceDraft,
 } from "@/lib/product-commerce";

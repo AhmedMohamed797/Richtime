@@ -7,7 +7,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { formatEgp } from "@/lib/currency";
 import { formatNumber, formatPercent } from "@/lib/numbers";
-import { discountPercent } from "@/lib/product-commerce";
+import { discountPercent } from "@/lib/discount";
 import { ProductCommerceEditor } from "@/components/admin/product-commerce-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

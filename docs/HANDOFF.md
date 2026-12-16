@@ -4,13 +4,42 @@
 
 Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B approved and committed locally at `18b32b2`. Phase 10.6A approved at `b5c278f`. Phase 10.6B approved at `3901354`. Phase 10.6C local drill approved at 5591117, paired provider recovery outstanding. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
 
-### 10.7B Regression fixes (pending approval, base 5591117)
+### 10.7C follow-up — CLS and favicon (provisional, review pending)
+
+Same a87e2a6 base. HomePage supplies a compact loading fallback to each PaginatedProductGrid. Storefront CSS groups each pending section into its own placeholder and PublicLayout waits for settings before mounting the home footer. Subscriptions run in parallel, resolved sections appear independently, and the final grid and footer retain no reserved blank space. Original shifts came from a ~199 px banner collapse, latest section and footer moving into view. Initial subscription timing can vary on real networks.
+
+Mobile preview comparison using the protocol below, five cold runs per case per build. Reconstructed the provisional build with temporary Vite inputs for the sparse baseline and reran all cases. Sparse has one latest card, no offers or banner. These medians supersede the earlier measurements for this change.
+
+| Case      | CLS before → after | LCP ms      | Lab event ms | Resource entries |
+| --------- | ------------------ | ----------- | ------------ | ---------------- |
+| Empty     | 0.614 → 0          | 2360 → 2132 | 96 → 104     | 11 → 11          |
+| Sparse    | 0.521 → 0          | 2020 → 2128 | 88 → 80      | 12 → 12          |
+| Populated | 0.010 → 0          | 2660 → 2540 | 104 → 120    | 24 → 24          |
+
+All 15 final CLS samples ≤0.055. Populated LCP missed 2.5 s by 40 ms, varying from 1.884 to 2.648 s. Some individual event durations exceeded 200 ms. Five initial scripts, 582,719 → 583,127 bytes raw and 185,298 → 185,379 summed gzip in this comparison. Earlier provisional gzip was 185,296. Retains most of the savings from 212,845. No field INP claim.
+
+Original public/images/shopping-cart.png retained (512×512, 15,111 bytes). index.html links only the derived transparent 64×64 PNG (2,117 bytes) at /images/favicon.png. Edge development 52/52 and preview favicon 1/1 passed. Opened both themes of the actual local preview in Edge with browser-only empty catalog responses because local Convex was offline. Owner should inspect both tab icons and header/footer logos, compare sharpness, alignment, contrast and transparency, switch themes, refresh, and review the loading transition on a phone. No final acceptance, completion commit, or change to launch gates.
+
+### 10.7C Mobile performance (earlier provisional measurements, base a87e2a6)
+
+10.7B approved and checkpointed locally as `fix: resolve dashboard regression and preview integration`. No 10.7C commit. Final readiness and all 10.7A launch gates remain open. Stop for owner review.
+
+Five alternating cold Edge preview loads per catalog per build, 390×844 dark, DPR 2, touch, 4× CPU slowdown, 80 ms latency and 10 Mbps down. Same intercepted Convex responses, six categories, either no products/banner or two 20-card sections and priority banner with local 196,992-byte PNG responses. Resource Timing entries before interaction exclude document and socket, include browser-added resources. Lab latency is peak Event Timing duration around the Favorites click, not field INP. Local assets, simulated data, variable host load and no real CDN. Compare these medians to each other, not directly to the earlier three-run 5.18 s / 440 ms sample.
+
+| Catalog   | LCP ms      | CLS           | Lab ms    | Resource requests |
+| --------- | ----------- | ------------- | --------- | ----------------- |
+| Populated | 3204 → 2140 | 0.043 → 0.055 | 224 → 176 | 27 → 24           |
+| Empty     | 2616 → 2000 | 0.781 → 0.614 | 208 → 64  | 14 → 11           |
+
+- Initial JS 7 → 5 files, 674,990 → 582,719 bytes (212,845 → 185,296 summed gzip). Traced product form validation to a discount import. Moved the unchanged rule to src/lib/discount.ts for cards, details, admin listing and editor. Admin validation stays lazy. Fixed both dashboard dd class attributes.
+- Long frames included initial module execution, React updates and layout. Both logos competed with Cairo downloads. index.html preloads Arabic and Latin Cairo subsets. BrandLogo lazy loads the displayed WebP, keeping the existing artwork transforms. Light 1,419,853 → 43,482 bytes, dark 1,658,046 → 50,402. Originals verified byte-identical under assets/branding. Lossless WebP after premultiplied alpha Lanczos resizing to 336×224. Mean absolute channel difference under 0.8/255 at widths 96 and 288 in offline comparisons. Owner to compare transparency, fine lettering, sharpness and theme switching across header, footer, login and admin on high-DPI devices.
+- Public layout and category navigation reserve the second mobile row while loading. Before the follow-up, empty CLS exceeded 0.1 when banner and grid skeletons collapse, moving headings and footer. Avoided persistent blank space or suppressing content. Populated LCP reached 2812 ms and event duration 312 ms in individual runs. Banner discovery still depends on settings and rendering. Favorites navigation includes event handling, presentation delay and lazy route loading. No production guarantee.
+
+### 10.7B Regression fixes (approved at a87e2a6)
 
 Reproduced each failure independently in Edge. The development layout index requested protected metrics without a Convex provider. src/app/admin-routes.tsx now uses the same static section preview as its siblings only in layout preview mode. The category fixture rejected the initial dashboard query before navigation. tests/fixtures/admin-category-router.tsx now serves zero product counts and refreshes category visibility after saves. No auth, counter, production dashboard, timeout or assertion changes.
 
 Targeted Edge tests passed 7/7 including both failures. React warned about the unrelated tabular-nums attribute. See TASKS for commands. No full rerun or completion commit. Final readiness and all launch gates remain open.
-
-**10.7C deferred, requires approval.** Optimize both logos (3.08 MB combined), preserving exact branding, transparency and light/dark appearance. Investigate mobile LCP 5.18 s and interaction latency 440 ms. Measure before and after under identical conditions.
 
 ### 10.7A Final production readiness assessment (approved baseline only)
 

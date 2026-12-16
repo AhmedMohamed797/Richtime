@@ -98,6 +98,13 @@ export function HomeBanner({
   );
 }
 
+const homeLoading = (
+  <div className="home-loading" role="status" aria-label="جارٍ تحميل المنتجات">
+    <Skeleton className="h-8 w-32 motion-reduce:animate-none" />
+    <Skeleton className="mt-3 h-52 w-full motion-reduce:animate-none" />
+  </div>
+);
+
 export function HomePage() {
   useDocumentMeta({
     title: "الصفحة الرئيسية",
@@ -105,7 +112,7 @@ export function HomePage() {
   });
 
   return (
-    <Container className="max-w-(--store-max) space-y-6 pb-8 pt-3 md:space-y-8 md:pb-10 md:pt-4">
+    <Container className="home-catalog max-w-(--store-max) space-y-6 pb-8 pt-3 md:space-y-8 md:pb-10 md:pt-4">
       <section
         aria-labelledby="offers-title"
         className="space-y-2 md:space-y-3"
@@ -135,6 +142,7 @@ export function HomePage() {
           headingLevel="h3"
           ariaLabel="قائمة العروض"
           pageSize={20}
+          loadingFallback={homeLoading}
         />
       </section>
       <section
@@ -157,6 +165,7 @@ export function HomePage() {
           headingLevel="h3"
           ariaLabel="أحدث المنتجات"
           pageSize={20}
+          loadingFallback={homeLoading}
         />
       </section>
     </Container>

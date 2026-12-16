@@ -4,6 +4,23 @@ import { adminNavItems } from "../src/components/admin/admin-navigation";
 import { formatEgp } from "../src/lib/currency";
 import { formatNumber, formatPercent } from "../src/lib/numbers";
 
+test("serves the shopping cart favicon as a decodable PNG", async ({
+  page,
+}) => {
+  await offlineShell(page);
+  await page.goto("/");
+  const icon = page.locator('link[rel="icon"]');
+  await expect(icon).toHaveAttribute("href", "/images/favicon.png");
+  expect(
+    await icon.evaluate(async (link: HTMLLinkElement) => {
+      const image = new Image();
+      image.src = link.href;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }),
+  ).toEqual([64, 64]);
+});
+
 test("formats piastres as exact Egyptian pounds with Latin digits", () => {
   expect(formatEgp(12_345)).toContain("123.45");
   expect(formatEgp(12_345)).toContain("ج.م.");
@@ -341,7 +358,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         await expect(logo).toHaveAttribute(
           "src",
-          `/images/logo-${colorScheme}.png`,
+          `/images/logo-${colorScheme}.webp`,
         );
         await expect(logo).toHaveCSS("object-fit", "contain");
         await expect(logo).toBeVisible();
@@ -353,7 +370,7 @@ for (const colorScheme of ["light", "dark"] as const) {
             await image.decode();
             return [image.naturalWidth, image.naturalHeight];
           }),
-        ).toEqual([1536, 1024]);
+        ).toEqual([336, 224]);
       }
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(async () => {

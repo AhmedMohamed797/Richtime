@@ -19,8 +19,15 @@ import { BackendAvailabilityProvider } from "@/providers/backend-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "@/styles/globals.css";
 
-type Scenario = "ready" | "empty" | "missing" | "error";
-let scenario: Scenario = "ready";
+type Scenario =
+  | "ready"
+  | "empty"
+  | "missing"
+  | "error"
+  | "loading"
+  | "sparse"
+  | "latest-pending";
+let scenario: Scenario = location.search === "?loading" ? "loading" : "ready";
 const listeners = new Set<() => void>();
 
 const category = {
@@ -93,13 +100,15 @@ const client = {
     if (name === "settings:getPublic") {
       return {
         localQueryResult: () =>
-          scenario === "ready" || scenario === "empty"
-            ? {
-                whatsappNumber: "01001234567",
-                phone: "+20 100 123 4567",
-                email: "hello@example.com",
-              }
-            : null,
+          scenario === "loading"
+            ? undefined
+            : scenario === "ready" || scenario === "empty"
+              ? {
+                  whatsappNumber: "01001234567",
+                  phone: "+20 100 123 4567",
+                  email: "hello@example.com",
+                }
+              : null,
         onUpdate(listener: () => void) {
           listeners.add(listener);
           return () => listeners.delete(listener);
@@ -169,6 +178,16 @@ const client = {
     return {
       localQueryResult() {
         if (scenario === "error") throw new Error("Catalog unavailable");
+        if (scenario === "loading") return undefined;
+        if (scenario === "latest-pending" && name === "products:listLatest")
+          return undefined;
+        if (scenario === "sparse" || scenario === "latest-pending") {
+          return {
+            page: name === "products:listLatest" ? [makeCard(2)] : [],
+            isDone: true,
+            continueCursor: "",
+          };
+        }
         if (scenario === "empty") {
           return { page: [], isDone: true, continueCursor: "" };
         }
@@ -200,7 +219,16 @@ function ScenarioControls() {
   }
   return (
     <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pt-4" dir="rtl">
-      {(["ready", "empty", "missing", "error"] as const).map((item) => (
+      {(
+        [
+          "ready",
+          "empty",
+          "missing",
+          "error",
+          "latest-pending",
+          "sparse",
+        ] as const
+      ).map((item) => (
         <button
           key={item}
           type="button"
