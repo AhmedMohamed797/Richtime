@@ -8,15 +8,34 @@ import {
 
 import { adminSectionRoutes } from "@/app/admin-routes";
 import { PublicLayout } from "@/components/layout/public-layout";
-import { FavoritesPage } from "@/pages/favorites-page";
 import { HomePage } from "@/pages/home-page";
-import { ProductDetailsPage } from "@/pages/product-details-page";
-import { SearchPage } from "@/pages/search-page";
 import {
   CategoryPage,
   NotFoundPage,
   OffersPage,
 } from "@/pages/placeholder-pages";
+
+const FavoritesPage = lazy(() =>
+  import("@/pages/favorites-page").then((m) => ({ default: m.FavoritesPage })),
+);
+const ProductDetailsPage = lazy(() =>
+  import("@/pages/product-details-page").then((m) => ({
+    default: m.ProductDetailsPage,
+  })),
+);
+const SearchPage = lazy(() =>
+  import("@/pages/search-page").then((m) => ({ default: m.SearchPage })),
+);
+
+function PageLoading() {
+  return (
+    <main className="grid min-h-dvh place-items-center px-4">
+      <p role="status" aria-live="polite">
+        جارٍ تحميل الصفحة...
+      </p>
+    </main>
+  );
+}
 const AdminLoginPage = lazy(() =>
   import("@/pages/admin-login-page").then((m) => ({
     default: m.AdminLoginPage,
@@ -102,16 +121,30 @@ function createAppRouter() {
           <Route index element={<HomePage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />
           <Route path="offers" element={<OffersPage />} />
-          <Route path="products/:slug" element={<ProductDetailsPage />} />
+          <Route
+            path="products/:slug"
+            element={
+              <Suspense fallback={<PageLoading />}>
+                <ProductDetailsPage />
+              </Suspense>
+            }
+          />
           <Route
             path="search"
             element={
-              <Suspense fallback={<SearchPage />}>
+              <Suspense fallback={<PageLoading />}>
                 <SearchPage />
               </Suspense>
             }
           />
-          <Route path="favorites" element={<FavoritesPage />} />
+          <Route
+            path="favorites"
+            element={
+              <Suspense fallback={<PageLoading />}>
+                <FavoritesPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </>,

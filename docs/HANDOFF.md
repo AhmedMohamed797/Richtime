@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`): dashboard visual acceptance 4/4, Latin digit formatting acceptance 5/5, live dashboard acceptance 4/4 and local statistics initialization/rebuild/verify all passed. Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted at both database and exact Cloudinary provider lookup levels. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e` (assessment and documentation only; no implementation). Phase 10.3B+ requires separate approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 Bundle Optimization & Code Splitting implemented locally, uncommitted, awaiting owner approval and completion commit. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
 
 ### 10.3A image optimization assessment
 
@@ -48,9 +48,9 @@ Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-opt
 - Secure URL validation for any proposed variant: keep original `secureUrl` (server-verified metadata/path) authoritative; never accept transformation strings, transformed URLs, query/hash or arbitrary public IDs from product/settings records or the browser. If one variant is later approved, derive its URL server-side from trusted cloud name, verified public ID/version and a fixed enum/allowlist of transformation segments; the validator must accept exactly one allowlisted transformation segment after `/image/upload/`, compare the remaining version/public-ID path against the validated original URL, preserve only jpg/jpeg/png/webp extensions, and continue rejecting non-HTTPS, non-`res.cloudinary.com`, port/userinfo, wrong cloud/namespace, other transformation syntax, encoded traversal/double slashes/backslashes, query/hash and mismatched public IDs. Keep the original as fallback and add rejection tests before use.
 - Measurable acceptance criteria for a future approved 10.3B implementation: Cloudinary projected/observed usage ≤70% of 25 credits (17.5) for the agreed traffic case with monitoring warnings at 70/80/90%; no unbounded derivative generation and no multi-variant/auto/DPR/eager transforms unless separately approved with numbers; initial 15,000 uploads/derivatives not concentrated in one 30-day window; representative-quality review (photo, texture, transparency, text, portrait) shows no visible quality/orientation/alpha regression with staged compression fallback working and outputs compliant with agreed target/cap; automated DOM checks confirm documented priority/eager count per route (no more than 1–2 primary images, home banner only when present), below-fold lazy, intrinsic dimensions where metadata exists, no image-induced layout shift at 360/1440 px in both themes; network checks confirm single URL per image, correct bytes/caching behavior, no extra transformation requests; security tests cover allowlist and all rejection cases; no changes to approved UI/business rules/admin/login, no new dependencies/paid plans/billing, and applicable typecheck/lint/format/domain/backend/build/accessibility checks pass. This assessment made no code or configuration changes; 10.3B requires explicit approval.
 
-### 10.3B image optimization — implemented locally (pending owner approval/commit)
+### 10.3B image optimization — implemented locally (committed at `a1130c2`, pending push/deploy)
 
-Phase: zero-additional-credit image optimization on `testing-optimization`, HEAD `c6cdc8e`. All changes are local and uncommitted; no commit, push, deployment, Cloudinary upload/transformation, live mutation, new dependency, backend/schema/config change, build, or full regression was performed. 10.4 not started. Banner cleanup verification (10.2) and native mobile sharing verification remain as recorded; nothing here repeats them.
+Phase: zero-additional-credit image optimization on `testing-optimization`, committed at local checkpoint `a1130c2` (`perf: optimize image compression and loading priorities`). No push, deployment, Cloudinary upload/transformation, live mutation, new dependency, backend/schema/config change, or full regression was performed. 10.4 not started. Banner cleanup verification (10.2) and native mobile sharing verification remain as recorded; nothing here repeats them.
 
 Changed files:
 
@@ -58,6 +58,55 @@ Changed files:
 - `src/components/media/product-image.tsx` — ineffective `sizes` attribute removed (no `srcset`); `width`/`height`, `priority`, `loading`/`fetchPriority`, `decoding="async"`, fallback and aspect-ratio box unchanged.
 - `src/components/storefront/product-card.tsx`, `src/components/storefront/product-gallery.tsx` — `sizes` removed; detail main image stays priority, thumbnails stay lazy.
 - `src/pages/home-page.tsx` — banner keeps priority (sole eager/high image on home); both listing grids reduced from `priorityCount={4}` to 0.
+- `src/pages/placeholder-pages.tsx` — category first card `priorityCount={1}` (was 0); offers first card `priorityCount={1}` (was 4).
+- `src/pages/search-page.tsx` — first card `priorityCount={1}` (was 0).
+- `src/components/admin/use-product-gallery.ts`, `src/pages/admin-settings-page.tsx` — re-selecting an identical prepared file skips re-encoding and avoids a duplicate upload.
+- `docs/MEDIA.md`, `docs/HANDOFF.md`, `docs/TASKS.md` — updated.
+
+Verification:
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` passed.
+- Targeted Vitest `tests/domain/media.test.ts` 19/19; full domain suite 159/159.
+- Playwright `tests/image-compression.spec.ts` passed against the local Vite dev server (synthetic fixtures only): photograph 478,896 B → 130,826 B WebP (−72.7%); detailed texture 175,617 B → 67,211 B PNG (−61.8%); text 53,472 B → 14,270 B WebP (−73.2%); transparency 52,511 B → 16,084 B WebP (−69.4%); portrait 46,128 B → 6,688 B WebP (−85.5%). All outputs ≤250 KiB preferred target and ≤500 KiB hard cap.
+- Playwright storefront-home 12/12 (banner `fetchpriority="high"` at 6 widths × 2 themes), storefront listings/catalog/favorites 33/33.
+
+Measured results: all five fixtures comply with the 250 KiB soft target and 500 KiB hard cap; staged fallback reachable when all candidates exceed the cap. Synthetic fixtures are non-representative of the real catalog; no real catalog averages exist locally (local DB has 0 products).
+
+Limitations: no push/deploy; local catalog has 0 products so real compression averages are unknown.
+
+### 10.4 bundle optimization & code splitting — implemented locally (pending owner approval/commit)
+
+Phase: bundle optimization and code splitting on `testing-optimization`, HEAD `a1130c2`. Removed the 500 kB main-chunk warning without raising `build.chunkSizeWarningLimit`. No push, deployment, new dependency, backend change, Cloudinary operation, live mutation, or billing activation. 10.5 not started.
+
+Changed files:
+
+- `src/app/app.tsx` — lazy-load `ProductDetailsPage`, `SearchPage`, `FavoritesPage` (non-initial routes) with `Suspense` fallbacks (`PageLoading`); `ProductDetailsPage` chunk 10.56 kB raw/3.78 gzip, `SearchPage` 1.77 kB/0.90, `FavoritesPage` 2.28 kB/1.18. Home page remains eager (no initial loading flash).
+- `src/components/storefront/header-search-box.tsx` — new file extracted from `search-page.tsx` (`HeaderSearchBox` + `SearchForm`) so `SiteHeader` imports it directly and `search-page.tsx` can be lazy-loaded independently.
+- `src/pages/search-page.tsx` — removed `HeaderSearchBox`/`SearchForm`; exports only `SearchPage` now.
+- `vite.config.ts` — added `build.rollupOptions.output.manualChunks` extracting `vendor-react` (react/react-dom/scheduler/use-sync-external-store) from the main chunk.
+- Admin routes (`src/app/app.tsx`, `src/app/admin-routes.tsx`) remain lazy-loaded; no admin code in initial storefront load.
+
+Build comparison (production `vite build`):
+
+| Metric                  | Before 10.4  | After 10.4 | Change |
+| ----------------------- | ------------ | ---------- | ------ |
+| Main chunk (raw)        | 687.82 kB ⚠️ | 148.59 kB  | −78%   |
+| Main chunk (gzip)       | 215.68 kB ⚠️ | 49.75 kB   | −77%   |
+| Total initial JS (raw)  | 687.82 kB    | ~674.94 kB | −2%    |
+| Total initial JS (gzip) | 215.68 kB    | ~214.87 kB | ≈ same |
+| 500 kB chunk warning    | Present      | Removed    | Fixed  |
+
+Initial JS chunks after: `index-TA_o7UWU.js` 148.59 kB raw/49.75 gzip, `vendor-react-R4Ts_hjG.js` 218.22/68.14, `dist-Dzlip3A1.js` 198.45/63.40, `backend-provider-Bvhl_B0S.js` 18.70/6.20, `product-form-BLZRI9YD.js` 87.83/25.73, `validation-3EW6aLDs.js` 2.56/1.30, `rolldown-runtime-Dl_DZoUm.js` 0.59/0.35. Lazy route chunks: `search-page-DYdokhmT.js` 1.77/0.90, `favorites-page-DRKFX3S_.js` 2.28/1.18, `product-details-page-ZI-QUrpi.js` 10.56/3.78.
+
+Verification:
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` passed — no 500 kB chunk warning.
+- Domain Vitest 159/159.
+- Playwright storefront-home 12/12, listings/catalog/favorites 33/33 (45/45 total) at 320/360/375/768/1024/1440px in both themes.
+- Preserved auth, navigation, refresh, themes, RTL, SEO; no layout shifts or loading flashes on initial load.
+
+### 10.2 banner cleanup verification
+
 - `src/pages/placeholder-pages.tsx` — category first card `priorityCount={1}` (was 0); offers first card `priorityCount={1}` (was 4).
 - `src/pages/search-page.tsx` — first card `priorityCount={1}` (was 0).
 - `src/components/admin/use-product-gallery.ts`, `src/pages/admin-settings-page.tsx` — re-selecting an identical prepared file skips re-encoding and avoids a duplicate upload.
