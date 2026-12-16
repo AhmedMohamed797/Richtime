@@ -2,15 +2,21 @@
 
 ## Current checkpoint
 
-Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B approved and committed locally at `18b32b2`. Phase 10.6A approved at `b5c278f`. Phase 10.6B implemented locally, pending approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B approved and committed locally at `18b32b2`. Phase 10.6A approved at `b5c278f`. Phase 10.6B approved at `3901354`. Phase 10.6C local drill verified, paired provider recovery outstanding. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
 
-### 10.6B Security hardening (uncommitted)
+### 10.6C Backup & Recovery Verification (local only, uncommitted)
+
+Base `3901354`, testing-optimization. Added tests/recovery/{archive,export-local,verify-local}.ps1 and tests/recovery/{run.mjs,driver.mjs,probe.js}. Updated docs/{RECOVERY,HANDOFF,TASKS}.md. [Operator instructions, measurements, rollback and proposed objectives](RECOVERY.md). Read-only logical export of 75 local rows, cut `20261216T171747Z`. Both encrypted copies reverified outside Git. Real CLI export/import and separate logical ZIP import passed using only synthetic records and 26 local originals. Native import 3.207 s, verified recovery 5.942 s. The first harness attempt encountered empty CLI output and a retained Windows executor. Fixed empty-output handling and isolated executor cleanup. Final run passed and left no drill directories.
+
+Production launch remains blocked on paired Cloudinary recovery, independently recoverable offline copies, owner acceptance and prior production security checks. No real-data restore, existing application writes, provider operations, cloud deployment, billing changes or push. Await owner review. No 10.7 authorization.
+
+### 10.6B Security hardening (approved at `3901354`)
 
 Base `b5c278f`, testing-optimization. Backend changes in convex/{catalogDomain,categories,categoryMedia,media,mediaNode,mediaVerification,schema,settings}.ts and generated API declarations. Tests in tests/domain/{media,settings,security-hardening}.test.ts. Updated docs/{DATABASE,HANDOFF,MEDIA,RECOVERY,TASKS}.md. Category media now binds verified assets transactionally and preserves shared references. Restricted generic reservations and raw banner changes. Added one owner/time index for issuance limits. Finalization and deletion fail closed on replay, expiry or uncertain identity. No UI changes.
 
 Targeted security and integrity tests passed 125/125, lint and production build including typecheck passed. See [media controls](MEDIA.md#106b-security-controls) for cleanup cost and signature limitations and [recovery gates](RECOVERY.md) for outstanding checks. Provider calls mocked, Auth component sessions synthetic. No deployment command, live data mutation, real provider operation, upgrade, paid service, full regression or push. Local API declarations refreshed automatically.
 
-Stop for owner review. Revised next phase is 10.6C Backup & Recovery Verification only after approval. No recovery or 10.7 work started. All remaining Phase 10 gates preserved.
+10.6B checkpoint preserved. Subsequent evidence is recorded above.
 
 ### 10.6A Security audit and backup planning (approved at `b5c278f`)
 

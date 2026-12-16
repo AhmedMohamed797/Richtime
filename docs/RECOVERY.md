@@ -1,6 +1,38 @@
 # Security review and manual recovery plan
 
-Phase 10.6A · 2026-12-16 · reviewed at `18b32b2`. Planning only. No recovery or provider operation is authorized by this document.
+Initial audit at `18b32b2`. This document grants no authority for recovery, provider changes or cutover.
+
+## 10.6C local evidence · 2026-12-16
+
+**Launch blocked.** The existing local deployment was read only. Its data was never imported. Only synthetic data reached the disposable targets. No Cloudinary originals were retrieved, re-uploaded or tested against the provider. The local copies share one machine and Windows profile. Loss of that profile could make both unreadable.
+
+| Operation                                                          |                                                      Measured size |                                        Elapsed |
+| ------------------------------------------------------------------ | -----------------------------------------------------------------: | ---------------------------------------------: |
+| Existing local logical capture, two passes and two verified copies | 11,668 B ZIP, 11,696 B per encrypted payload excluding wrapped key |                                         608 ms |
+| Synthetic native Convex ZIP export                                 |                                                           17,174 B |                                       1,771 ms |
+| Synthetic backup including sealing and checking both copies        | 66,691 B each including comparison records, manifest and originals |                                       1,788 ms |
+| Native ZIP into empty target                                       |                               68 app rows and 2 synthetic sessions | 3,207 ms import, 5,942 ms through verification |
+| Logical JSONL ZIP into another empty target                        |                                                            9,292 B | 2,418 ms import, 5,795 ms through verification |
+
+The original source had 12 application, four Auth and three Google component tables, 75 documents total. Two ordered, paginated reads agreed. No stored Convex files or pending/running scheduled functions were observed. The reader uses the installed CLI's table queries to avoid creating an export job. Matching passes do not guarantee a transactionally consistent snapshot under concurrent writes. No jobs, code, indexes, environment settings or provider files are in this logical archive. It is scoped to this schema and simple document types. The logical import check used the same ZIP packer with synthetic rows, including Auth sessions, without copying actual identities. Populated Google account restoration remains untested.
+
+The final native drill used cached backend `precompiled-2026-11-30-e48d3c8`, application code at `3901354`, isolated local ports and per-instance identity checks. Import used the actual CLI. Exact row comparisons included timestamps, IDs, three categories, 12 products, settings, 12 summaries, seven grants, 26 media rows and counters. Both targets stayed closed through projection verification and counter checks. Injected total drift returned mismatch, then bounded rebuild and re-verification passed. Dashboard totals were 12 products, seven published, two sold out and four active offers. Anonymous, revoked/unknown and non-owner identities were denied, while the synthetic owner succeeded. The drill also checked hidden and draft exclusion, pagination, offers, favorites, search, details and related products. Identity simulation excludes live OAuth.
+
+All 26 local PNGs (1,794 B total) were recovered and rehashed, including both members of a shared category image, the banner, product image order and primary flags. Corrupted ciphertext, truncation, wrong key, a truncated ZIP, a missing original and a substituted original all failed before import. The empty target was checked again. Times exclude fixture provisioning, initial file generation and negative controls. The logical recovery time also includes packaging. No production throughput or provider RTO can be inferred from these small files.
+
+### Operator instructions for Windows
+
+1. Use the matching checkout in `D:\richtime`, PowerShell 7.4+, installed project dependencies, Node 24 and the pinned cached backend. Confirm the owner, idle source, local instance identity on loopback port 3210, empty Convex file storage and available protected disk space. Stop if the inventory or environment differs. Never print deployment configuration. No production flags.
+2. For a new read-only local cut, run `pwsh -NoProfile -File tests/recovery/export-local.ps1` from the root. Record the returned UTC cut, commit, totals and elapsed time. The script aborts on unequal passes, a changed table count, active jobs or storage files. A partial directory without successful verification is unusable. Keep the entire directory under `%LOCALAPPDATA%\RichtimeRecovery\<cut>` outside Git. Never put it in the fixture directory.
+3. Recheck the retained cut with `pwsh -NoProfile -File tests/recovery/verify-local.ps1 -Cut 20261216T171747Z` as the same Windows user. Require both copies to authenticate, match SHA-256, parse and return 19 tables and 75 rows. For later cuts use the new timestamp and recorded counts. Files A and B have independent AES-256-GCM keys wrapped with Windows DPAPI CurrentUser. Each payload starts with a 12-byte nonce, then a 16-byte tag and ciphertext. Do not rely on copying DPAPI files to another machine. Arrange independently recoverable owner-controlled key custody and verify an offline copy before launch.
+4. Run `node tests/recovery/run.mjs` for a fresh synthetic drill. It accepts no source backup, starts only fresh anonymous loopback test instances, loads the app and test-only probe into scratch copies, and uses `convex export --include-file-storage --path <temporary-zip>` and `convex import --yes <verified-zip>` within those copies. Never run the import command in the project root. The driver requires matching nonce, config, port, instance name, absent cloud project and empty tables. Require three successful reports, including both target comparisons. Test keys and fixture archives are temporary. On interruption, quarantine scratch data and verify exact path and process ownership before cleanup.
+5. Any real recovery requires new approval and the paired procedure below. In a restricted offline workspace, authenticate the retained archive using the capture profile, then transfer the verified plaintext ZIP only within encrypted working storage. Recheck the recorded hash and inventory before import. Do not restore active sessions or reuse provider credentials. Restrict access until all validation gates pass.
+
+### Rollback and objectives
+
+On authentication, inventory, import, publication, count or provider failure, stop immediately. Keep the candidate inaccessible with cleanup and external writes disabled. Preserve sanitized evidence and the sealed source. Do not resume a partial import or overwrite either database. Verify the last accepted pair and start again with a fresh empty candidate. Leave the original service untouched. After an authorized cutover, freeze writes, capture the delta, reconcile it and obtain owner approval before routing back to the last verified pair. Without a trusted pair remain closed.
+
+Proposed owner targets are **RPO ≤24 hours** with a verified daily pair plus captures before risky changes and after large batches, and **RTO ≤4 hours** from incident declaration through validated service reopening. Missed or incomplete pairs invalidate the RPO. The synthetic cut lost zero records. Actual production RPO and RTO remain unproven until a timed full-volume, independently recoverable database and Cloudinary rehearsal passes.
 
 ## 10.6B follow-up at base `b5c278f`
 
