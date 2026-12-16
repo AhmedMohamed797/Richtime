@@ -12,6 +12,7 @@ import { assertCatalogWritable } from "./readState";
 import { synchronize } from "./summaryProjection";
 import { requireAdmin } from "./authz";
 import { productMedia } from "./media";
+import { changeCategoryImage } from "./categoryMedia";
 import {
   applyProductChange,
   recordCategoryCreated,
@@ -19,8 +20,16 @@ import {
   recordCategoryUpdated,
 } from "./catalogStats";
 
-function catalogWrites(db: DatabaseWriter) {
+function catalogWrites(
+  db: DatabaseWriter,
+  scheduler: MutationCtx["scheduler"],
+) {
   return {
+    categoryImage: (
+      owner: Id<"users">,
+      id: Id<"categories">,
+      asset: Id<"mediaAssets"> | null | undefined,
+    ) => changeCategoryImage({ db, scheduler }, owner, id, asset),
     async saveProduct(
       doc: WithoutSystemFields<Doc<"products">>,
       id?: Id<"products">,
@@ -100,6 +109,15 @@ function catalogWrites(db: DatabaseWriter) {
       await db.replace("siteSettings", id, doc);
       return id;
     },
+    async attachSettingsBanner(id: Id<"mediaAssets">) {
+      await db.patch(id, {
+        status: "attached",
+        referenceType: "settings",
+        referenceId: "site",
+        referenceCount: 1,
+        updatedAt: Date.now(),
+      });
+    },
     // Called only after settings successfully stopped publishing a banner.
     async detachSettingsBanner(publicId: string, ownerUserId: Id<"users">) {
       const asset = await db
@@ -153,7 +171,7 @@ export function catalogMutation<A extends PropertyValidators, R>(def: {
             query: ctx.db.query.bind(ctx.db),
           },
           scheduler: ctx.scheduler,
-          write: catalogWrites(ctx.db),
+          write: catalogWrites(ctx.db, ctx.scheduler),
         },
         args,
       );
@@ -182,7 +200,7 @@ export function protectedCatalogMutation<A extends PropertyValidators, R>(def: {
             query: ctx.db.query.bind(ctx.db),
           },
           scheduler: ctx.scheduler,
-          write: catalogWrites(ctx.db),
+          write: catalogWrites(ctx.db, ctx.scheduler),
         },
         args,
         productMedia(ctx, admin.userId),

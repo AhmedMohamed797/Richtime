@@ -44,36 +44,19 @@ export const finalizeUpload = action({
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      const publicIds = [
-        ticket.publicId,
-        ...(ticket.legacyPublicId ? [ticket.legacyPublicId] : []),
-      ];
-      let response: Response | null = null;
-      let lookupStatus = 0;
-      for (const publicId of publicIds) {
-        const encodedPublicId = encodeCloudinaryPublicIdPath(publicId);
-        const candidate = await fetch(
-          `https://api.cloudinary.com/v1_1/${ticket.cloudName}/resources/image/upload/${encodedPublicId}`,
-          {
-            headers: {
-              Authorization: basicAuth(ticket.apiKey, ticket.apiSecret),
-            },
-            signal: controller.signal,
+      const encodedPublicId = encodeCloudinaryPublicIdPath(ticket.publicId);
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${ticket.cloudName}/resources/image/upload/${encodedPublicId}`,
+        {
+          headers: {
+            Authorization: basicAuth(ticket.apiKey, ticket.apiSecret),
           },
-        );
-        lookupStatus = candidate.status;
-        if (candidate.ok) {
-          response = candidate;
-          break;
-        }
-        if (candidate.status !== 404) {
-          response = candidate;
-          break;
-        }
-      }
-      if (!response?.ok) {
+          signal: controller.signal,
+        },
+      );
+      if (!response.ok) {
         const code =
-          lookupStatus === 404
+          response.status === 404
             ? "MEDIA_PROVIDER_NOT_FOUND"
             : "MEDIA_PROVIDER_ERROR";
         await ctx.runMutation(internal.media.failFinalization, {
@@ -89,7 +72,6 @@ export const finalizeUpload = action({
           {
             cloudName: ticket.cloudName,
             publicId: ticket.publicId,
-            legacyPublicId: ticket.legacyPublicId,
             folder: ticket.folder,
           },
           provider,
@@ -106,10 +88,14 @@ export const finalizeUpload = action({
         });
         throw error;
       }
-      await ctx.runMutation(internal.media.completeFinalization, {
-        assetId: ticket.assetId,
-        ...verified,
-      });
+      const accepted = await ctx.runMutation(
+        internal.media.completeFinalization,
+        {
+          assetId: ticket.assetId,
+          ...verified,
+        },
+      );
+      if (!accepted) throw new ConvexError({ code: "MEDIA_TICKET_EXPIRED" });
       return { assetId: ticket.assetId, status: "verified" };
     } catch (error) {
       if (error instanceof ConvexError) throw error;
@@ -183,29 +169,90 @@ export const processDeletionRequests = internalAction({
       args,
     );
     if (!requests.length) return { processed: 0 };
-    const provider = await ctx.runQuery(
-      internal.media.deletionProviderContext,
-      {},
-    );
     let processed = 0;
     for (const request of requests) {
-      const safe = await ctx.runQuery(internal.media.canProcessDeletion, {
-        id: request._id,
-      });
-      if (!safe) continue;
+      const args = { id: request._id };
+      const provider = await ctx.runQuery(
+        internal.media.deletionProviderContext,
+        args,
+      );
+      if (!provider) {
+        await ctx.runMutation(internal.media.failDeletion, {
+          requestId: request._id,
+          code: "MEDIA_DELETION_BLOCKED",
+        });
+        continue;
+      }
+      let cursor: string | null = null;
+      let clear = false;
+      for (let i = 0; i < 128; i++) {
+        const page: { blocked: boolean; cursor: string | null } =
+          await ctx.runQuery(internal.media.productReferencePage, {
+            assetId: request.assetId,
+            cursor,
+          });
+        if (page.blocked) break;
+        cursor = page.cursor;
+        if (cursor === null) {
+          clear = true;
+          break;
+        }
+      }
+      if (!clear) {
+        await ctx.runMutation(internal.media.failDeletion, {
+          requestId: request._id,
+          code: "MEDIA_REFERENCE_CHECK_FAILED",
+        });
+        continue;
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
       try {
+        const identity = await fetch(
+          `https://api.cloudinary.com/v1_1/${request.cloudName}/resources/image/upload/${encodeCloudinaryPublicIdPath(request.publicId)}`,
+          {
+            headers: {
+              Authorization: basicAuth(provider.apiKey, provider.apiSecret),
+            },
+            signal: controller.signal,
+            redirect: "error",
+          },
+        );
+        const live = identity.ok
+          ? ((await identity.json()) as ProviderAsset & { type?: string })
+          : null;
+        const current = await ctx.runQuery(
+          internal.media.deletionProviderContext,
+          args,
+        );
+        if (
+          !live ||
+          live.resource_type !== "image" ||
+          live.type !== "upload" ||
+          live.public_id !== request.publicId ||
+          live.asset_id !== provider.assetId ||
+          (live.version !== provider.version &&
+            live.version !== String(provider.version)) ||
+          current?.assetId !== provider.assetId ||
+          current.version !== provider.version
+        ) {
+          await ctx.runMutation(internal.media.failDeletion, {
+            requestId: request._id,
+            code: "MEDIA_PROVIDER_IDENTITY_UNCONFIRMED",
+          });
+          continue;
+        }
         const response = await fetch(
           `https://api.cloudinary.com/v1_1/${request.cloudName}/image/destroy`,
           {
             method: "POST",
+            redirect: "error",
             headers: {
               Authorization: basicAuth(provider.apiKey, provider.apiSecret),
               "Content-Type": "application/x-www-form-urlencoded",
             },
             body: new URLSearchParams({
-              public_id: request.publicId,
+              asset_id: provider.assetId,
               invalidate: "true",
             }).toString(),
             signal: controller.signal,
@@ -218,7 +265,7 @@ export const processDeletionRequests = internalAction({
           });
         } else {
           const data = (await response.json()) as { result?: string };
-          if (data.result === "ok" || data.result === "not found") {
+          if (data.result === "ok") {
             await ctx.runMutation(internal.media.completeDeletion, {
               requestId: request._id,
             });

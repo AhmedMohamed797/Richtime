@@ -178,7 +178,16 @@ The finalization mutation must verify:
 - no asset with an existing product reference is replaced or deleted accidentally;
 - the asset belongs to the chosen Cloudinary environment/account.
 
-Where Cloudinary exposes a response signature, the server compares it with the server-side HMAC before any product write. A client-only URL or ID is not sufficient. The provider response should be re-fetched by trusted server API metadata before persistence, with bounded retries.
+Finalization uses an authenticated server lookup for the expected ID. Browser response data alone cannot establish ownership.
+
+## 10.6B security controls
+
+- `media.authorizeUpload` uses the new `by_owner_created` index to count up to ten tickets issued in the previous ten minutes across all statuses, in the issuance transaction. The independent twelve-pending cap remains. Abandonment and successful uploads do not reset the window. This can slow rapid manual entry. Verify index availability before rollout.
+- Only a fresh owned pending ticket in the current namespace can begin finalization. The ten-minute deadline applies at both consumption and completion. Internal lookup recovery is restricted to transient failures on consumed, unexpired tickets with matching identity. Do not replay finalization for failed or verified uploads. Reconcile legacy IDs manually.
+- [Cloudinary signatures](https://cloudinary.com/documentation/authentication_signatures) can still authorize provider uploads for one hour and do not bind the uploaded bytes or resource type. Unique IDs and disabled overwrite reduce replay impact. Never destroy during that hour. A late file cannot become an attachment through an expired ticket. Quarantine unmatched assets for owner review, including unexpected resource types and failed or interrupted verification.
+- `categories.saveAdmin` accepts an optional top-level `imageAssetId`. Omission keeps the current image, null removes it and a verified owned category asset supplies all new metadata. Assignments, replacements, removals and category deletion update the ledger transactionally. Membership comes from up to 100 category rows including hidden ones. The ledger counts every member and points to one remaining member. Reject overflow, inconsistent counts, invalid replacement targets and pending deletion. Legacy mismatches need reconciliation. Generic reservation/release is restricted to settings banners. Settings cannot introduce a raw banner URL.
+- Last-reference cleanup waits through signature expiry. Check owner, namespace, uniqueness, status, reference count, live categories and settings. To detect stale embedded product references, the worker also checks up to 128 pages of 64 products with a 512 KiB page budget. Block on incomplete traversal. At 5,000 products this can add about 79 queries per deletion before retries, potentially more with large rows. Measure Free usage before enabling substantial cleanup. Ordinary catalog reads do not perform this scan.
+- Re-fetch provider metadata, require the same image/upload public ID, immutable asset ID and version, recheck local eligibility, then request [destruction by asset ID](https://cloudinary.com/documentation/image_upload_api_reference#destroy_by_asset_id). Only an explicit successful result completes the request. Missing identity, 404, mismatches and ambiguous results fail closed. Inspect failed requests after three attempts. Never force a public-ID fallback. There is no atomic transaction between provider lookup and destruction. Prevent out-of-band changes and suspend cleanup during restoration.
 
 ## Replacement and deletion
 
@@ -218,7 +227,7 @@ Phase 06.2 API contracts:
 - `media.authorizeUpload` is a protected mutation. It returns the
   server-generated public ID, cloud name, API key, timestamp, signature,
   folder, endpoint and application expiry. It never returns the API secret.
-- `media.finalizeUpload` is a protected action. It consumes the ticket,
+- `mediaNode.finalizeUpload` is a protected action. It consumes the ticket,
   re-fetches provider metadata and returns only the Convex asset ID and
   verified status after all metadata checks pass.
 - `media.reserveAttachment`, `releaseAttachment`, `requestDeletion` and
@@ -257,12 +266,7 @@ The live FormData previously combined a server public ID containing
 folder public ID. It is corrected by sending the folder separately and only the
 ticket suffix as `public_id`.
 
-The provider Admin API lookup accepts segmented public-ID paths and reconciles
-an exact legacy doubled public ID only when it is derived from the owned failed
-ticket and namespace. `asset_folder` is the authoritative folder metadata in
-Admin API responses; `folder` may be null. The canonical and legacy public IDs
-must still match, and cloud, resource, format, size, dimensions and secure URL
-checks remain mandatory.
+The earlier legacy doubled-folder retry was retired in 10.6B. Current finalization uses only the exact issued public ID. Provider metadata uses `asset_folder` when present and otherwise `folder`.
 
 Scheduled cleanup must be bounded, account-scoped, and reference-aware. It must not scan unbounded Convex tables or delete assets solely from uncorrelated Cloudinary timeouts.
 

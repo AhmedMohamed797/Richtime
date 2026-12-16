@@ -2,7 +2,13 @@
 
 Phase 10.6A · 2026-12-16 · reviewed at `18b32b2`. Planning only. No recovery or provider operation is authorized by this document.
 
-## Findings
+## 10.6B follow-up at base `b5c278f`
+
+Category provenance and shared references, ticket consumption and issuance, and provider deletion identity checks are implemented locally. See [media controls](MEDIA.md#106b-security-controls). Isolated tests exercised actual Auth component sign-out, revocation, expired refresh and allowlist denial with synthetic sessions. The audit findings below describe the earlier baseline.
+
+Launch still requires separate 10.6C paired recovery evidence, legacy reference reconciliation and owner acceptance. Before enabling cleanup, verify the restored namespace, the new issuance index, every category membership count and representative ID, original hashes, provider identities and pending operations. Do not replay imported deletion work. Separately verify the real provider response contract and quotas in an approved disposable environment. Verify production HTTPS, exact OAuth origins, browser logout, access-token expiry, session revocation, non-owner denial and script policy. Review external social destinations. No hosted or recovery verification was performed in 10.6B.
+
+## Original 10.6A findings
 
 | Severity              | Evidence and decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -53,42 +53,28 @@ export function canFinalizeMediaTicket(
 ) {
   if (status !== "pending") return "MEDIA_TICKET_CONSUMED";
   if (publicId !== expectedPublicId) return "MEDIA_PUBLIC_ID_MISMATCH";
-  if (now > expiresAt) return "MEDIA_TICKET_EXPIRED";
+  if (now >= expiresAt) return "MEDIA_TICKET_EXPIRED";
   return null;
 }
 
-export function canReconcileExpiredProviderAsset(
-  status: string,
-  lastErrorCode: string | undefined,
-  publicIdMatches: boolean,
-  ownerMatches: boolean,
+export function canRetryProviderLookup(
+  asset: {
+    status: string;
+    lastErrorCode?: string;
+    consumedAt?: number;
+    authorizationExpiresAt: number;
+    attemptCount: number;
+  },
+  now: number,
 ) {
   return (
-    ownerMatches &&
-    publicIdMatches &&
-    status === "failed" &&
-    (lastErrorCode === "MEDIA_PROVIDER_NOT_FOUND" ||
-      lastErrorCode === "MEDIA_PROVIDER_TIMEOUT")
-  );
-}
-
-export function canRecheckVerifiedProviderAsset(
-  status: string,
-  publicIdMatches: boolean,
-  ownerMatches: boolean,
-  hasProviderAssetId: boolean,
-  cloudMatches: boolean,
-  environmentMatches: boolean,
-  namespaceMatches: boolean,
-) {
-  return (
-    status === "verified" &&
-    publicIdMatches &&
-    ownerMatches &&
-    hasProviderAssetId &&
-    cloudMatches &&
-    environmentMatches &&
-    namespaceMatches
+    asset.status === "failed" &&
+    asset.attemptCount < 3 &&
+    asset.consumedAt !== undefined &&
+    asset.consumedAt < asset.authorizationExpiresAt &&
+    now < asset.authorizationExpiresAt &&
+    (asset.lastErrorCode === "MEDIA_PROVIDER_NOT_FOUND" ||
+      asset.lastErrorCode === "MEDIA_PROVIDER_TIMEOUT")
   );
 }
 
@@ -126,7 +112,9 @@ export function verifyCloudinaryAsset(
   const version =
     typeof provider.version === "number"
       ? provider.version
-      : Number.parseInt(provider.version, 10);
+      : /^\d+$/.test(provider.version)
+        ? Number(provider.version)
+        : NaN;
   if (!Number.isSafeInteger(version) || version <= 0)
     throw new ConvexError({ code: "MEDIA_VERSION_INVALID" });
   if (!["jpg", "jpeg", "png", "webp"].includes(provider.format))

@@ -179,6 +179,7 @@ export default defineSchema({
     .index("by_reference", ["referenceType", "referenceId"])
     .index("by_ticket", ["ticketId"])
     .index("by_owner_status", ["ownerUserId", "status", "createdAt"])
+    .index("by_owner_created", ["ownerUserId", "createdAt"])
     .index("by_status_cleanup", ["status", "authorizationExpiresAt"])
     .index("by_status_retry", ["status", "retryAt", "createdAt"]),
   mediaDeletionRequests: defineTable({

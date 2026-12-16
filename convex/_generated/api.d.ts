@@ -17,6 +17,7 @@ import type * as catalogMaintenance from "../catalogMaintenance.js";
 import type * as catalogStats from "../catalogStats.js";
 import type * as catalogVisibility from "../catalogVisibility.js";
 import type * as categories from "../categories.js";
+import type * as categoryMedia from "../categoryMedia.js";
 import type * as fields from "../fields.js";
 import type * as health from "../health.js";
 import type * as media from "../media.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   catalogStats: typeof catalogStats;
   catalogVisibility: typeof catalogVisibility;
   categories: typeof categories;
+  categoryMedia: typeof categoryMedia;
   fields: typeof fields;
   health: typeof health;
   media: typeof media;

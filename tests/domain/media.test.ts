@@ -9,8 +9,7 @@ import {
   canAttachMediaAsset,
   canDeleteMediaAsset,
   canFinalizeMediaTicket,
-  canReconcileExpiredProviderAsset,
-  canRecheckVerifiedProviderAsset,
+  canRetryProviderLookup,
   encodeCloudinaryPublicIdPath,
   hasCloudinaryConfig,
   verifyCloudinaryAsset,
@@ -352,55 +351,28 @@ describe("Cloudinary media security", () => {
     ).toBe("MEDIA_TICKET_EXPIRED");
   });
 
-  it("allows only owned exact public-ID reconciliation for failed provider lookups", () => {
-    expect(
-      canReconcileExpiredProviderAsset(
-        "failed",
-        "MEDIA_PROVIDER_NOT_FOUND",
-        true,
-        true,
-      ),
-    ).toBe(true);
-    expect(
-      canReconcileExpiredProviderAsset(
-        "failed",
-        "MEDIA_PROVIDER_NOT_FOUND",
-        false,
-        true,
-      ),
-    ).toBe(false);
-    expect(
-      canReconcileExpiredProviderAsset(
-        "failed",
-        "MEDIA_PROVIDER_NOT_FOUND",
-        true,
-        false,
-      ),
-    ).toBe(false);
+  it("bounds internal lookup recovery to a consumed unexpired ticket", () => {
+    const ticket = {
+      status: "failed",
+      lastErrorCode: "MEDIA_PROVIDER_TIMEOUT",
+      consumedAt: 1,
+      authorizationExpiresAt: 100,
+      attemptCount: 1,
+    };
+    expect(canRetryProviderLookup(ticket, 99)).toBe(true);
+    expect(canRetryProviderLookup(ticket, 100)).toBe(false);
+    for (const patch of [
+      { consumedAt: undefined },
+      { attemptCount: 3 },
+      { status: "verified" },
+      { lastErrorCode: "UPLOAD_ABANDONED" },
+    ]) {
+      expect(canRetryProviderLookup({ ...ticket, ...patch }, 99)).toBe(false);
+    }
   });
-
-  it("allows only exact owned verified provider assets to be rechecked", () => {
-    expect(
-      canRecheckVerifiedProviderAsset(
-        "verified",
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-      ),
-    ).toBe(true);
-    expect(
-      canRecheckVerifiedProviderAsset(
-        "verified",
-        false,
-        true,
-        true,
-        true,
-        true,
-        true,
-      ),
-    ).toBe(false);
+  it("rejects partially numeric provider versions", () => {
+    expect(() =>
+      verifyCloudinaryAsset(expected, provider({ version: "12invalid" })),
+    ).toThrow("MEDIA_VERSION_INVALID");
   });
 });
