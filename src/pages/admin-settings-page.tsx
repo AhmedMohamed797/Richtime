@@ -45,6 +45,11 @@ export function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const chosenBannerFile = useRef<{
+    name: string;
+    size: number;
+    type: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: "success" | "error";
     text: string;
@@ -111,6 +116,15 @@ export function AdminSettingsPage() {
 
   async function chooseBanner(file: File | undefined) {
     if (!file || uploading) return;
+    const fileKey = { name: file.name, size: file.size, type: file.type };
+    if (
+      chosenBannerFile.current &&
+      chosenBannerFile.current.name === fileKey.name &&
+      chosenBannerFile.current.size === fileKey.size &&
+      chosenBannerFile.current.type === fileKey.type
+    )
+      return;
+    chosenBannerFile.current = fileKey;
     setUploading(true);
     setFeedback(null);
     setProgress(0);

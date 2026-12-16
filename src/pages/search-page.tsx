@@ -86,6 +86,7 @@ function SearchPageContent() {
         emptyTitle="لا توجد نتائج"
         emptyDescription="لا توجد منتجات منشورة تتطابق مع هذا المصطلح."
         headingLevel="h2"
+        priorityCount={1}
         ariaLabel={`نتائج البحث عن ${query}`}
         pageSize={20}
       />

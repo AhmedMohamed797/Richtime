@@ -39,7 +39,6 @@ export function ProductGallery({ name, images: items }: GalleryProps) {
           aspectRatio="1 / 1"
           fit="contain"
           priority
-          sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, (max-width: 1439px) 40vw, 560px"
           className="max-h-[min(70vw,20rem)] w-full md:max-h-[28rem]"
         />
         {images.length > 1 && (
@@ -85,7 +84,6 @@ export function ProductGallery({ name, images: items }: GalleryProps) {
                   alt=""
                   aspectRatio="1 / 1"
                   fit="contain"
-                  sizes="64px"
                   className="w-full rounded-md"
                 />
               </button>

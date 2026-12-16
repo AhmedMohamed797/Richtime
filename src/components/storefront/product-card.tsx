@@ -51,7 +51,6 @@ export function ProductCard({
               alt={alt}
               aspectRatio="1 / 1"
               priority={priority}
-              sizes="(max-width: 319px) 100vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, (max-width: 1439px) 20vw, 264px"
               className="w-full rounded-none border-0"
             />
             {promotion && (

@@ -58,6 +58,7 @@ export function CategoryPage() {
         unavailableDescription="تعذّر الاتصال بالخادم لعرض منتجات هذا القسم حاليًا."
         headingLevel="h2"
         ariaLabel={`منتجات قسم ${category.name}`}
+        priorityCount={1}
         pageSize={20}
       />
     </ProductListing>
@@ -80,7 +81,7 @@ export function OffersPage() {
         unavailableTitle="العروض غير متاحة"
         unavailableDescription="تعذّر الاتصال بالخادم لعرض العروض حاليًا."
         headingLevel="h2"
-        priorityCount={4}
+        priorityCount={1}
         ariaLabel="قائمة العروض"
         pageSize={20}
       />

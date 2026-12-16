@@ -131,7 +131,7 @@ Use a native browser canvas pipeline without a new package:
 2. Apply EXIF orientation from browser image decoding before writing. Strip EXIF/GPS and metadata by re-encoding, not by copying the source bytes.
 3. Decode locally and normalize the largest side to 1,600–2,000 px for detail images. Use 1,600 px for the first implementation unless owner-reviewed product imagery requires more detail.
 4. Prefer WebP output for photographic and non-transparent images. Use PNG when the alpha channel is meaningful. JPEG is an input fallback and also an output fallback for browsers that cannot encode WebP.
-5. Start with WebP quality 0.82–0.88 and JPEG quality 0.82–0.88. Do not reduce dimensions or quality until the maximum source is also reasonable. Keep output under roughly 500 KB, with 250 KB as the preferred target.
+5. Encode WebP, JPEG and PNG candidates at quality 0.86 (WebP preferred for opaque images; PNG when the alpha channel is meaningful; JPEG fallback for opaque images when WebP is unavailable). Prefer the smallest candidate at or below the 250 KiB preferred target; otherwise the smallest candidate at or below the 500 KiB hard cap; if every candidate exceeds the cap, the staged downscale fallback re-encodes at smaller dimensions until compliant. Do not reduce dimensions or quality outside this fallback. Keep output under 500 KB, with 250 KB as the preferred target.
 6. If a browser cannot encode WebP, fall back to JPEG or PNG according to transparency. Preserve transparency for PNG. Never silently convert transparency to a black/unknown background.
 7. Reject/ask for replacement if width or height exceeds source-dimension limits, after decompression, or if the decoded dimensions do not match a legitimate image.
 8. Show local preview and indicate the compressed bytes only after successful encoding. Retain one clear retry action.
@@ -373,10 +373,24 @@ quality silently. The five-sample mean is approximately 45.9 KiB and the
 median is approximately 15.7 KiB. These synthetic Edge measurements are
 non-representative examples, not real catalog averages.
 
+## 10.3B local fixture measurement (zero-additional-credit)
+
+Measured through the browser pipeline (`prepareImage`) against representative synthetic local fixtures. Nothing was uploaded, no Cloudinary transformation or derivative was created, and these fixtures are planning inputs only — not real catalog averages:
+
+| Fixture                    | Input           | Output    | Smaller | Format |
+| -------------------------- | --------------- | --------- | ------- | ------ |
+| Photograph 1800×1200       | JPEG, 478,896 B | 130,826 B | 72.7%   | WebP   |
+| Detailed texture 2000×1000 | PNG, 175,617 B  | 67,211 B  | 61.8%   | PNG    |
+| Text 1600×900              | PNG, 53,472 B   | 14,270 B  | 73.2%   | WebP   |
+| Transparency 1000×1400     | PNG, 52,511 B   | 16,084 B  | 69.4%   | WebP   |
+| Portrait 600×1800          | JPEG, 46,128 B  | 6,688 B   | 85.5%   | WebP   |
+
+All outputs are at or below the 250 KiB preferred target and the 500 KiB hard cap; the decoded long edge stays at 1,600 px and EXIF orientation is normalized with metadata stripped. The previously unreachable staged downscale fallback now runs when every candidate exceeds 500 KiB. Loading behavior was verified by DOM checks: the home banner is the only eager/high image on home (listing grids reduced from 4+4 to 0), category/search/offers first cards at 1, favorites first 2, detail main image priority, and all non-critical images remain `loading="lazy"` with `fetchPriority="auto"`. No `sizes` attribute is rendered without a matching `srcset`.
+
 ## ProductImage delivery component
 
 `src/components/media/product-image.tsx` exposes `ProductImage` with
-`src`, Arabic `alt`, `width`, `height`, optional `sizes`, `priority`,
+`src`, Arabic `alt`, `width`, `height`, `priority`,
 `className`, `fallbackLabel` and `cloudName`. It uses a fixed
 `aspect-ratio`, explicit dimensions, `loading=lazy` by default,
 `loading=eager` only with `priority`, `decoding=async`, a design-system

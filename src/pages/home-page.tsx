@@ -90,11 +90,6 @@ export function HomeBanner({
             aspectRatio="16 / 9"
             fit="contain"
             priority
-            sizes={
-              imageOnly
-                ? "(max-width: 1440px) 100vw, 1376px"
-                : "(max-width: 639px) calc(100vw - 2rem), (max-width: 920px) 52vw, 448px"
-            }
             className={`w-full max-h-72 border-none ${imageOnly ? "" : "rounded-t-none sm:rounded-s-none sm:rounded-e-lg"}`}
           />
         ) : null}
@@ -138,7 +133,6 @@ export function HomePage() {
           unavailableTitle="العروض غير متاحة"
           unavailableDescription="تعذّر الاتصال بالخادم لعرض العروض حاليًا."
           headingLevel="h3"
-          priorityCount={4}
           ariaLabel="قائمة العروض"
           pageSize={20}
         />
@@ -161,7 +155,6 @@ export function HomePage() {
           unavailableTitle="الكتالوج غير متاح"
           unavailableDescription="تعذّر الاتصال بالخادم لعرض المنتجات حاليًا."
           headingLevel="h3"
-          priorityCount={4}
           ariaLabel="أحدث المنتجات"
           pageSize={20}
         />

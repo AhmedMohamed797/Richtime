@@ -12,7 +12,6 @@ export type ProductImageProps = {
   aspectRatio?: string;
   fit?: "contain" | "cover";
   className?: string;
-  sizes?: string;
   priority?: boolean;
   fallbackLabel?: string;
   cloudName?: string;
@@ -40,7 +39,6 @@ function ProductImageBody({
   width,
   height,
   fit,
-  sizes,
   priority,
   fallbackLabel,
   className,
@@ -51,7 +49,6 @@ function ProductImageBody({
   width?: number;
   height?: number;
   fit: "contain" | "cover";
-  sizes: string;
   priority: boolean;
   fallbackLabel: string;
   className: string;
@@ -82,7 +79,6 @@ function ProductImageBody({
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           decoding="async"
-          sizes={sizes}
           className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("error")}
@@ -109,7 +105,6 @@ export function ProductImage({
   aspectRatio,
   fit = "contain",
   className = "",
-  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 320px",
   priority = false,
   fallbackLabel = "الصورة غير متاحة",
   cloudName,
@@ -143,7 +138,6 @@ export function ProductImage({
       width={intrinsic ? width : undefined}
       height={intrinsic ? height : undefined}
       fit={fit}
-      sizes={sizes}
       priority={priority}
       fallbackLabel={fallbackLabel}
       className={className}

@@ -167,6 +167,16 @@ export function useProductGallery(product?: AdminProduct) {
 
   function select(files: File[], replacement?: Slot) {
     if (!files.length) return;
+    const file = files[0];
+    if (replacement && replacement.local) {
+      const existing = replacement.local;
+      if (
+        existing.name === file.name &&
+        existing.size === file.size &&
+        existing.type === file.type
+      )
+        return; // identical prepared file already present: no re-encode, no duplicate upload
+    }
     if (replacement ? files.length !== 1 : slots.length + files.length > 6) {
       setNotice("يمكن إضافة ست صور فقط. اختر عددًا أقل.");
       return;
