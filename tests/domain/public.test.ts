@@ -4,7 +4,7 @@ import { convexTest } from "convex-test";
 import { describe, it, expect } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
-import { synchronize } from "../../convex/summaryProjection";
+import { summaryFor, synchronize } from "../../convex/summaryProjection";
 import { activateEmpty, seedFixture } from "../fixtures/public-catalog";
 const modules = import.meta.glob("../../convex/**/*.ts");
 const setup = async () => {
@@ -107,6 +107,23 @@ describe("public catalog", () => {
     expect((await t.query(p.listLatest, firstPage)).page).toHaveLength(8);
     for (const id of ids.slice(8))
       expect(await t.query(p.listRelated, { id })).toEqual([]);
+  });
+  it("counts rejected peers and the current product against the eight-row related window", async () => {
+    const { t, ids, categories } = await setup();
+    await t.run(async ({ db }) => {
+      await db.patch(ids[8], { categoryId: categories[0] });
+      await synchronize(db, ids[8]);
+      for (const id of ids.slice(5, 8)) {
+        const row = await summaryFor(db, id);
+        await db.patch(row!._id, { price: 999 });
+      }
+    });
+    // Row 10 is uncertified, 8 is self and 7 through 5 have stale digests.
+    const related = async () =>
+      (await t.query(p.listRelated, { id: ids[8] })).map((card) => card.id);
+    expect(await related()).toEqual([ids[4], ids[3], ids[2]]);
+    await t.run(({ db }) => synchronize(db, ids[7]));
+    expect(await related()).toEqual([ids[7], ids[4], ids[3], ids[2]]);
   });
   it("continues through short and empty pages without losing or repeating visible rows", async () => {
     const { t, ids } = await setup();

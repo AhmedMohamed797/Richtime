@@ -19,15 +19,18 @@ export function cardReader(
 
   async function compact(
     s: Doc<"productSummaries">,
-    g: Doc<"publicationGrants"> | null,
+    knownGrant?: Doc<"publicationGrants">,
   ) {
     if (
       !s.isPublished ||
       !s.thumbnailUrl ||
-      !(await granted(s, g)) ||
+      !s.grantId ||
       !visibleCategory(await reader.category(s.categoryId))
     )
       return null;
+    // A hidden category already denies the card. Its live read tracks reopening.
+    const grant = knownGrant ?? (await liveGrant(ctx.db, s.productId));
+    if (!(await granted(s, grant))) return null;
     const card: Card = {
       id: s.productId,
       name: s.name,
@@ -43,10 +46,7 @@ export function cardReader(
   }
 
   async function fromRow(row: Candidate) {
-    if ("productId" in row) {
-      if (!row.isPublished || !row.grantId) return null;
-      return compact(row, await liveGrant(ctx.db, row.productId));
-    }
+    if ("productId" in row) return compact(row);
     // Only the explicit source rollback queries the original listing indexes.
     if (!(await reader.visible(row))) return null;
     const image = row.images.find((i) => i.isPrimary)!;
@@ -82,7 +82,19 @@ export function cardReader(
   return {
     query: () => ctx.db.query(table),
     byId,
-    summaries,
+    async related(rows: AsyncIterable<Candidate>, id: Id<"products">) {
+      const cards: Card[] = [];
+      let scanned = 0;
+      for await (const row of rows) {
+        if (("productId" in row ? row.productId : row._id) !== id) {
+          const result = await fromRow(row);
+          if (result) cards.push(result.card);
+        }
+        // Count even excluded or invalid rows against the original scan bound.
+        if (++scanned === 8 || cards.length === 4) break;
+      }
+      return cards;
+    },
     async favorites(ids: Set<Id<"products">>) {
       const cards: Card[] = [];
       for (const id of ids) {

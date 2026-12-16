@@ -670,17 +670,13 @@ export const listRelated = query({
     const reader = cardReader(ctx, mode);
     const p = await reader.byId(id);
     if (!p) return [];
-    const rows = await reader
+    const rows = reader
       .query()
       .withIndex("by_category_published", (q) =>
         q.eq("categoryId", p.categoryId).eq("isPublished", true),
       )
-      .order("desc")
-      .take(8);
-    const peers = rows.filter(
-      (r) => ("productId" in r ? r.productId : r._id) !== id,
-    );
-    return (await reader.summaries(peers)).slice(0, 4);
+      .order("desc");
+    return reader.related(rows, id);
   },
 });
 export const getByIds = query({

@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A assessed locally, awaiting owner approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
+Phase 10.1 (Admin Dashboard Metrics) complete and owner-approved on `testing-optimization` at local checkpoint `7706c8e` (`feat: integrate transactional dashboard metrics and Latin digit formatting`, over base `b3c8bc5`). Phase 10.2 Banner Cleanup Verification executed read-only and verified 2/2 assets deleted. Phase 10.3A Image Optimization Assessment completed read-only at base checkpoint `c6cdc8e`. Phase 10.3B Image Optimization implemented and committed locally at `a1130c2` (`perf: optimize image compression and loading priorities`), no push/deploy. Phase 10.4 checked at existing local commit `e7ece5a`. Phase 10.5A approved and committed at `59f5b89`. Phase 10.5B verified locally, awaiting owner approval. No push or deployment. No new dependencies, cron jobs, automatic migrations, unauthorized mutations, manual deletions, forced cleanup, Cloudinary uploads/transformations, billing or configuration changes. The owner-approved metric definitions and revised Phase 10 sequence are recorded in `docs/TASKS.md`.
 
 ### 10.3A image optimization assessment
 
@@ -107,7 +107,7 @@ Verification:
 
 Edge production preview (2026-12-16, local port 4173) passed home → favorites navigation, direct loads and reloads of favorites, search, a synthetic product URL, offers and anonymous /admin → /admin/login with Google control. Three lazy chunks absent on home loaded on demand. External HTTP blocked. No real OAuth session or populated product acceptance.
 
-### 10.5A Convex assessment at `e7ece5a` (uncommitted)
+### 10.5A Convex assessment (approved checkpoint `59f5b89`)
 
 Changed `tests/domain/convex-scalability.test.ts` and docs/{HANDOFF,TASKS}.md only. One isolated convex-test run using transaction limits and ctx.meta.getTransactionMetrics around nested handlers. Synthetic session for admin, 5,000 published rows across six categories (one inactive to exercise stale visibility), three unique image references each, no uploads. Short synthetic fields. Local handler wall time includes emulator overhead. JSON bytes exclude transport. Reads/writes are emulator transaction counters, not cloud billing or production latency.
 
@@ -147,7 +147,51 @@ Monthly scenario per ten uncached views: categories on each, three home (latest 
 
 Measured pressure comes from two home lists (94 reads, 25,056 B) and per-card grant checks. Hidden rows consume slots (latest 16 then 17 distinct visible cards, offers 17, category 20, search 16, related 4). Search 4998 returned one and zzznomatch zero. I/O crosses Free first in this model. Profile smaller initial grids and deferred second-list subscriptions, reuse category subscriptions, measure invalidations and assess filtering hidden rows earlier while preserving grant and visibility checks. Keep maintenance paged.
 
-Next decision is owner review of 10.5A. No completion commit, push, deployment, full regression or backend changes. No subsequent phase authorized. Preserve remaining Phase 10 gates including mobile sharing and prelaunch backup/restore.
+### 10.5B Targeted Convex resource optimization (uncommitted)
+
+Base `59f5b89` on `testing-optimization`. Changed `convex/cardReader.ts`, `convex/products.ts`, `tests/domain/public.test.ts` and docs/{HANDOFF,TASKS}.md. Stop for owner review. No 10.6, deployment, live writes, provider operations or schema changes. Existing security, backup/restore and remaining Phase 10 gates still apply.
+
+- Compact listings/search check the live category before fetching the unique product permit. Hidden rows save one grant read each (204 B here). A category change still invalidates the query. Visible cards still require a unique, digest-bound grant. All-visible pages gain nothing from reordering. Invalid grants may now incur a category lookup before denial.
+- Related streams the same ordered index, stopping at four authorized cards or eight candidates including self and invalid rows. Earlier candidates remain reactive. Later rows cannot affect a full result until the prefix changes. Pagination, generation cursors, details and counters unchanged.
+- Existing page summaries are used directly. Category reads already deduplicate within the query. Favorites20 requires state + 20 unique grants + 20 bound summaries + five categories. Kept this path, avoiding extra reads for missing grants, stale caching, new projections or writes. No grant shortcut or duplicate-permit bypass.
+
+Same isolated 10.5A benchmark, fresh before and after using Vitest threads. Single values unchanged. Local time varies even for unchanged queries. No production latency claim. JSON response lengths identical. Latest pages 16/17, offers 17, category 20, matching search 16, related 4. First 64-product maintenance steps shown.
+
+| Operation             | Reads   | Writes | Read B        | Written B | JSON B | Local ms      |
+| --------------------- | ------- | ------ | ------------- | --------- | ------ | ------------- |
+| categories            | 6       | 0      | 753           | 0         | 431    | 125.5 → 88.9  |
+| latest                | 47 → 43 | 0      | 12528 → 11712 | 0         | 3063   | 421.2 → 265.9 |
+| next                  | 47 → 44 | 0      | 12528 → 11916 | 0         | 3240   | 307.4 → 274.6 |
+| offers                | 47 → 44 | 0      | 12528 → 11916 | 0         | 3235   | 294.1 → 256.2 |
+| category              | 42      | 0      | 11853         | 0         | 3800   | 257.4 → 252.7 |
+| hidden                | 2       | 0      | 213           | 0         | 45     | 2.6 → 1.8     |
+| details               | 3       | 0      | 866           | 0         | 438    | 10.7 → 12.2   |
+| related               | 20 → 12 | 0      | 5438 → 3110   | 0         | 700    | 109.9 → 86.5  |
+| favorite              | 4       | 0      | 782           | 0         | 164    | 12.5 → 18.0   |
+| search                | 47 → 43 | 0      | 12314 → 11498 | 0         | 2816   | 234.6 → 252.9 |
+| zzznomatch            | 1       | 0      | 78            | 0         | 126    | 19.7 → 14.7   |
+| 4998                  | 4       | 0      | 795           | 0         | 300    | 32.8 → 33.8   |
+| favorites20           | 46      | 0      | 12393         | 0         | 3505   | 275.9 → 279.0 |
+| admin                 | 27      | 0      | 14694         | 0         | 7260   | 22.4 → 14.1   |
+| begin                 | 0       | 2      | 0             | 511       | 48     | 9.5 → 8.6     |
+| step                  | 73      | 1      | 44156         | 1073      | 116    | 18.1 → 18.8   |
+| dashboard             | 14      | 0      | 2353          | 0         | 1140   | 1.6 → 1.5     |
+| create                | 9       | 4      | 1626          | 1050      | 34     | 39.0 → 41.5   |
+| edit                  | 13      | 2      | 3071          | 621       | 123    | 28.7 → 26.0   |
+| delete                | 12      | 4      | 2733          | 429       | 4      | 23.1 → 25.1   |
+| stock                 | 14      | 5      | 4754          | 1449      | 34     | 24.4 → 28.6   |
+| dashboard after stock | 14      | 0      | 2353          | 0         | 1140   | 1.1 → 1.3     |
+| verify                | 73      | 1      | 44149         | 1072      | 116    | 14.2 → 15.2   |
+
+Same ten-view mix as 10.5A yields 156,247 → 145,879 read B (−6.64%), 25 calls and 42,636 JSON B. Monthly sensitivity assumes 10% additional subscription executions at the same mix, no cache savings, 100 internal stock edits and one rebuild plus one verification (79 steps each plus two starts, 260 extra calls overall). Approximate fixed I/O 7.77 MB using first-step costs, rebuild start and stock samples. Final step variation and verify start bytes omitted. This models overhead, introduces no schedule and assumes no reduction in invalidation frequency. Public JSON assumes full replies on reruns. Real invalidations, billing, other shell/admin traffic and transport overhead remain unknown.
+
+| Monthly views | Calls     | Estimated DB I/O GB before → after | Public JSON GB |
+| ------------- | --------- | ---------------------------------- | -------------- |
+| 10k           | 27,760    | 0.180 → 0.168                      | 0.047          |
+| 100k          | 275,260   | 1.726 → 1.612                      | 0.469          |
+| 1M            | 2,750,260 | 17.195 → 16.054                    | 4.690          |
+
+Medium and high still exceed the 10.5A Free I/O allowance. `npm run build` (including typecheck), lint, format:check and targeted Vitest passed. See TASKS for commands.
 
 ### 10.2 banner cleanup verification
 
