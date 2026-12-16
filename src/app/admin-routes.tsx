@@ -51,7 +51,11 @@ export function adminSectionRoutes({ preview = false } = {}) {
           index
           element={
             <Suspense fallback={<RouteLoading />}>
-              <AdminDashboardPage />
+              {preview ? (
+                <AdminSectionPage destination={item} />
+              ) : (
+                <AdminDashboardPage />
+              )}
             </Suspense>
           }
         />
